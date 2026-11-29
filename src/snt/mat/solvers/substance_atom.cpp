@@ -1,4 +1,8 @@
+#include <algorithm>
+#include <cctype>
+#include <snt/mat/detail/count.h>
 #include <snt/mat/exceptions.h>
+#include <snt/mat/settings.h>
 #include <snt/mat/solvers/substance_atom.h>
 #include <sstream>
 
@@ -22,10 +26,29 @@ namespace snt::mat {
         }
     }
 
-    ElementMap SubstanceAtom::from_string(std::string s, exs::BaseSettings* set) {
+    ElementMap SubstanceAtom::from_string(const std::string& s, exs::BaseSettings* set) {
+        if (!s.empty() && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c); }))
+            detail::require_count(is_integer(s));
         if (is_integer(s)) {
-            return {{"", std::stoi(s)}};
+            const int exponent = std::stoi(s);
+            if (exponent < 0)
+                throw mat::SyntaxException(
+                    "Invalid stoichiometric exponent",
+                    "The stoichiometric exponent `" + s + "` is negative.",
+                    "Use a positive integer stoichiometric exponent.",
+                    __FILE__,
+                    __LINE__
+                );
+            return {{"", exponent}};
         } else {
+            if (exs::trim(s).empty())
+                throw mat::SyntaxException(
+                    "Empty element expression",
+                    "An empty string cannot identify an element.",
+                    "Provide a valid element symbol or particle expression.",
+                    __FILE__,
+                    __LINE__
+                );
             return {{s, 1}};
         }
     }
@@ -39,17 +62,54 @@ namespace snt::mat {
     }
 
     void SubstanceAtom::math_add(SubstanceAtom* other) {
+        if (other == nullptr)
+            throw mat::ParserException(
+                "Missing addition operand",
+                "The addition operand is empty.",
+                "Provide a valid element or scalar operand.",
+                __FILE__,
+                __LINE__
+            );
         for (auto& [key, val] : other->value) {
-            value[key] += val;
+            value[key] = detail::add_count(value[key], val);
         }
     }
 
     void SubstanceAtom::math_multiply(SubstanceAtom* other) {
+        if (other == nullptr)
+            throw mat::ParserException(
+                "Missing multiplication operand",
+                "The multiplication operand is empty.",
+                "Provide a valid element or scalar operand.",
+                __FILE__,
+                __LINE__
+            );
         if (other->value.size() == 1 && other->value.begin()->first.empty()) {
             const auto& exponent = other->value.begin()->second;
+            if (exponent <= 0)
+                throw mat::SyntaxException(
+                    "Invalid stoichiometric exponent",
+                    "The stoichiometric exponent must be positive.",
+                    "Use a positive integer stoichiometric exponent.",
+                    __FILE__,
+                    __LINE__
+                );
             for (auto& [key, val] : value) {
-                val *= exponent;
+                val = detail::multiply_count(val, exponent);
             }
+        } else if (value.size() == 1 && value.begin()->first.empty()) {
+            const int exponent = value.begin()->second;
+            if (exponent <= 0)
+                throw mat::SyntaxException(
+                    "Invalid stoichiometric exponent",
+                    "The stoichiometric exponent must be positive.",
+                    "Use a positive integer stoichiometric exponent.",
+                    __FILE__,
+                    __LINE__
+                );
+            value = other->value;
+            for (auto& [key, val] : value)
+                val = detail::multiply_count(val, exponent);
         } else {
             throw mat::ParserException(
                 "Invalid multiplication exponent",

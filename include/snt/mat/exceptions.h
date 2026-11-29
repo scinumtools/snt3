@@ -42,6 +42,14 @@ namespace snt::mat {
     };
 
     /**
+     * Matter exceptions are triggered by invalid or insufficient physical quantities
+     */
+    class MatterException : public mat::Exception {
+      public:
+        using mat::Exception::Exception;
+    };
+
+    /**
      * Missing exception is triggered when functionality is not implemented yet
      */
     class MissingException : public mat::Exception {

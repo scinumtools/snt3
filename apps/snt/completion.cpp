@@ -25,7 +25,7 @@ int module_completion(int argc, char* argv[]) {
 
     // Keep this command metadata in sync with the native CLI dispatcher.
     std::map<std::string, std::string> candidates{
-        {"", "dip puq report dmap server view hub mcp completion --help --version"},
+        {"", "dip puq mat report dmap server view hub mcp completion --help --version"},
         {"dip", "init docs format validate lint setup parse compare describe schemas sources override-contract list entries records preview package experiment --help --version --input --project --load --save --record-graph --generate --request --print --value --type --path --query --tag-all --tag-any --tag-none --limit --max-value-elements --override --override-file --max-details --format"},
         {"dip docs", "--help --list"},
         {"dip parse", "--help --input --project --load --save --record-graph --generate --request --print --value --type"},
@@ -49,6 +49,10 @@ int module_completion(int argc, char* argv[]) {
         {"dip setup", "--help --output"},
         {"puq", "info list eval convert --help --input-system --output-system --output-units --output-quantity -s -S -U -Q"},
         {"puq list", "prefix base deriv log temp const quant sys"},
+        {"mat",
+         "element substance material --help --natural --default-isotopes --norm --number-density --mass-density "
+         "--volume --mass"},
+        {"mat --norm", "number number_fraction mass_fraction"},
         {"dmap", "--help"},
         {"server", "--help --host --port"},
         {"view", "--help"},

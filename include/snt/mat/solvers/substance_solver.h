@@ -1,6 +1,7 @@
 #ifndef MAT_SUBSTANCE_SOLVER_H
 #define MAT_SUBSTANCE_SOLVER_H
 
+#include <cstdint>
 #include <snt/exs/solver.h>
 #include <snt/mat/element.h>
 #include <snt/mat/solvers/substance_atom.h>
@@ -17,7 +18,7 @@ namespace snt::mat {
         /**
          * Parser state flags
          */
-        enum class ParserState { START, ELEMENT, STATE, END, OPERATION, ERROR };
+        enum class ParserState : std::uint8_t { START, ELEMENT, STATE, PARTICLE, COUNT, END, OPERATION, ERROR };
 
       public:
         static exs::Solver<SubstanceAtom> solver; ///< Pointer to the EXS solver object

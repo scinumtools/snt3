@@ -13,8 +13,8 @@ applications and provide access to values, expressions, physical
 quantities, and dimensional input parameters.
 
 The ``API`` module supplies command-oriented application operations such as
-PUQ evaluation and DIPL parsing. Its declarations appear alongside those of
-the other C++ modules.
+PUQ evaluation, DIPL parsing, and typed MAT evaluation. Its declarations
+appear alongside those of the other C++ modules.
 
 Each module overview links to topic pages for related types and operations.
 For examples and workflow guidance, see the :ref:`API module overview
@@ -85,8 +85,8 @@ and Breathe. It covers the namespaces in ``include/snt/`` and the
 free functions, enums, and aliases. Private members, the ``dip::detail``
 template helpers, and the recursive ``core::_array_to_string`` helpers are
 omitted. The VAL page also omits the string-array template specialization
-to avoid duplicate documentation links. MAT is included as an experimental
-module.
+to avoid duplicate documentation links. MAT is included as a standalone C++
+module; its DIPL adapter is deferred.
 
 The :doc:`C++ adapter reference <cpp/dip/adapter>` lists ``Adapter``,
 ``AdapterContext``, and the three ``run_adapter*`` functions.

@@ -32,7 +32,7 @@ namespace snt::mat {
          * @param set Pointer to solver settings
          * @return ElementMap object
          */
-        static ElementMap from_string(std::string s, exs::BaseSettings* set = nullptr);
+        static ElementMap from_string(const std::string& s, exs::BaseSettings* set = nullptr);
 
         /**
          * Get a string representation of this atom

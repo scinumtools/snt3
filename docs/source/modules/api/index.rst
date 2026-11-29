@@ -16,12 +16,14 @@ used consistently across different applications and services, providing a
 common interface for defining, querying, evaluating, and exchanging
 scientific data.
 
-The ``snt::api`` C++ module provides command objects for these workflows.
-They return formatted text suitable for interfaces such as the CLI. Code that
-needs typed results can use ``snt::puq`` or ``snt::dip`` directly.
+The ``snt::api`` C++ module provides command objects and typed facades for
+these workflows. Most command objects return formatted text suitable for
+interfaces such as the CLI. The MAT facade returns typed records so the CLI
+can present them without instantiating or duplicating MAT calculations.
 
 * :doc:`PUQ commands <puq>` — evaluate, convert, and inspect PUEL quantities and list definitions.
 * :doc:`DIP commands <dip>` — parse DIPL, describe values, preview overrides, load and save DIPH5, and generate outputs.
+* :doc:`MAT commands <mat>` — evaluate elements, substances, and materials through the application facade.
 
 .. toctree::
    :maxdepth: 1
@@ -29,3 +31,4 @@ needs typed results can use ``snt::puq`` or ``snt::dip`` directly.
 
    puq
    dip
+   mat

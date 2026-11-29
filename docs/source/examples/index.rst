@@ -9,6 +9,7 @@ describes what the example demonstrates and how it is checked.
 
    exs
    puq
+   mat
    dip
 
 The module pages also provide short API snippets for the underlying concepts.

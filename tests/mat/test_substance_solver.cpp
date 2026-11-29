@@ -12,7 +12,7 @@ TEST(SubstanceSolver, Preprocess) {
     EXPECT_EQ(solver.preprocess("C2B4"), "C * 2 + B * 4");
     EXPECT_EQ(solver.preprocess("C2 B4"), "C * 2 + B * 4");
 
-    // isotopes and ionisation
+    // isotopes and charge states
     EXPECT_EQ(solver.preprocess("C{13+2}B{11}H{-}2"), "C{13+2} + B{11} + H{-} * 2");
 
     // parentheses
@@ -34,11 +34,6 @@ TEST(SubstanceSolver, Solver) {
     EXPECT_EQ(solver.eval("C{13}2"), mat::ElementMap({{"C{13}", 2}}));
     EXPECT_EQ(solver.eval("C2Be3"), mat::ElementMap({{"C", 2}, {"Be", 3}}));
     EXPECT_EQ(solver.eval("Mg(NO3)2"), mat::ElementMap({{"Mg", 1}, {"N", 2}, {"O", 6}}));
-    // EXPECT_EQ(solver.eval("C").to_string(),      "Substance(mass=12.011 Z=6 N=6.011 e=6)");
-    // EXPECT_EQ(solver.eval("C{12}"),  "Substance(mass=12.000 Z=6 N=6.000 e=6)");
-    // EXPECT_EQ(solver.eval("C{-2}"),  "Substance(mass=12.010 Z=6 N=6.011 e=4)");
-    // EXPECT_EQ(solver.eval("C{+}"),   "Substance(mass=12.011 Z=6 N=6.011 e=7)");
-    // EXPECT_EQ(solver.eval("C{12-}"), "Substance(mass=11.999 Z=6 N=6.000 e=5)");
-    // EXPECT_EQ(solver.eval("C{13}"),  "Substance(mass=13.003 Z=6 N=7.000 e=6)");
-    // EXPECT_EQ(solver.eval("C{13-2}"),"Substance(mass=13.002 Z=6 N=7.000 e=4)");
+    EXPECT_EQ(solver.eval("C{12-2}"), mat::ElementMap({{"C{12-2}", 1}}));
+    EXPECT_EQ(solver.eval("O{+2}"), mat::ElementMap({{"O{+2}", 1}}));
 }

@@ -34,7 +34,8 @@ header, add it to the appropriate topic's `:headers:` option. Header glob
 patterns are also supported. Sphinx autodoc renders the Python bindings.
 Private members and the
 implementation helpers listed in `EXCLUDE_SYMBOLS` in `docs/Doxyfile` are
-omitted; MAT is documented as experimental.
+omitted. MAT is documented as a standalone C++ module with its DIPL adapter
+deferred.
 
 The HTML target rebuilds Sphinx's environment (`-E`) after regenerating
 Doxygen XML. This prevents stale C++ cross-references after API declarations

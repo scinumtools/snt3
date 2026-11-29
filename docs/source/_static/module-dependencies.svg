@@ -44,9 +44,9 @@
   <text class="name" x="723" y="134">DIP</text>
   <text class="detail" x="723" y="156">Parameters &amp; reports</text>
 
-  <rect x="705" y="215" width="150" height="70" rx="13" fill="#f5f2f9" stroke="#c8b8d9" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <rect x="705" y="215" width="150" height="70" rx="13" fill="#f5f2f9" stroke="#c8b8d9" stroke-width="1.5"/>
   <text class="name" x="723" y="244">MAT</text>
-  <text class="detail" x="723" y="266">Materials (planned)</text>
+  <text class="detail" x="723" y="266">Materials &amp; composition</text>
 
   <rect x="970" y="105" width="150" height="70" rx="13" fill="#eaf5ed" stroke="#a9cfb2" stroke-width="1.5"/>
   <text class="name" x="988" y="134">API</text>

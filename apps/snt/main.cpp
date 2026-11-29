@@ -52,6 +52,11 @@ Modules:
     };
     module("puq", true, "Physical Units & Quantities");
     module("dip", true, "Dimensional Input Parameters");
+#ifdef ENABLE_SNT_MAT
+    module("mat", true, "Materials and chemical compositions");
+#else
+    module("mat", false, "Materials and chemical compositions");
+#endif
 #ifdef SNT_ENABLE_REPORT
     module("report", true, "Generate a DIP report");
 #else
@@ -244,6 +249,12 @@ static int run_main(int argc, char* argv[]) {
                 module_puq(argpar);
             } else if (mod == "dip") {
                 module_dip(argpar);
+            } else if (mod == "mat") {
+#ifdef ENABLE_SNT_MAT
+                return module_mat(argpar);
+#else
+                throw std::runtime_error("MAT support is not included in this build. Configure with ENABLE_MAT=ON.");
+#endif
             } else if (mod == "report") {
 #ifdef SNT_ENABLE_REPORT
                 module_report(argpar);

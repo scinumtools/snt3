@@ -31,7 +31,7 @@ def test_command_help_and_module_status(cli):
 
     for name, flag in [("report", "REPORT_ENABLED"), ("server", "SERVER_ENABLED"),
                        ("view", "VIEW_ENABLED"), ("dmap", "DMAP_ENABLED"),
-                       ("mcp", "MCP_ENABLED")]:
+                       ("mcp", "MCP_ENABLED"), ("mat", "MAT_ENABLED")]:
         enabled = os.environ[flag] == "ON"
         symbol = r"\+" if enabled else "-"
         assert re.search(rf"{name}\s+{symbol}\s+", output("--help"))
@@ -48,6 +48,7 @@ def test_command_help_and_module_status(cli):
         ("server", "SERVER_ENABLED", "Module: REST API server", "ENABLE_SNT_SERVER=ON"),
         ("dmap", "DMAP_ENABLED", "Module: PUQ dimension-map generator", "ENABLE_SNT_DMAP=ON"),
         ("view", "VIEW_ENABLED", "Module: Parameter viewer", "not included"),
+        ("mat", "MAT_ENABLED", "Module: Materials (MAT)", "ENABLE_MAT=ON"),
     ]:
         result = cli(name, "--help")
         if os.environ[flag] == "ON":
@@ -82,6 +83,8 @@ def test_help_pages_have_consistent_sections(cli):
           for suffix in ('', '--help')),
         *(("completion", suffix) for suffix in ('', '--help')),
     ]
+    if os.environ["MAT_ENABLED"] == "ON":
+        pages.extend([("mat",), ("mat", "--help")])
     for module, flag in [("report", "REPORT_ENABLED"), ("server", "SERVER_ENABLED"),
                          ("dmap", "DMAP_ENABLED"), ("view", "VIEW_ENABLED"),
                          ("mcp", "MCP_ENABLED")]:

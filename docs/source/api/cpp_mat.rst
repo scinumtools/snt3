@@ -1,12 +1,9 @@
 MAT C++ API
 ===========
 
-.. note::
-
-   The MAT module is experimental and unfinished. Its types are included
-   for reference, but their interfaces and behavior may change.
-
-Elements, substances, materials, and their supporting types.
+Standalone elements, substances, materials, matter calculations, typed result
+records, and expression solvers. The MAT core does not depend on DIPL. The
+DIPL shorthand adapter is a separate deferred deliverable.
 
 .. toctree::
    :maxdepth: 1

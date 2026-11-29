@@ -1,5 +1,8 @@
 # build test
 file(GLOB TEST_FILES "*.cpp")
+if(NOT ENABLE_MAT)
+  list(FILTER TEST_FILES EXCLUDE REGEX "/mat_commands\\.cpp$")
+endif()
 set(EXEC_NAME gtest-api)
 
 add_executable(${EXEC_NAME} ${TEST_FILES})

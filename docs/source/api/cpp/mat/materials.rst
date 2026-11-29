@@ -1,16 +1,14 @@
 Elements and materials
 ======================
 
-Elements, substances, and material composition.
-
-.. note::
-
-   MAT is experimental and unfinished; interfaces and behavior may change.
+Elements, substances, materials, matter calculations, and typed composition
+records.
 
 .. doxygentopic:: snt::mat
    :members:
    :undoc-members:
-   :headers: include/snt/mat/element.h
+   :headers: include/snt/mat/data.h
+      include/snt/mat/element.h
       include/snt/mat/material.h
       include/snt/mat/matter.h
       include/snt/mat/part.h

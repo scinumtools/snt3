@@ -26,6 +26,7 @@ Once the executable is on your ``PATH``, inspect the available commands:
    snt dip lint -h
    snt dip setup -h
    snt puq -h
+   snt mat -h
    snt report -h
    snt hub -h
    snt mcp -h
@@ -59,6 +60,51 @@ quantity, supplied with ``-Q``:
 .. code-block:: bash
 
    snt puq convert "12*statA" "A" -s ESU -S SI -Q "I"
+
+Materials and chemical compositions
+-----------------------------------
+
+The ``mat`` command inspects elements, stoichiometric substances, and material
+mixtures. Isotopes use natural abundances by default. Use
+``--default-isotopes`` for elements such as technetium or curium that have no
+natural-abundance entry in the periodic table; where NIST publishes a
+representative isotope, MAT uses it. Charge signs are conventional electric
+charges: ``C{13+2}`` is a cation, ``H{1+1}`` is a proton, and ``H{1-1}`` is a
+hydride anion. Quote formulas and material expressions so the shell passes
+them as one argument:
+
+.. code-block:: bash
+
+   snt mat element "C{13+2}"
+   snt mat element "H{1+1}"
+   snt mat element "Cm" --default-isotopes
+   snt mat substance "H2O"
+   snt mat material "0.2 <H2O> 0.8 <NaCl>"
+
+Material normalization is selected with ``--norm number``,
+``--norm number_fraction``, or ``--norm mass_fraction``. Matter options accept
+PUQ quantity expressions and therefore use explicit multiplication symbols:
+
+.. code-block:: bash
+
+   snt mat substance "H2O" --default-isotopes \
+       --mass-density "997*kg/m3" --volume "1*L"
+
+   snt mat material "0.965 <H2O> 0.035 <NaCl>" --norm mass_fraction \
+       --mass-density "1.02*g/cm3" --volume "1*L"
+
+Available matter inputs are ``--number-density``, ``--mass-density``,
+``--volume``, and ``--mass``. The command prints the composition and derived
+matter values, including component number densities and mass densities. MAT is
+a stoichiometric and matter-calculation module; it does not model reactions,
+phases, activities, or thermodynamic equilibrium. Particle expressions such as
+``[p]``, ``[n]``, and ``[e]`` use free-particle rest masses and exclude nuclear
+binding energy.
+
+Positive atomic ions include the sum of NIST reference ionization energies
+when every required stage is known. The output identifies applied corrections
+and labels missing corrections or unsupported electron affinities explicitly.
+Isotope shifts and source uncertainties limit the accuracy of the reported masses.
 
 DIPL parameters
 ---------------

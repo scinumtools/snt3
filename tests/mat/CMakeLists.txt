@@ -26,3 +26,10 @@ gtest_discover_tests(${EXEC_NAME}
 )
 
 enable_coverage(${EXEC_NAME})
+
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME mat.data-import
+    COMMAND "${Python3_EXECUTABLE}" -m unittest discover
+      -s "${PROJECT_SOURCE_DIR}/devtools/tests" -p test_build_periodic_table.py)
+endif()

@@ -1,0 +1,21 @@
+{
+  "retrieved_utc": "2026-11-29T00:02:22.609792+00:00",
+  "asd_version": "5.12",
+  "sources": [
+    {
+      "url": "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl",
+      "sha256": "dd762abb8bfb542b2b8c1daf8f718dc078822a7929d8eb41cc81736c8c365a8a"
+    },
+    {
+      "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-Og&units=1&format=2&order=0&at_num_out=on&ion_charge_out=on&sp_name_out=on&e_out=0&unc_out=on&biblio=on",
+      "sha256": "8dcc3735180daa36540c91adf43d3c09df4b3f62739b1c104dfe3373ffe6aa26"
+    },
+    {
+      "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H&units=1&format=0&at_num_out=on&ion_charge_out=on&e_out=0&unc_out=on",
+      "sha256": "99b01c6acb1c8ec251234574561012fbfa3eea1ff1ed9e328caab61258bdd9b6"
+    }
+  ],
+  "isotopes": 354,
+  "ionization_stages": 6019,
+  "known_ionization_energies": 5847
+}

@@ -1,9 +1,15 @@
 # build library
 file(GLOB SOURCE_FILES "./*.cpp" "./**/*.cpp")
+if(NOT ENABLE_MAT)
+  list(FILTER SOURCE_FILES EXCLUDE REGEX "/mat_eval\\.cpp$")
+endif()
 set(EXEC_NAME snt-api)
 
 add_library(${EXEC_NAME} STATIC ${SOURCE_FILES})
 target_link_libraries(${EXEC_NAME} PUBLIC snt-puq snt-dip)
+if(ENABLE_MAT)
+  target_link_libraries(${EXEC_NAME} PUBLIC snt-mat)
+endif()
 
 target_include_directories(${EXEC_NAME}
   PUBLIC	

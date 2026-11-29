@@ -13,4 +13,5 @@ Command declarations
 
    cpp/api/puq
    cpp/api/dip
+   cpp/api/mat
    cpp/api/errors

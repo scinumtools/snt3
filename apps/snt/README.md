@@ -6,7 +6,7 @@ It provides interface to:
 
 PUQ — Physical Units & Quantities  
 DIP — Dimensional Input Parameters  
-MAT (planned) — Materials Properties  
+MAT — Materials Properties
 
 This executable is built together with the `SNT` library and provides the command-line interface implemented in the `src/snt/api` and `include/snt/api` directories.
 
@@ -29,6 +29,7 @@ For more help and examples use the following:
 snt -h
 snt puq -h
 snt dip -h
+snt mat -h
 snt mcp -h
 ```
 

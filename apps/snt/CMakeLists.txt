@@ -5,6 +5,9 @@ file(GLOB EXEC_FILES "./*.cpp" "./**/*.cpp")
 if(NOT ENABLE_SNT_REPORT)
   list(FILTER EXEC_FILES EXCLUDE REGEX "/module_report\\.cpp$")
 endif()
+if(NOT ENABLE_MAT)
+  list(FILTER EXEC_FILES EXCLUDE REGEX "/module_mat\\.cpp$")
+endif()
 add_executable(${EXEC_NAME} ${EXEC_FILES} )
 
 # Generate CLI documentation from the same Markdown chapters used for the DIPL PDF.
@@ -36,6 +39,9 @@ target_include_directories(${EXEC_NAME}
 )
 
 target_link_libraries(${EXEC_NAME} PRIVATE snt-api)
+if(ENABLE_MAT)
+  target_compile_definitions(snt PRIVATE ENABLE_SNT_MAT)
+endif()
 
 set_target_properties(${EXEC_NAME} PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
@@ -114,6 +120,7 @@ if(ENABLE_UNIT_TESTS)
         "VIEW_ENABLED=${ENABLE_SNT_VIEW}"
         "MCP_ENABLED=${ENABLE_SNT_MCP}"
         "REPORT_ENABLED=${ENABLE_SNT_REPORT}"
+        "MAT_ENABLED=${ENABLE_MAT}"
         "${Python3_EXECUTABLE}" -m pytest -q
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/${filename}")
   endfunction()
@@ -130,6 +137,9 @@ if(ENABLE_UNIT_TESTS)
   add_snt_pytest(cli.dip.formatter test_formatter.py)
   add_snt_pytest(cli.dip.validator test_validator.py)
   add_snt_pytest(cli.dip.linter test_linter.py)
+  if(ENABLE_MAT)
+    add_snt_pytest(cli.mat test_mat.py)
+  endif()
 endif()
 
 if(ENABLE_SNT_SERVER)

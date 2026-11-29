@@ -78,5 +78,9 @@ void module_report(ArgParser& argpar);
  * Execute quantity evaluation, conversion, inspection, or unit listing.
  */
 void module_puq(ArgParser& argpar);
+/**
+ * Execute element, substance, or material inspection and matter calculations.
+ */
+int module_mat(ArgParser& argpar);
 
 #endif // APPS_SNT_MAIN_H
