@@ -277,6 +277,21 @@ namespace snt::val {
         };
     };
 
+    extern template class BaseArrayValue<int8_t>;
+    extern template class BaseArrayValue<uint8_t>;
+    extern template class BaseArrayValue<int64_t>;
+    extern template class BaseArrayValue<uint64_t>;
+    extern template class BaseArrayValue<double>;
+    extern template class BaseArrayValue<long double>;
+    extern template class BaseArrayValue<std::string>;
+
+    extern template class ArrayValue<int8_t>;
+    extern template class ArrayValue<uint8_t>;
+    extern template class ArrayValue<int64_t>;
+    extern template class ArrayValue<uint64_t>;
+    extern template class ArrayValue<double>;
+    extern template class ArrayValue<long double>;
+
 } // namespace snt::val
 
 #endif // VAL_VALUES_NUMBER_H
