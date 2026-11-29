@@ -14,12 +14,14 @@ Which part should I use?
 * :doc:`PUEL <puel/index>` is the language for unit-aware quantity expressions.
 * :doc:`PUQ <modules/puq/index>` provides typed quantities and unit conversion
   in code.
+* :doc:`MAT <modules/mat/index>` calculates chemical compositions, material
+  mixtures, and matter properties independently of DIPL.
 * :doc:`DIPL <dipl/index>` is the language for structured parameters,
   constraints, and dependencies.
 * :doc:`DIP <modules/dip/index>` parses DIPL and lets code inspect evaluated
   parameter values.
 * :doc:`API <modules/api/index>` provides command-style operations with
-  formatted output and reports.
+  formatted output, reports, and typed MAT results.
 
 Working with Physical Quantities
 --------------------------------

@@ -511,17 +511,23 @@ namespace snt::mcp {
                 const std::string operation = args["operation"], expression = args["expression"];
                 const bool natural = args["natural"];
                 const snt::mat::MatterSpec matter = mat_matter(args);
-                if (operation == "element")
-                    return Json::parse(api::mat_element_json(
-                        api::evaluate_mat_element(expression, natural, matter)
-                    ));
-                if (operation == "substance")
-                    return Json::parse(api::mat_substance_json(
-                        api::evaluate_mat_substance(expression, natural, matter)
-                    ));
-                return Json::parse(api::mat_material_json(api::evaluate_mat_material(
-                    expression, args["normalization"], natural, matter
-                )));
+                if (operation == "element") {
+                    api::MATElement command(expression);
+                    command.argument_natural(natural);
+                    command.argument_matter(matter);
+                    return Json::parse(api::mat_element_json(command.execute()));
+                }
+                if (operation == "substance") {
+                    api::MATSubstance command(expression);
+                    command.argument_natural(natural);
+                    command.argument_matter(matter);
+                    return Json::parse(api::mat_substance_json(command.execute()));
+                }
+                api::MATMaterial command(expression);
+                command.argument_normalization(args["normalization"].get<std::string>());
+                command.argument_natural(natural);
+                command.argument_matter(matter);
+                return Json::parse(api::mat_material_json(command.execute()));
             });
 #endif
     }

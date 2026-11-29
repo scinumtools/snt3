@@ -66,9 +66,10 @@ extern "C" int snt_mat_element_eval(
         if (!expression || !result)
             throw std::invalid_argument("expression and output are required");
         *result = nullptr;
-        const auto evaluated = snt::api::evaluate_mat_element(
-            expression, natural != 0, matter(number_density, mass_density, volume, mass)
-        );
+        snt::api::MATElement command(expression);
+        command.argument_natural(natural != 0);
+        command.argument_matter(matter(number_density, mass_density, volume, mass));
+        const auto evaluated = command.execute();
         *result = new snt_mat_result(snt::api::mat_element_json(evaluated));
         clear(error);
         return 0;
@@ -91,9 +92,10 @@ extern "C" int snt_mat_substance_eval(
         if (!expression || !result)
             throw std::invalid_argument("expression and output are required");
         *result = nullptr;
-        const auto evaluated = snt::api::evaluate_mat_substance(
-            expression, natural != 0, matter(number_density, mass_density, volume, mass)
-        );
+        snt::api::MATSubstance command(expression);
+        command.argument_natural(natural != 0);
+        command.argument_matter(matter(number_density, mass_density, volume, mass));
+        const auto evaluated = command.execute();
         *result = new snt_mat_result(snt::api::mat_substance_json(evaluated));
         clear(error);
         return 0;
@@ -117,12 +119,11 @@ extern "C" int snt_mat_material_eval(
         if (!expression || !result)
             throw std::invalid_argument("expression and output are required");
         *result = nullptr;
-        const auto evaluated = snt::api::evaluate_mat_material(
-            expression,
-            normalization ? normalization : "number_fraction",
-            natural != 0,
-            matter(number_density, mass_density, volume, mass)
-        );
+        snt::api::MATMaterial command(expression);
+        command.argument_normalization(normalization ? normalization : "number_fraction");
+        command.argument_natural(natural != 0);
+        command.argument_matter(matter(number_density, mass_density, volume, mass));
+        const auto evaluated = command.execute();
         *result = new snt_mat_result(snt::api::mat_material_json(evaluated));
         clear(error);
         return 0;

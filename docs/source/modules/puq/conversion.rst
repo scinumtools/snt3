@@ -43,7 +43,7 @@ Pass a target unit expression to ``Quantity::convert()``:
 
    #include <snt/puq/quantity.h>
 
-   snt::puq::Quantity distance("1 mile");
+   snt::puq::Quantity distance("US_mi");
    snt::puq::Quantity distance_km = distance.convert("km");
 
 The target must be dimensionally compatible with the source. PUQ reports an

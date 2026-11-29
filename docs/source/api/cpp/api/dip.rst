@@ -8,6 +8,8 @@ DIP commands
       include/snt/api/dip_compare.h
       include/snt/api/dip_semantic.h
       include/snt/api/dip_format.h
+      include/snt/api/dip_lint.h
+      include/snt/api/dip_setup.h
       include/snt/api/dip_validate.h
 
 .. _cpp-api-report-generation:

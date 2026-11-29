@@ -1,5 +1,13 @@
+:orphan:
+
 Rust binding
 ============
+
+Start with the module-specific guides for basic examples, common workflows,
+and binding limitations: :doc:`PUQ <../modules/puq/interfaces/rust>`,
+:doc:`MAT <../modules/mat/interfaces/rust>`, and
+:doc:`DIP <../modules/dip/interfaces/rust>`. This compatibility reference
+retains shared setup details and additional examples for existing links.
 
 The Rust workspace in ``bindings/rust`` wraps the SNT3 C ABI. Parsing,
 validation, DIPH5 I/O, PUQ operations, MAT calculations, and value conversion
@@ -7,10 +15,9 @@ remain in the C++ core. The
 ``scinumtools3-sys`` crate contains raw declarations; ``scinumtools3`` owns
 the native handles and exposes ``Result``-returning methods.
 
-Starting with the next crate release, the Rust crate builds the bundled SNT3
-C++ source automatically. Users need a C++17 compiler, CMake, and HDF5
-development libraries, but do not need a separate SNT3 installation. To reuse
-a native installation, set
+The Rust crate builds the bundled SNT3 C++ source automatically. Users need a
+C++17 compiler, CMake, and HDF5 development libraries, but do not need a
+separate SNT3 installation. To reuse a native installation, set
 ``SNT3_PREFIX`` to its prefix. In a source checkout, set
 ``SNT3_BUILD_DIR`` to an existing CMake build directory. HDF5 is linked
 through ``pkg-config`` or the environment variables described in

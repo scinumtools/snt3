@@ -7,12 +7,3 @@ matter records.
 .. automodule:: scinumtools3.mat
    :members:
    :undoc-members:
-
-.. autoclass:: scinumtools3.mat.Element
-   :members:
-
-.. autoclass:: scinumtools3.mat.Substance
-   :members:
-
-.. autoclass:: scinumtools3.mat.Material
-   :members:

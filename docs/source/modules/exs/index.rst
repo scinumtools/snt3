@@ -17,23 +17,32 @@ interpretation and evaluation.
 PUQ and DIP build their specialized solvers on EXS. Its configurable parser
 and evaluation steps let those modules share expression infrastructure.
 
-* :doc:`Using the EXS solver <basic-usage>` — evaluate an expression with
-  the built-in atom and operators.
+* :doc:`Concepts and model <concepts>` — atoms, solvers, operators, steps,
+  settings, and composition graphs.
+* :doc:`Getting started <getting-started>` — evaluate a first expression with
+  the default atom and operators.
+* :doc:`Workflows <workflows>` — evaluate, inspect structure, replace operator
+  configuration, and pass application settings.
+* :doc:`Solver usage and composition graphs <basic-usage>` — the detailed
+  evaluation path and graph semantics.
 * :doc:`Operators and evaluation order <operators-and-order>` — choose
   operator symbols and specify the order in which operations run.
 * :doc:`Custom atoms and operations <custom-operations>` — add a new
   operator, its evaluation step, and application-specific atom behavior.
 * :doc:`Solver settings <settings>` — pass application data to atom
   parsing and operator evaluation.
-* :doc:`EXS examples <../../examples/exs>` — runnable default, modified, and
-  custom solvers.
+* :doc:`Limits and compatibility <limits>` — expression, extension, graph, and
+  interface boundaries.
 
 .. toctree::
    :maxdepth: 1
    :hidden:
 
+   concepts
+   getting-started
+   workflows
    basic-usage
    operators-and-order
    custom-operations
    settings
-
+   limits

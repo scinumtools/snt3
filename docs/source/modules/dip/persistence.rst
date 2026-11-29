@@ -8,8 +8,8 @@ later calculation, or inspected by scientific software using HDF5.
 
 DIPH5 v3 stores exact DIPL source bytes, ordered overrides, the resolved
 configuration, and optional experiment execution and results. Its root carries
-``_DIPH5_Format`` and ``_DIPH5_Schema_Major=3``. SNT3 0.10.0 reads and writes
-only v3 archives. DIPH5 v2 and lower are legacy, unsupported formats. The
+``_DIPH5_Format`` and ``_DIPH5_Schema_Major=3``. SNT3 0.10 and later read and
+write only v3 archives. DIPH5 v2 and lower are legacy, unsupported formats. The
 `historical v2.11 appendix <https://github.com/scinumtools/snt3/blob/main/docs/diph5/specification.md#appendix-legacy-diph5-specification>`_
 remains available for interpretation or migration with an older reader.
 
@@ -144,7 +144,7 @@ fingerprint is unavailable for unsupported value types.
 
 The resolved-node encoding inside ``/configuration/resolved`` follows the
 v2.11 node mapping. This internal encoding does not make v2 files readable by
-the 0.10.0 runtime.
+the current runtime.
 
 Specification
 -------------

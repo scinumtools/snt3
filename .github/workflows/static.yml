@@ -50,6 +50,7 @@ jobs:
             texlive-xetex texlive-luatex texlive-latex-extra texlive-fonts-recommended
           python -m pip install --upgrade pip
           pip install ".[docs]"
+          python -m unittest discover -s docs/tests -v
           ./setup.sh -d
           test -s docs/build/html/index.html
       - name: Upload artifact

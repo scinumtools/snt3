@@ -34,18 +34,20 @@ namespace snt::server {
     void register_mat_routes(httplib::Server& server) {
         server.Get("/snt/mat/element", [](const httplib::Request& request, httplib::Response& response) {
             handle_response(response, [&] {
-                const auto result = api::evaluate_mat_element(
-                    required_param(request, "expression"), natural_param(request), matter_spec(request)
-                );
+                api::MATElement command(required_param(request, "expression"));
+                command.argument_natural(natural_param(request));
+                command.argument_matter(matter_spec(request));
+                const auto result = command.execute();
                 response.set_content(api::mat_element_json(result), "application/json");
             });
         });
 
         server.Get("/snt/mat/substance", [](const httplib::Request& request, httplib::Response& response) {
             handle_response(response, [&] {
-                const auto result = api::evaluate_mat_substance(
-                    required_param(request, "expression"), natural_param(request), matter_spec(request)
-                );
+                api::MATSubstance command(required_param(request, "expression"));
+                command.argument_natural(natural_param(request));
+                command.argument_matter(matter_spec(request));
+                const auto result = command.execute();
                 response.set_content(api::mat_substance_json(result), "application/json");
             });
         });
@@ -54,9 +56,11 @@ namespace snt::server {
             handle_response(response, [&] {
                 const std::string normalization =
                     request.has_param("normalization") ? request.get_param_value("normalization") : "number_fraction";
-                const auto result = api::evaluate_mat_material(
-                    required_param(request, "expression"), normalization, natural_param(request), matter_spec(request)
-                );
+                api::MATMaterial command(required_param(request, "expression"));
+                command.argument_normalization(normalization);
+                command.argument_natural(natural_param(request));
+                command.argument_matter(matter_spec(request));
+                const auto result = command.execute();
                 response.set_content(api::mat_material_json(result), "application/json");
             });
         });

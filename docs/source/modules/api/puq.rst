@@ -3,6 +3,11 @@
 PUQ commands
 ============
 
+These command headers currently live in ``src/snt/api`` and are not installed.
+Use a matching source checkout and add its ``src`` directory to the include
+path as described in :doc:`workflows`. Installed C++ consumers can use the
+native :doc:`PUQ API <../puq/getting-started>` instead.
+
 ``PUQEval`` evaluates a PUEL expression. Configure the requested output
 before calling ``execute()``:
 
@@ -23,7 +28,7 @@ when default inference is not enough:
 
    #include <snt/api/puq_convert.h>
 
-   snt::api::PUQConvert convert("1 mile", "km");
+   snt::api::PUQConvert convert("US_mi", "km");
    std::string distance = convert.execute();
 
 These commands use the same PUEL and PUQ implementations as the CLI. Use

@@ -12,6 +12,6 @@ Command declarations
    :maxdepth: 1
 
    cpp/api/puq
-   cpp/api/dip
    cpp/api/mat
+   cpp/api/dip
    cpp/api/errors

@@ -1,5 +1,13 @@
+:orphan:
+
 Python binding
 ==============
+
+Start with the module-specific guides for basic examples, common workflows,
+and binding limitations: :doc:`PUQ <../modules/puq/interfaces/python>`,
+:doc:`MAT <../modules/mat/interfaces/python>`, and
+:doc:`DIP <../modules/dip/interfaces/python>`. This compatibility reference
+retains shared setup details and additional examples for existing links.
 
 The ``scinumtools3`` package exposes SNT modules to Python. It uses the same
 C++ implementation as the command-line and CMake interfaces, so PUQ, DIP, and
@@ -49,7 +57,7 @@ remaining values when enough inputs are supplied.
    print(brine.mass())
 
 The command-oriented ``scinumtools3.api.mat`` module remains available when a
-program wants the same typed records and helper functions used by the CLI and
+program wants the same command objects and helper functions used by the CLI and
 REST server:
 
 .. code-block:: python
@@ -57,25 +65,31 @@ REST server:
    from scinumtools3.api import mat
    from scinumtools3.puq import Quantity
 
-   carbon = mat.element("C{13+2}")
+   carbon_command = mat.MATElement("C{13+2}")
+   carbon = carbon_command.execute()
    assert carbon.element.charge == 2
    assert carbon.element.electrons == 4
 
-   water = mat.substance("H2O")
+   water_command = mat.MATSubstance("H2O")
+   water = water_command.execute()
    print(mat.quantity_value(water.composite.sum.mass, "u"))  # 18.015286...
 
    matter = mat.MatterSpec()
    matter.mass_density = Quantity(1.02, "g/cm3")
    matter.volume = Quantity(1, "L")
-   brine = mat.material("0.965 <H2O> 0.035 <NaCl>", "mass_fraction", matter=matter)
+   brine_command = mat.MATMaterial("0.965 <H2O> 0.035 <NaCl>")
+   brine_command.argument_normalization("mass_fraction")
+   brine_command.argument_matter(matter)
+   brine = brine_command.execute()
    print(mat.quantity_value(brine.matter.mass, "g"))  # 1020
 
-The ``normalization`` argument accepts ``"number"``, ``"number_fraction"``, or
-``"mass_fraction"``. Pass ``natural=False`` to select MAT's deterministic
-default isotope instead of the natural-abundance mixture. The returned
-``ElementResult``, ``SubstanceResult``, and ``MaterialResult`` contain the
-typed records described in the :doc:`MAT module guide <../modules/mat/index>`;
-optional matter quantities are ``None`` when they cannot be derived.
+``argument_normalization()`` accepts ``"number"``, ``"number_fraction"``, or
+``"mass_fraction"``. Pass ``argument_natural(False)`` to select MAT's
+deterministic default isotope instead of the natural-abundance mixture. The
+returned ``ElementResult``, ``SubstanceResult``, and ``MaterialResult`` contain
+the typed records described in :doc:`Normalization and matter
+<../modules/mat/matter>`; optional matter quantities are ``None`` when they
+cannot be derived.
 
 DIPL parameters
 ---------------
@@ -616,8 +630,8 @@ binding would mainly help when the same custom language must run in Python,
 C++, the CLI, and REST services.
 
 For direct element, substance, and material calculations, use
-``scinumtools3.mat`` and its native object model. The command-oriented helpers
-in ``scinumtools3.api.mat`` evaluate the same MAT implementation as the ``snt``
+``scinumtools3.mat`` and its native object model. The command objects in
+``scinumtools3.api.mat`` evaluate the same MAT implementation as the ``snt``
 command-line tool and return typed facade records:
 
 .. code-block:: python

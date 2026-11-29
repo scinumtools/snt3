@@ -1,5 +1,9 @@
-Basic Usage
-===========
+Parsing and environments
+========================
+
+This detailed topic covers source registration, environment access, cursors,
+inspectors, schemas, and overrides. For a first runnable example, start with
+:doc:`Getting started <getting-started>`.
 
 The usual C++ DIP workflow is to create a ``DIP`` parser, add one or more DIPL
 inputs, and call ``parse()``. Parsing evaluates the definitions and returns an

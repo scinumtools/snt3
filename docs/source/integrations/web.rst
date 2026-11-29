@@ -1,5 +1,13 @@
+:orphan:
+
 WebAssembly and JavaScript
 ==========================
+
+Start with the module-specific guides for basic examples, common workflows,
+and binding limitations: :doc:`PUQ <../modules/puq/interfaces/web>`,
+:doc:`MAT <../modules/mat/interfaces/web>`, and
+:doc:`DIP <../modules/dip/interfaces/web>`. This compatibility reference
+retains shared setup details and additional examples for existing links.
 
 The web integration runs the existing C++ DIPL parser and inspector, the PUQ
 conversion command, and the MAT calculator in a browser through WebAssembly.

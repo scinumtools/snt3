@@ -3,6 +3,11 @@
 DIP commands
 ============
 
+``DIPParse`` currently has an application-internal header under ``src/snt/api``
+and is not installed. Its C++ examples require the matching source checkout's
+``src`` directory on the include path; see :doc:`workflows`. Installed C++
+consumers can use the native :doc:`DIP API <../dip/getting-started>` directly.
+
 ``DIPParse`` accepts DIPL inputs and requests, then executes them once. For
 example, parse a file and request one formatted value:
 

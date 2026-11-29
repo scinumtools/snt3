@@ -116,31 +116,107 @@ namespace snt::bind::python {
             .def_readonly("composite", &api::MatMaterialResult::composite)
             .def_readonly("matter", &api::MatMaterialResult::matter);
 
-        m.def(
-            "element",
-            &api::evaluate_mat_element,
-            py::arg("expression"),
-            py::arg("natural") = true,
-            py::arg("matter") = mat::MatterSpec{},
-            "Evaluate one element expression."
-        );
-        m.def(
-            "substance",
-            &api::evaluate_mat_substance,
-            py::arg("expression"),
-            py::arg("natural") = true,
-            py::arg("matter") = mat::MatterSpec{},
-            "Evaluate one chemical formula."
-        );
-        m.def(
-            "material",
-            &api::evaluate_mat_material,
-            py::arg("expression"),
-            py::arg("normalization") = "number_fraction",
-            py::arg("natural") = true,
-            py::arg("matter") = mat::MatterSpec{},
-            "Evaluate one material mixture."
-        );
+        py::class_<api::MATElement>(m, "MATElement", "Command object for evaluating one element expression.")
+            .def(py::init<std::string>(), py::arg("expression"), "Create an element command.")
+            .def(
+                "argument_natural",
+                &api::MATElement::argument_natural,
+                py::arg("natural") = true,
+                "Select natural isotope abundances or the deterministic default isotope."
+            )
+            .def(
+                "argument_matter",
+                &api::MATElement::argument_matter,
+                py::arg("matter"),
+                "Replace all optional matter inputs."
+            )
+            .def(
+                "argument_number_density",
+                &api::MATElement::argument_number_density,
+                py::arg("value"),
+                "Set the reference-unit number density."
+            )
+            .def(
+                "argument_mass_density",
+                &api::MATElement::argument_mass_density,
+                py::arg("value"),
+                "Set the material mass density."
+            )
+            .def("argument_volume", &api::MATElement::argument_volume, py::arg("value"), "Set the material volume.")
+            .def("argument_mass", &api::MATElement::argument_mass, py::arg("value"), "Set the total material mass.")
+            .def("execute", &api::MATElement::execute, "Evaluate the configured element command.");
+
+        py::class_<api::MATSubstance>(m, "MATSubstance", "Command object for evaluating one chemical formula.")
+            .def(py::init<std::string>(), py::arg("expression"), "Create a substance command.")
+            .def(
+                "argument_natural",
+                &api::MATSubstance::argument_natural,
+                py::arg("natural") = true,
+                "Select natural isotope abundances or the deterministic default isotope."
+            )
+            .def(
+                "argument_matter",
+                &api::MATSubstance::argument_matter,
+                py::arg("matter"),
+                "Replace all optional matter inputs."
+            )
+            .def(
+                "argument_number_density",
+                &api::MATSubstance::argument_number_density,
+                py::arg("value"),
+                "Set the reference-unit number density."
+            )
+            .def(
+                "argument_mass_density",
+                &api::MATSubstance::argument_mass_density,
+                py::arg("value"),
+                "Set the material mass density."
+            )
+            .def("argument_volume", &api::MATSubstance::argument_volume, py::arg("value"), "Set the material volume.")
+            .def("argument_mass", &api::MATSubstance::argument_mass, py::arg("value"), "Set the total material mass.")
+            .def("execute", &api::MATSubstance::execute, "Evaluate the configured substance command.");
+
+        py::class_<api::MATMaterial>(m, "MATMaterial", "Command object for evaluating one material mixture.")
+            .def(py::init<std::string>(), py::arg("expression"), "Create a material command.")
+            .def(
+                "argument_natural",
+                &api::MATMaterial::argument_natural,
+                py::arg("natural") = true,
+                "Select natural isotope abundances or the deterministic default isotope."
+            )
+            .def(
+                "argument_normalization",
+                py::overload_cast<const std::string&>(&api::MATMaterial::argument_normalization),
+                py::arg("normalization"),
+                "Set the component normalization mode by name."
+            )
+            .def(
+                "argument_normalization",
+                py::overload_cast<mat::Norm>(&api::MATMaterial::argument_normalization),
+                py::arg("normalization"),
+                "Set the component normalization mode."
+            )
+            .def(
+                "argument_matter",
+                &api::MATMaterial::argument_matter,
+                py::arg("matter"),
+                "Replace all optional matter inputs."
+            )
+            .def(
+                "argument_number_density",
+                &api::MATMaterial::argument_number_density,
+                py::arg("value"),
+                "Set the reference-unit number density."
+            )
+            .def(
+                "argument_mass_density",
+                &api::MATMaterial::argument_mass_density,
+                py::arg("value"),
+                "Set the material mass density."
+            )
+            .def("argument_volume", &api::MATMaterial::argument_volume, py::arg("value"), "Set the material volume.")
+            .def("argument_mass", &api::MATMaterial::argument_mass, py::arg("value"), "Set the total material mass.")
+            .def("execute", &api::MATMaterial::execute, "Evaluate the configured material command.");
         m.def(
             "normalization_name",
             [](const mat::Norm normalization) { return std::string(mat::to_string(normalization)); },

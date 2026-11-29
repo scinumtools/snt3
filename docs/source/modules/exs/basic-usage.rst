@@ -1,5 +1,9 @@
-Using the EXS solver
-====================
+Solver usage and composition graphs
+===================================
+
+This detailed topic covers the evaluation path and optional expression graph.
+For the smallest runnable example, start with :doc:`Getting started
+<getting-started>`.
 
 ``snt::exs::Solver`` evaluates an expression into an atom. The default
 ``snt::exs::Atom`` handles numeric and Boolean values, and the default solver

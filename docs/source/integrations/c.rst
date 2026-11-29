@@ -1,5 +1,13 @@
+:orphan:
+
 C bindings
 ==========
+
+Start with the module-specific guides for basic examples, common workflows,
+and binding limitations: :doc:`PUQ <../modules/puq/interfaces/c>`,
+:doc:`MAT <../modules/mat/interfaces/c>`, and
+:doc:`DIP <../modules/dip/interfaces/c>`. This compatibility reference
+retains shared setup details and additional examples for existing links.
 
 .. note::
 

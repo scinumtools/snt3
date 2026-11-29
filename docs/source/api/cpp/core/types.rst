@@ -7,4 +7,5 @@ Shared types and configuration.
    :members:
    :undoc-members:
    :headers: include/snt/core/datatypes.h
+      include/snt/core/process.h
       include/snt/core/settings.h

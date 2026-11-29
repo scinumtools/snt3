@@ -174,8 +174,7 @@ density = 998.2 kg*m-3
 
 PUQ, DIPL, MAT, and DIPH5 are also available through C, Rust,
 WebAssembly/JavaScript, CMake, REST, MCP, and other interfaces. See the
-[integration overview](https://scinumtools.github.io/snt3/integrations/) for
-all interfaces and complete guides.
+[documentation](https://scinumtools.github.io/snt3/) for all integration guides.
 
 ## Installation
 
@@ -187,6 +186,9 @@ all interfaces and complete guides.
 
 For Python, install from PyPI with `pip install scinumtools3` or from
 conda-forge with `conda install conda-forge::scinumtools3`.
+
+For Rust, add the safe runtime crate with `cargo add scinumtools3`, or the
+build-script helper with `cargo add --build scinumtools3-build`.
 
 For C++, use `vcpkg install scinumtools3`. On macOS, use
 `brew tap scinumtools/tap` followed by `brew install scinumtools3`.

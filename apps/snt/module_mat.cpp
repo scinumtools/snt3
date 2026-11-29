@@ -541,20 +541,29 @@ Fields:
         const std::string expression = argpar.getPositionalValue(2);
         const MatOptions options = parse_options(argpar, command);
         if (command == "element") {
-            const auto result = snt::api::evaluate_mat_element(expression, options.natural, options.matter);
+            snt::api::MATElement command(expression);
+            command.argument_natural(options.natural);
+            command.argument_matter(options.matter);
+            const auto result = command.execute();
             if (options.fields.empty())
                 print_element(result);
             else
                 print_selected_fields(element_fields(result), options.fields);
         } else if (command == "substance") {
-            const auto result = snt::api::evaluate_mat_substance(expression, options.natural, options.matter);
+            snt::api::MATSubstance command(expression);
+            command.argument_natural(options.natural);
+            command.argument_matter(options.matter);
+            const auto result = command.execute();
             if (options.fields.empty())
                 print_substance(result);
             else
                 print_selected_fields(substance_fields(result), options.fields);
         } else {
-            const auto result =
-                snt::api::evaluate_mat_material(expression, options.norm, options.natural, options.matter);
+            snt::api::MATMaterial command(expression);
+            command.argument_normalization(options.norm);
+            command.argument_natural(options.natural);
+            command.argument_matter(options.matter);
+            const auto result = command.execute();
             if (options.fields.empty())
                 print_material(result);
             else

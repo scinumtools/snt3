@@ -10,7 +10,7 @@ C++ API
 The C++ reference covers the public interfaces of each SciNumTools
 module. These interfaces are intended for users developing scientific
 applications and provide access to values, expressions, physical
-quantities, and dimensional input parameters.
+quantities, materials, and dimensional input parameters.
 
 The ``API`` module supplies command-oriented application operations such as
 PUQ evaluation, DIPL parsing, and typed MAT evaluation. Its declarations
@@ -27,8 +27,8 @@ For examples and workflow guidance, see the :ref:`API module overview
    cpp_val
    cpp_exs
    cpp_puq
-   cpp_dip
    cpp_mat
+   cpp_dip
    cpp_api
 
 Python API
@@ -36,8 +36,8 @@ Python API
 
 The Python API is generated from the installed ``scinumtools3`` binding. It
 documents the public module objects and functions exposed by the compiled
-extension, including the ``core``, ``val``, ``puq``, ``dip``, ``mat``, and ``api``
-submodules when they are enabled in the build. EXS is used internally by
+extension, including the ``core``, ``val``, ``puq``, ``mat``, ``dip``, and
+``api`` submodules when they are enabled in the build. EXS is used internally by
 PUQ and DIP and is not exposed as a standalone Python module; see
 :doc:`../integrations/python` for the rationale.
 The :ref:`Python adapter reference <python-dip-adapters>` lists the matching
@@ -49,8 +49,8 @@ classes and runner functions.
    python_core
    python_val
    python_puq
-   python_dip
    python_mat
+   python_dip
    python_api
 
 CMake API
@@ -68,7 +68,7 @@ C API
 -----
 
 The C ABI reference documents the experimental opaque-handle interfaces for
-PUQ quantities, DIPL parsing, and MAT records. The adapter interface is
+PUQ quantities, MAT records, and DIPL parsing. The adapter interface is
 provided through the C++ and Python APIs linked above; it has no C ABI entry
 points.
 
@@ -76,8 +76,8 @@ points.
    :maxdepth: 1
 
    c_puq
-   c_dip
    c_mat
+   c_dip
 
 Reference scope
 ---------------

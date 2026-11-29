@@ -5,3 +5,4 @@ MAT commands
    :members:
    :undoc-members:
    :headers: include/snt/api/mat_eval.h
+      include/snt/api/mat_json.h

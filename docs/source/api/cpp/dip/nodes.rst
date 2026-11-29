@@ -16,3 +16,4 @@ Node types, paths, and the lower-level node parser.
       include/snt/dip/nodes/node_value.h
       include/snt/dip/nodes/parser.h
       include/snt/dip/nodes/path.h
+      include/snt/dip/nodes/value_metadata.h

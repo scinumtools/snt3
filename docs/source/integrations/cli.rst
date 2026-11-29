@@ -5,6 +5,11 @@ The ``snt`` executable evaluates PUEL expressions, converts quantities, and
 parses DIPL definitions from a terminal or shell script. It uses the same
 C++ implementation as the language bindings.
 
+Module-specific command examples are grouped with the
+:doc:`PUQ <../modules/puq/index>`,
+:doc:`MAT <../modules/mat/index>`, and
+:doc:`DIP <../modules/dip/index>` modules.
+
 Getting started
 ---------------
 
@@ -30,8 +35,13 @@ Once the executable is on your ``PATH``, inspect the available commands:
    snt report -h
    snt hub -h
    snt mcp -h
+   snt dip docs --list
+   snt completion bash
 
-For DIPL formatting, validation, linting, and DIPfile tool settings, see :doc:`devtools`.
+``snt dip docs`` prints the embedded DIPL language reference by chapter or
+heading, while ``snt completion bash`` and ``snt completion zsh`` print shell
+completion generated from the command metadata. For DIPL formatting,
+validation, linting, and DIPfile tool settings, see :doc:`devtools`.
 
 Model Context Protocol
 ----------------------
@@ -430,7 +440,7 @@ stderr, leaving printed values on stdout. If output validation fails, the
 destination is not written.
 ``--record-graph`` records evaluation dependencies while parsing DIPL input;
 the graph is stored by ``--save``. It cannot be used with ``--load``.
-SNT3 0.10.0 reads and writes only DIPH5 v3. The older v2.11 specification
+SNT3 0.10 and later read and write only DIPH5 v3. The older v2.11 specification
 is preserved as an appendix to the current specification for migration with a
 pre-0.10.0 release.
 

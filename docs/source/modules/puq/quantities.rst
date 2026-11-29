@@ -1,5 +1,5 @@
-Quantities and arithmetic
-=========================
+Concepts and model
+==================
 
 PUQ represents a numerical value, optional uncertainty, and physical units as
 one ``Quantity``. Units stay attached to the value while it is passed through
@@ -18,7 +18,7 @@ quantity from text. ``to_string()`` formats it for display:
    #include <snt/puq/quantity.h>
 
    snt::puq::Quantity length(2.5, "m");
-   snt::puq::Quantity width("40 cm");
+   snt::puq::Quantity width("40*cm");
    std::string text = length.to_string();
 
 For measured data, pass an absolute uncertainty in the same units as the

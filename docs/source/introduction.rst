@@ -45,12 +45,16 @@ The underlying framework is implemented primarily in modern C++ and is
 organized into modular components. :ref:`VAL <val-values>` provides the
 fundamental value system, :ref:`EXS <exs-expression-solver>` provides the
 expression-solving infrastructure, :ref:`PUQ <puq-physical-units-and-quantities>`
-provides physical quantities and units, and :ref:`DIP <dip-dimensional-input-parameters>`
-combines these capabilities into a structured parameter system. The
+provides physical quantities and units. :ref:`MAT <mat-materials>` adds
+standalone chemical-composition and material calculations on top of PUQ,
+while :ref:`DIP <dip-dimensional-input-parameters>` combines values,
+expressions, and quantities into a structured parameter system. The
 :ref:`API <api-application-interface>` provides standardized interfaces for
 using these capabilities through external applications and services. The
-same module structure is exposed through the C++ namespaces and corresponding
-Python modules, providing a consistent conceptual API across languages.
+module structure appears in the C++ namespaces. Python exposes the PUQ, MAT,
+DIP, and application API modules, with limited CORE settings. VAL remains an
+internal value layer, and EXS has no standalone Python interface. Each
+module's interface guides describe the operations available in that binding.
 
 A key objective of SciNumTools is to make the same scientific definitions
 usable across different environments. PUEL and DIPL definitions can be

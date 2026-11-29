@@ -4,8 +4,9 @@ Installation
 SciNumTools v3 can be installed in several ways, depending on how it is
 intended to be used. Command-line users can download a precompiled ``snt``
 executable from GitHub Releases. Python users can install the Python bindings
-from PyPI or Conda, while C++ users can use vcpkg, Conan, Homebrew, or build
-the library directly from source.
+from PyPI or Conda, Rust users can add the published crates from crates.io,
+while C++ users can use vcpkg, Conan, Homebrew, or build the library directly
+from source.
 
 For most users, installing a pre-built package is recommended. Building
 from source is useful when developing SciNumTools itself, requiring specific
@@ -108,6 +109,34 @@ After installation, the Python interface can be imported directly:
 
    from scinumtools3.puq import Quantity
    from scinumtools3.dip import DIP
+
+
+Rust
+----
+
+The safe Rust API is published as the ``scinumtools3`` crate on crates.io:
+
+.. code-block:: console
+
+   cargo add scinumtools3
+
+For compile-time DIPL evaluation in a Cargo build script, add the dedicated
+build dependency:
+
+.. code-block:: console
+
+   cargo add --build scinumtools3-build
+
+The ``scinumtools3-sys`` crate contains the raw C ABI declarations used by the
+safe crate and is normally an implementation detail; depend on it directly
+only when raw C ABI access is required.
+
+The Rust crates build the bundled native C++ library automatically, so a
+separate SciNumTools installation is not required. Cargo still needs a C++17
+compiler, CMake, and HDF5 development libraries. To reuse an existing native
+installation, set ``SNT3_PREFIX`` to its prefix; in a source checkout,
+``SNT3_BUILD_DIR`` can point to a CMake build directory. See the
+:doc:`Rust binding <integrations/rust>` for linking and platform details.
 
 
 C++
@@ -237,6 +266,8 @@ Here ``-b`` builds the project, ``-t`` runs the tests, and ``-i`` installs
 the resulting components.
 
 
+.. _cmake-consumer:
+
 Using SciNumTools from CMake
 ----------------------------
 
@@ -271,6 +302,8 @@ Choosing an Installation Method
 The recommended installation method depends on the intended use:
 
 * **Python application:** install ``scinumtools3`` from PyPI or Conda.
+* **Rust application:** add ``scinumtools3`` with Cargo; use
+  ``scinumtools3-build`` for compile-time DIPL evaluation.
 * **Command-line application:** download the precompiled ``snt`` executable
   from GitHub Releases.
 * **C++ application:** use vcpkg, Conan, Homebrew, or a system installation.

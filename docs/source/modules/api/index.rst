@@ -18,19 +18,49 @@ scientific data.
 
 The ``snt::api`` C++ module provides command objects and typed facades for
 these workflows. Most command objects return formatted text suitable for
-interfaces such as the CLI. The MAT facade returns typed records so the CLI
+interfaces such as the CLI. The MAT commands return typed records so the CLI
 can present them without instantiating or duplicating MAT calculations. The
-same MAT records are available through ``scinumtools3.api.mat`` and the REST
-MAT endpoints.
+same MAT commands and records are available through ``scinumtools3.api.mat``
+and the REST MAT endpoints.
 
-* :doc:`PUQ commands <puq>` — evaluate, convert, and inspect PUEL quantities and list definitions.
-* :doc:`DIP commands <dip>` — parse DIPL, describe values, preview overrides, load and save DIPH5, and generate outputs.
-* :doc:`MAT commands <mat>` — evaluate elements, substances, and materials through the application facade.
+* :doc:`Concepts and model <concepts>` — command objects, result forms, build
+  requirements, and the boundary above the native modules.
+* :doc:`Getting started <getting-started>` — configure and execute a first
+  application command.
+* :doc:`Workflows <workflows>` — PUQ conversion, typed MAT evaluation, and DIP
+  parsing tasks.
+* :doc:`PUQ commands <puq>` — evaluate, convert, and inspect PUEL quantities
+  and list definitions.
+* :doc:`MAT commands <mat>` — evaluate elements, substances, and materials
+  through the application facade.
+* :doc:`DIP commands <dip>` — parse DIPL, describe values, preview overrides,
+  load and save DIPH5, and generate outputs.
+* :doc:`Limits and compatibility <limits>` — result, persistence, build, and
+  interface boundaries.
 
 .. toctree::
    :maxdepth: 1
    :hidden:
 
+   concepts
+   getting-started
+   workflows
    puq
-   dip
    mat
+   dip
+   limits
+
+Interfaces
+~~~~~~~~~~
+
+The C++ command objects above are the canonical application facade. The same
+operations are exposed to applications through these interface guides:
+
+* :doc:`Python application API <../../api/python_api>` — generated
+  ``scinumtools3.api`` declarations for PUQ, MAT, and DIP commands.
+* :doc:`Command line <../../integrations/cli>` — the ``snt`` command groups
+  that consume the application facade.
+* :doc:`REST service <../../integrations/rest>` — HTTP endpoints backed by the
+  same application operations.
+* :doc:`MCP server <../../integrations/mcp>` — tool-oriented access to PUQ,
+  MAT, and DIP operations.

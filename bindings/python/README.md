@@ -207,7 +207,19 @@ print(brine.mass())  # 1.02e3*g
 ```
 
 The command-oriented `scinumtools3.api.mat` module is also available when you
-want the same typed records and helper functions used by the CLI and REST API.
+want the same command objects and helper functions used by the CLI and REST
+API:
+
+```python
+from scinumtools3.api.mat import MATSubstance
+from scinumtools3.puq import Quantity
+
+command = MATSubstance("H2O")
+command.argument_mass_density(Quantity(1.02, "g/cm3"))
+command.argument_volume(Quantity(1.0, "L"))
+result = command.execute()
+```
+
 See the [MAT module guide](https://scinumtools.github.io/snt3/modules/mat/index.html)
 for the physical model and normalization modes.
 

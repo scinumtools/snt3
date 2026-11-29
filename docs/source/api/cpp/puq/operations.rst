@@ -20,6 +20,7 @@ Mathematical operations, quantity formatting, and display utilities.
       include/snt/puq/math/round.h
       include/snt/puq/math/sin.h
       include/snt/puq/math/sqrt.h
+      include/snt/puq/math/sum.h
       include/snt/puq/math/tan.h
       include/snt/puq/math.h
       include/snt/puq/to_string.h

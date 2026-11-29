@@ -158,20 +158,25 @@ val evaluate_mat(
         if (!volume.empty()) matter.volume = snt::puq::Quantity(volume);
         if (!mass.empty()) matter.mass = snt::puq::Quantity(mass);
         std::string json;
-        if (operation == "element")
-            json = snt::api::mat_element_json(
-                snt::api::evaluate_mat_element(expression, natural, matter)
-            );
-        else if (operation == "substance")
-            json = snt::api::mat_substance_json(
-                snt::api::evaluate_mat_substance(expression, natural, matter)
-            );
-        else if (operation == "material")
-            json = snt::api::mat_material_json(
-                snt::api::evaluate_mat_material(expression, normalization, natural, matter)
-            );
-        else
+        if (operation == "element") {
+            snt::api::MATElement command(expression);
+            command.argument_natural(natural);
+            command.argument_matter(matter);
+            json = snt::api::mat_element_json(command.execute());
+        } else if (operation == "substance") {
+            snt::api::MATSubstance command(expression);
+            command.argument_natural(natural);
+            command.argument_matter(matter);
+            json = snt::api::mat_substance_json(command.execute());
+        } else if (operation == "material") {
+            snt::api::MATMaterial command(expression);
+            command.argument_normalization(normalization);
+            command.argument_natural(natural);
+            command.argument_matter(matter);
+            json = snt::api::mat_material_json(command.execute());
+        } else {
             throw std::invalid_argument("operation must be element, substance, or material");
+        }
         result.set("value", json);
     } catch (const snt::core::Exception& error) {
         const auto& info = error.info();

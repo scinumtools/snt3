@@ -32,6 +32,9 @@ namespaces without duplicating namespace declarations across pages. New
 declarations in listed headers are picked up automatically; when adding a
 header, add it to the appropriate topic's `:headers:` option. Header glob
 patterns are also supported. Sphinx autodoc renders the Python bindings.
+Class and struct declarations are rendered independently so their fully
+qualified names remain valid Sphinx cross-reference targets. Functions defined
+outside their headers are selected using their declaration location.
 Private members and the
 implementation helpers listed in `EXCLUDE_SYMBOLS` in `docs/Doxyfile` are
 omitted. MAT is documented as a standalone C++ module with its DIPL adapter
@@ -41,6 +44,19 @@ The HTML target rebuilds Sphinx's environment (`-E`) after regenerating
 Doxygen XML. This prevents stale C++ cross-references after API declarations
 move between pages. When invoking Sphinx directly after such changes, include
 `-E` as well.
+
+Run the topic-renderer regression test with the documentation environment:
+
+```bash
+.venv/bin/python -m unittest discover -s docs/tests -v
+```
+
+It builds a small Doxygen/Sphinx reference and checks qualified names, nested
+types, header selection, and functions with out-of-line definitions.
+The suite also compiles the native getting-started examples against the public
+C++ headers and checks the EXS settings initializer. A C++17 compiler is
+required for those checks. When Node.js is available, it verifies redirects
+from the former MAT overview section URLs to the new topic pages.
 
 * Using the setup script
 

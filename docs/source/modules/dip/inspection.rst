@@ -45,13 +45,13 @@ Find a path
    * - :cpp:func:`open_artifact("DIPfile") <snt::dip::open_artifact>` / :cpp:func:`reload_artifact(env, "DIPfile") <snt::dip::reload_artifact>`
      - Loads an environment, or refreshes one after a file changes. A failed
        reload leaves the current environment intact.
-   * - :cpp:func:`view.select("?physics.") <snt::dip::snt::dip::Inspector::select>`
+   * - :cpp:func:`view.select("?physics.") <snt::dip::Inspector::select>`
      - Finds matching evaluated values. Use a path query or tag filter to
        narrow a search.
-   * - :cpp:func:`view.cursor("physics").children() <snt::dip::snt::dip::Cursor::children>`
-     - Walks direct children. Use :cpp:func:`elements() <snt::dip::snt::dip::Cursor::elements>` for lists and :cpp:func:`items() <snt::dip::snt::dip::Cursor::items>`
+   * - :cpp:func:`view.cursor("physics").children() <snt::dip::Cursor::children>`
+     - Walks direct children. Use :cpp:func:`elements() <snt::dip::Cursor::elements>` for lists and :cpp:func:`items() <snt::dip::Cursor::items>`
        for maps when building a tree.
-   * - :cpp:func:`view.capabilities("physics.speed") <snt::dip::snt::dip::Inspector::capabilities>`
+   * - :cpp:func:`view.capabilities("physics.speed") <snt::dip::Inspector::capabilities>`
      - Reports which views a path supports: value, children, source, array,
        table, or graph. Use it to choose relevant actions in a UI.
 
@@ -64,23 +64,23 @@ Read values and data
 
    * - C++ call
      - What it provides and when to use it
-   * - :cpp:func:`view.value("physics.speed") <snt::dip::snt::dip::Inspector::value>`
+   * - :cpp:func:`view.value("physics.speed") <snt::dip::Inspector::value>`
      - Returns an owned value with its type, shape, units, metadata, and
-       provenance. Use for a detailed value view. :cpp:func:`view.values() <snt::dip::snt::dip::Inspector::values>`
+       provenance. Use for a detailed value view. :cpp:func:`view.values() <snt::dip::Inspector::values>`
        returns all values in environment order.
-   * - :cpp:func:`view.value_summary("samples") <snt::dip::snt::dip::Inspector::value_summary>`
+   * - :cpp:func:`view.value_summary("samples") <snt::dip::Inspector::value_summary>`
      - Returns type, shape, size, units, and metadata without copying the
        array. Use it to decide how much data to show.
-   * - :cpp:func:`view.value_slice("samples", {{0, 9}}) <snt::dip::snt::dip::Inspector::value_slice>`
+   * - :cpp:func:`view.value_slice("samples", {{0, 9}}) <snt::dip::Inspector::value_slice>`
      - Reads elements 0 through 9 of an evaluated array. Use for paging or
        plots; the range is inclusive and does not trigger lazy disk reads.
-   * - :cpp:func:`view.table("measurements") <snt::dip::snt::dip::Inspector::table>`
+   * - :cpp:func:`view.table("measurements") <snt::dip::Inspector::table>`
      - Returns row count and ordered column descriptions without copying
-       cells. Read a column with :cpp:func:`view.value_slice <snt::dip::snt::dip::Inspector::value_slice>`; :cpp:func:`view.tables() <snt::dip::snt::dip::Inspector::tables>`
+       cells. Read a column with :cpp:func:`view.value_slice <snt::dip::Inspector::value_slice>`; :cpp:func:`view.tables() <snt::dip::Inspector::tables>`
        lists all tables.
-   * - :cpp:func:`view.block_input("samples") <snt::dip::snt::dip::Inspector::block_input>`
+   * - :cpp:func:`view.block_input("samples") <snt::dip::Inspector::block_input>`
      - Returns the original array or table text when a live parse retained
-       it. Use to show input beside evaluated data; :cpp:func:`view.block_inputs <snt::dip::snt::dip::Inspector::block_inputs>`
+       it. Use to show input beside evaluated data; :cpp:func:`view.block_inputs <snt::dip::Inspector::block_inputs>`
        lists all retained blocks.
 
 Explain a value
@@ -92,24 +92,24 @@ Explain a value
 
    * - C++ call
      - What it provides and when to use it
-   * - :cpp:func:`view.describe("physics.speed") <snt::dip::snt::dip::Inspector::describe>`
+   * - :cpp:func:`view.describe("physics.speed") <snt::dip::Inspector::describe>`
      - Produces a bounded description of a value, group, collection, or
-       table. Use in search results or agent tools. :cpp:func:`view.list_descriptions <snt::dip::snt::dip::Inspector::list_descriptions>`
+       table. Use in search results or agent tools. :cpp:func:`view.list_descriptions <snt::dip::Inspector::list_descriptions>`
        describes a limited set of query matches.
-   * - :cpp:func:`view.override_contract("physics.speed") <snt::dip::snt::dip::Inspector::override_contract>`
+   * - :cpp:func:`view.override_contract("physics.speed") <snt::dip::Inspector::override_contract>`
      - Classifies a proposed override path and reports its type, current shape,
        units, and enforced rules. Use it to prepare an override before preview.
-   * - :cpp:func:`view.schema_hierarchy() <snt::dip::snt::dip::Inspector::schema_hierarchy>`
+   * - :cpp:func:`view.schema_hierarchy() <snt::dip::Inspector::schema_hierarchy>`
      - Lists reusable schema definitions, evaluated application sites, and the
        schemas associated with each value. Use it to browse a model by schema.
-   * - :cpp:func:`view.source_locations(source) <snt::dip::snt::dip::Inspector::source_locations>`
+   * - :cpp:func:`view.source_locations(source) <snt::dip::Inspector::source_locations>`
      - Finds declarations, modifications, and overrides for a
        ``SourceEntity``. Use for source navigation; entities can also be
        named sources, schemas, units, or project entries.
-   * - :cpp:func:`view.dependency_neighborhood("physics.speed") <snt::dip::snt::dip::Inspector::dependency_neighborhood>`
+   * - :cpp:func:`view.dependency_neighborhood("physics.speed") <snt::dip::Inspector::dependency_neighborhood>`
      - Shows direct inputs, readers, and current value and condition events.
        Use for a selected node's graph view; graph recording must be enabled.
-   * - :cpp:func:`view.graph().dependencies("?physics.speed") <snt::dip::snt::dip::DependencyGraph::dependencies>`
+   * - :cpp:func:`view.graph().dependencies("?physics.speed") <snt::dip::DependencyGraph::dependencies>`
      - Accesses recorded reads. The graph also exposes reverse references,
        evaluation history, and expression trees for calculation tracing.
 
@@ -146,7 +146,7 @@ Check a proposed change
 
    * - C++ call
      - What it provides and when to use it
-   * - :cpp:class:`Comparison comparison{env, other} <snt::dip::snt::dip::Comparison>`
+   * - :cpp:class:`Comparison comparison{env, other} <snt::dip::Comparison>`
      - Finds added, removed, and changed values between two environments.
        Pass two DIPH5 paths to load snapshots instead. ``comparison.render()``
        gives a bounded text summary.
@@ -190,9 +190,9 @@ in the file.
 Find values and traverse groups
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::select <snt::dip::snt::dip::Inspector::select>` finds
+:cpp:func:`Inspector::select <snt::dip::Inspector::select>` finds
 evaluated value nodes by query, optionally filtered by tags. A
-:cpp:class:`Cursor <snt::dip::snt::dip::Cursor>` traverses
+:cpp:class:`Cursor <snt::dip::Cursor>` traverses
 a known path. ``children()`` is for groups, ``elements()`` for lists, and
 ``items()`` for maps.
 
@@ -209,15 +209,15 @@ a known path. ``children()`` is for groups, ``elements()`` for lists, and
 
 A ``?`` query selects all values; ``?physics.`` selects a subtree. Selection
 returns independent node snapshots, while cursors read the environment.
-See :doc:`Basic DIP usage <basic-usage>` for tag-filter and collection examples.
+See :doc:`Parsing and environments <basic-usage>` for tag-filter and collection examples.
 
 Inspect owned values
 ~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::value <snt::dip::snt::dip::Inspector::value>` returns an owned typed value together
+:cpp:func:`Inspector::value <snt::dip::Inspector::value>` returns an owned typed value together
 with shape, units, metadata, tags, source provenance, declaration and
 override locations, and schema information. Use
-:cpp:func:`Inspector::values <snt::dip::snt::dip::Inspector::values>` to obtain every evaluated value in
+:cpp:func:`Inspector::values <snt::dip::Inspector::values>` to obtain every evaluated value in
 environment order, with its full path.
 
 .. code-block:: cpp
@@ -239,7 +239,7 @@ its snapshot.
 Locate source declarations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::source_locations <snt::dip::snt::dip::Inspector::source_locations>` accepts a ``SourceEntity`` for
+:cpp:func:`Inspector::source_locations <snt::dip::Inspector::source_locations>` accepts a ``SourceEntity`` for
 an evaluated path, a path in a named source, a named source, schema, unit,
 or DIPfile entry. For values it returns the effective override first, then
 recent modifications, then the declaration.
@@ -284,9 +284,9 @@ not original block text.
 Summarize and slice arrays
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::value_summary <snt::dip::snt::dip::Inspector::value_summary>` reports type, shape, element
+:cpp:func:`Inspector::value_summary <snt::dip::Inspector::value_summary>` reports type, shape, element
 count, units, and metadata without cloning the value. Use
-:cpp:func:`Inspector::value_slice <snt::dip::snt::dip::Inspector::value_slice>` for a bounded typed VAL value after
+:cpp:func:`Inspector::value_slice <snt::dip::Inspector::value_slice>` for a bounded typed VAL value after
 checking the shape:
 
 .. code-block:: cpp
@@ -304,10 +304,10 @@ provide disk-backed lazy reads.
 Read table metadata and cells
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::table <snt::dip::snt::dip::Inspector::table>` reports row count and ordered column
+:cpp:func:`Inspector::table <snt::dip::Inspector::table>` reports row count and ordered column
 metadata, including paths, types, and units, without copying cells. A table's
-columns are evaluated arrays, so use :cpp:func:`Inspector::value_slice <snt::dip::snt::dip::Inspector::value_slice>`
-on each column path. :cpp:func:`Inspector::tables <snt::dip::snt::dip::Inspector::tables>` lists all tables.
+columns are evaluated arrays, so use :cpp:func:`Inspector::value_slice <snt::dip::Inspector::value_slice>`
+on each column path. :cpp:func:`Inspector::tables <snt::dip::Inspector::tables>` lists all tables.
 
 .. code-block:: cpp
 
@@ -323,7 +323,7 @@ Table identity is retained in DIPH5 files produced by this version.
 Check available views
 ~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::capabilities <snt::dip::snt::dip::Inspector::capabilities>` reports which facts and operations
+:cpp:func:`Inspector::capabilities <snt::dip::Inspector::capabilities>` reports which facts and operations
 are available for a value, group, collection, table, or named-source path.
 Use it before showing a viewer action:
 
@@ -344,11 +344,11 @@ remain false.
 Describe one path or search for descriptions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::describe <snt::dip::snt::dip::Inspector::describe>` gives a bounded description of a value, group,
+:cpp:func:`Inspector::describe <snt::dip::Inspector::describe>` gives a bounded description of a value, group,
 collection, or table. It shares value and source facts with
 ``Inspector::value``, but omits large content. Scalars and small arrays appear
 as DIPL text; ``value_unavailable_reason`` explains omitted content.
-:cpp:func:`Inspector::list_descriptions <snt::dip::snt::dip::Inspector::list_descriptions>` applies the same description to a
+:cpp:func:`Inspector::list_descriptions <snt::dip::Inspector::list_descriptions>` applies the same description to a
 ``?`` query and tag filters, returning a limited list and total match count.
 
 .. code-block:: cpp
@@ -367,7 +367,7 @@ preview for a baseline comparison.
 Check an override target
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::override_contract <snt::dip::snt::dip::Inspector::override_contract>`
+:cpp:func:`Inspector::override_contract <snt::dip::Inspector::override_contract>`
 checks an exact path against the evaluated model before you construct an
 override. It identifies an existing value, an existing collection item, or a
 schema backed item that can be created:
@@ -418,7 +418,7 @@ and pure host callbacks across the two evaluations.
 Compare evaluated environments
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:class:`snt::dip::Comparison <snt::dip::snt::dip::Comparison>` compares two loaded environments or two
+:cpp:class:`snt::dip::Comparison <snt::dip::Comparison>` compares two loaded environments or two
 DIPH5 snapshots. Its result can be inspected as structured differences or
 rendered as bounded text.
 
@@ -466,7 +466,7 @@ Imported values retain a link to their source-qualified original.
 Inspect a dependency neighborhood
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-:cpp:func:`Inspector::dependency_neighborhood <snt::dip::snt::dip::Inspector::dependency_neighborhood>` provides a one-hop
+:cpp:func:`Inspector::dependency_neighborhood <snt::dip::Inspector::dependency_neighborhood>` provides a one-hop
 view for a selected path: distinct value and condition dependencies, values
 whose latest evaluations read it, and separate latest value and condition
 events. It also retains edge request and operand text.
