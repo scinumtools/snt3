@@ -182,6 +182,25 @@ findings[second]
         self.call("puq", operation="info", expression="2*kg")
         self.call("puq", operation="list", category="sys")
 
+    def test_mat_evaluations(self):
+        tools = {tool["name"] for tool in self.client.request(message("tools/list"))["result"]["tools"]}
+        if "mat" not in tools:
+            self.skipTest("MAT is disabled in this build")
+        element = self.call("mat", operation="element", expression="C{13+2}")
+        self.assertEqual((element["kind"], element["element"]["charge"], element["element"]["electrons"]),
+                         ("element", 2, 4))
+        self.assertEqual(element["element"]["mass"]["units"], "u")
+        self.assertAlmostEqual(element["element"]["mass"]["value"], 13.002258, places=6)
+        substance = self.call("mat", operation="substance", expression="H2O")
+        self.assertEqual(substance["kind"], "substance")
+        self.assertEqual(len(substance["composite"]["components"]), 2)
+        self.assertAlmostEqual(substance["composite"]["sum"]["mass"]["value"], 18.015286, places=6)
+        mixture = self.call("mat", operation="material", expression="0.965 <H2O> 0.035 <NaCl>",
+                            normalization="mass_fraction", mass_density="1.02*g/cm3", volume="1*L")
+        self.assertEqual((mixture["kind"], mixture["normalization"]), ("material", "mass_fraction"))
+        self.assertAlmostEqual(mixture["matter"]["mass"]["value"], 1020, places=9)
+        self.assertEqual(mixture["matter"]["mass"]["units"], "g")
+
     def test_tool_errors_are_actionable(self):
         for tool, args, expected in [
             ("dipl_list", {"environment": "../../secret"}, "Unknown environment"),

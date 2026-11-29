@@ -44,6 +44,8 @@ namespace snt::server {
     void register_puq_routes(httplib::Server& server);
     /** Register DIPL source, semantic inspection, export, and comparison endpoints. */
     void register_dip_routes(httplib::Server& server);
+    /** Register element, substance, and material evaluation endpoints. */
+    void register_mat_routes(httplib::Server& server);
     /** Register discovery and operations for the supplied named inputs. */
     void register_published_routes(httplib::Server& server, const std::vector<PublishedInput>& inputs);
     /** Expose the REST OpenAPI description. */

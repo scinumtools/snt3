@@ -1,7 +1,7 @@
 MCP: connecting AI agents
 =========================
 
-``snt mcp`` provides an AI-ready interface to DIPL and PUQ through the
+``snt mcp`` provides an AI-ready interface to DIPL, PUQ, and MAT through the
 Model Context Protocol (MCP). Agents can discover parameters, understand units
 and constraints, validate proposed changes, create immutable evaluated
 candidates, compare them, and retrieve exports and reports. These operations
@@ -89,6 +89,8 @@ Clients should discover tools at runtime because report support is optional.
      - Retrieve generated output in base64 chunks with size and SHA-256 metadata.
    * - ``puq``
      - Evaluate or convert quantities, inspect them, and list unit definitions.
+   * - ``mat``
+     - Evaluate elements, chemical formulas, and material mixtures with optional matter inputs.
 
 Resources include ``snt://environments`` (the configured input catalogue),
 ``snt://help/dipl`` (syntax and workflow guidance), and

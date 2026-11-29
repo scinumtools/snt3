@@ -9,6 +9,10 @@ target_sources(snt PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/server.cpp
 )
 
+if(ENABLE_MAT)
+  target_sources(snt PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/mat.cpp)
+endif()
+
 target_include_directories(snt
   PRIVATE
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>

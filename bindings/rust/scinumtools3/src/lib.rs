@@ -1,6 +1,7 @@
 //! Safe, owned access to SNT3 DIPL projects and DIPH5 archives.
 
 mod comparison;
+pub mod mat;
 mod node;
 mod project;
 mod shared;

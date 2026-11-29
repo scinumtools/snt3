@@ -2,7 +2,8 @@ Rust binding
 ============
 
 The Rust workspace in ``bindings/rust`` wraps the SNT3 C ABI. Parsing,
-validation, DIPH5 I/O, and value conversion remain in the C++ core. The
+validation, DIPH5 I/O, PUQ operations, MAT calculations, and value conversion
+remain in the C++ core. The
 ``scinumtools3-sys`` crate contains raw declarations; ``scinumtools3`` owns
 the native handles and exposes ``Result``-returning methods.
 
@@ -41,3 +42,21 @@ provenance, overrides, DIPH5 saving, and comparison. Register sources and
 overrides before calling ``parse``; create a new ``Project`` for a different
 configuration. The underlying C ABI is currently experimental, so the Rust
 binding retains 0.x compatibility expectations.
+
+The ``mat`` module evaluates the same typed MAT records as the CLI and REST
+server. Results expose their canonical JSON through ``MatResult::json``, which
+keeps every native field while avoiding an additional serialization dependency:
+
+.. code-block:: rust
+
+   use scinumtools3::mat::{self, MatterInput};
+
+   let carbon = mat::element("C{13+2}")?.json()?;
+   let matter = MatterInput {
+       mass_density: Some("1.02*g/cm3".into()),
+       volume: Some("1*L".into()),
+       ..Default::default()
+   };
+   let brine = mat::material_with(
+       "0.965 <H2O> 0.035 <NaCl>", "mass_fraction", true, &matter,
+   )?.json()?;

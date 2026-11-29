@@ -116,8 +116,8 @@ ENABLE_PUQ = "ON"
 ENABLE_PUQ_PYBIND = "ON"
 ENABLE_DIP = "ON"
 ENABLE_DIP_PYBIND = "ON"
-ENABLE_MAT = "OFF"
-# MAT currently has a C++ API only; its Python binding is not supported.
+ENABLE_MAT = "ON"
+ENABLE_MAT_PYBIND = "ON"
 ENABLE_API = "ON"
 ENABLE_API_PYBIND = "ON"
 

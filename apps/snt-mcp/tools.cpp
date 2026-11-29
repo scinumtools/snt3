@@ -5,9 +5,14 @@
 #include <algorithm>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <snt/api/dip_compare.h>
 #include <snt/api/dip_parse.h>
 #include <snt/api/dip_semantic.h>
+#ifdef ENABLE_SNT_MAT
+#include <snt/api/mat_eval.h>
+#include <snt/api/mat_json.h>
+#endif
 #include <snt/api/puq_convert.h>
 #include <snt/api/puq_eval.h>
 #include <snt/api/puq_info.h>
@@ -147,6 +152,24 @@ namespace snt::mcp {
             if (!args["output_quantity"].get<std::string>().empty())
                 command.argument_output_quantity(args["output_quantity"]);
         }
+
+#ifdef ENABLE_SNT_MAT
+        std::optional<snt::puq::Quantity> mat_quantity(const Json& args, const std::string& key) {
+            const std::string expression = args[key];
+            if (expression.empty())
+                return std::nullopt;
+            return snt::puq::Quantity(expression);
+        }
+
+        snt::mat::MatterSpec mat_matter(const Json& args) {
+            snt::mat::MatterSpec matter;
+            matter.number_density = mat_quantity(args, "number_density");
+            matter.mass_density = mat_quantity(args, "mass_density");
+            matter.volume = mat_quantity(args, "volume");
+            matter.mass = mat_quantity(args, "mass");
+            return matter;
+        }
+#endif
     } // namespace
 
     void Tools::add(
@@ -471,6 +494,36 @@ namespace snt::mcp {
                 }
                 return Json{{"result", result}};
             });
+#ifdef ENABLE_SNT_MAT
+        add("mat",
+            "Evaluate an element, chemical formula, or material mixture. Matter inputs use PUQ quantity strings. "
+            "Returns typed composition, isotope, and matter records.",
+            {{"operation", choice({"element", "substance", "material"}, "element")},
+             {"expression", text()},
+             {"normalization", choice({"number", "number_fraction", "mass_fraction"}, "number_fraction")},
+             {"natural", {{"type", "boolean"}, {"default", true}}},
+             {"number_density", text()},
+             {"mass_density", text()},
+             {"volume", text()},
+             {"mass", text()}},
+            {"operation", "expression"},
+            [](const Json& args) {
+                const std::string operation = args["operation"], expression = args["expression"];
+                const bool natural = args["natural"];
+                const snt::mat::MatterSpec matter = mat_matter(args);
+                if (operation == "element")
+                    return Json::parse(api::mat_element_json(
+                        api::evaluate_mat_element(expression, natural, matter)
+                    ));
+                if (operation == "substance")
+                    return Json::parse(api::mat_substance_json(
+                        api::evaluate_mat_substance(expression, natural, matter)
+                    ));
+                return Json::parse(api::mat_material_json(api::evaluate_mat_material(
+                    expression, args["normalization"], natural, matter
+                )));
+            });
+#endif
     }
 
     std::filesystem::path Tools::project(const Json& args, const std::string& key) const {

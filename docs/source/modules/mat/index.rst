@@ -218,8 +218,8 @@ CMake consumers link the exported target directly:
    find_package(snt CONFIG REQUIRED)
    target_link_libraries(application PRIVATE snt-mat)
 
-Application facade and CLI
---------------------------
+Application facade, Python, and CLI
+-----------------------------------
 
 Applications that follow the SNT command boundary can use the typed MAT facade
 in ``snt-api`` instead of constructing MAT objects themselves:
@@ -234,6 +234,14 @@ The native ``snt mat`` command uses this facade for element, substance, and
 material evaluation, then formats the returned records. The facade is enabled
 with ``ENABLE_MAT`` and does not couple MAT to DIPL. See the :doc:`MAT API
 commands <../api/mat>` and :doc:`CLI guide <../../integrations/cli>`.
+
+Python exposes the native ``Element``, ``Substance``, and ``Material`` classes
+in ``scinumtools3.mat``; the command-oriented facade is also available as
+``scinumtools3.api.mat``. REST exposes ``/snt/mat/element``,
+``/snt/mat/substance``, and ``/snt/mat/material``, while MCP exposes a ``mat``
+tool, the C ABI provides opaque MAT records, Rust wraps those records in
+``mat``, and WebAssembly provides ``loadMAT``. These integrations return the
+typed records directly; they do not reimplement MAT physics or parse CLI text.
 
 Physical assumptions and limits
 -------------------------------
@@ -316,6 +324,7 @@ Model limits
   model chemical bonding, reactions, phase equilibria, activity, or
   thermodynamic state.
 
-Python bindings are not part of the current C++ completion phase. The DIPL
-shorthand adapter and its function arguments are deferred until the standalone
-module is accepted.
+The DIPL shorthand adapter remains deferred. It depends on DIPL support for
+explicit function arguments and call context, and will be delivered as a
+separate optional ``snt-mat-dip`` target rather than coupling ``snt-mat`` to
+DIPL.

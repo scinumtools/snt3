@@ -1,4 +1,4 @@
-import { loadDIPL, loadPUQ } from "../index.mjs";
+import { loadDIPL, loadMAT, loadPUQ } from "../index.mjs";
 
 const dipl = await loadDIPL();
 const source = [
@@ -104,3 +104,24 @@ try {
   }
 }
 console.log("PUQ WebAssembly smoke test passed");
+
+const mat = await loadMAT();
+const carbon = mat.element("C{13+2}");
+if (carbon.kind !== "element" || carbon.element.charge !== 2 || carbon.element.electrons !== 4 ||
+    carbon.element.mass.units !== "u" || Math.abs(carbon.element.mass.value - 13.002258) > 1e-6)
+  throw new Error("WASM MAT element evaluation failed");
+const water = mat.substance("H2O");
+if (water.kind !== "substance" || water.composite.components.length !== 2 ||
+    Math.abs(water.composite.sum.mass.value - 18.015286) > 1e-6)
+  throw new Error("WASM MAT substance evaluation failed");
+const brine = mat.material("0.965 <H2O> 0.035 <NaCl>", {
+  normalization: "mass_fraction", massDensity: "1.02*g/cm3", volume: "1*L",
+});
+if (brine.kind !== "material" || brine.normalization !== "mass_fraction" ||
+    Math.abs(brine.matter.mass.value - 1020) > 1e-9 || brine.matter.mass.units !== "g")
+  throw new Error("WASM MAT material evaluation failed");
+let matRejected = false;
+try { mat.substance("H2O)"); } catch (error) { matRejected = Boolean(error.details || error.suggestion); }
+if (!matRejected)
+  throw new Error("WASM MAT accepted an invalid formula");
+console.log("MAT WebAssembly smoke test passed");

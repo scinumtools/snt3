@@ -19,7 +19,9 @@ scientific data.
 The ``snt::api`` C++ module provides command objects and typed facades for
 these workflows. Most command objects return formatted text suitable for
 interfaces such as the CLI. The MAT facade returns typed records so the CLI
-can present them without instantiating or duplicating MAT calculations.
+can present them without instantiating or duplicating MAT calculations. The
+same MAT records are available through ``scinumtools3.api.mat`` and the REST
+MAT endpoints.
 
 * :doc:`PUQ commands <puq>` — evaluate, convert, and inspect PUEL quantities and list definitions.
 * :doc:`DIP commands <dip>` — parse DIPL, describe values, preview overrides, load and save DIPH5, and generate outputs.

@@ -30,7 +30,7 @@ def row_by_name(rows, name):
 def test_mat_help(cli):
     page = checked(cli("mat"))
     assert page == checked(cli("mat", "--help"))
-    for fragment in ("Module: Materials (MAT)", "Commands:", "Options:", "Examples:"):
+    for fragment in ("Module: Materials (MAT)", "Commands:", "Options:", "Examples:", "Fields:", "--field NAME"):
         assert fragment in page
     for command in ("element", "substance", "material"):
         assert command in page
@@ -117,6 +117,23 @@ def test_mat_substance_matter(cli):
     assert leading_number(total[4]) == pytest.approx(997.0, rel=1e-6)
 
 
+def test_mat_selected_fields(cli):
+    assert checked(cli("mat", "element", "C{13+2}", "--field", "charge", "--field", "mass")) == (
+        "+2\n13.002258*u\n"
+    )
+    assert checked(cli("mat", "substance", "H2O", "--field", "formula_mass")) == "18.015286*u\n"
+    assert checked(cli("mat", "substance", "H2O", "--field", "formula", "--field", "component_count")) == (
+        "H2O\n2\n"
+    )
+    assert checked(
+        cli("mat", "substance", "H2O", "--mass-density", "997*kg/m3", "--volume", "1*L",
+            "--field", "matter_mass")
+    ) == "997*g\n"
+    assert checked(
+        cli("mat", "material", "2 <H2O> 3 <NaCl>", "--norm", "number", "--field", "mean_species_mass")
+    ) == "42.271739*u\n"
+
+
 def test_mat_material_normalization_and_matter(cli):
     mixture = checked(cli("mat", "material", "0.2 <H2O> 0.8 <NaCl>"))
     assert re.search(r"^Normalization\s+number_fraction$", mixture, re.MULTILINE)
@@ -201,6 +218,9 @@ def test_mat_particle_charges_and_ion_mass_model(cli):
         (("mat", "material", "0.2 <H2O> 0.8 <NaCl>", "--natural", "--default-isotopes"),
          b"mutually exclusive"),
         (("mat", "element", "C", "--number-density"), b"requires exactly one value"),
+        (("mat", "substance", "H2O", "--field"), b"requires exactly one field name"),
+        (("mat", "substance", "H2O", "--field", "bogus"), b"not available for this MAT result"),
+        (("mat", "substance", "H2O", "--field", "matter_mass"), b"not available for this MAT result"),
         (("mat", "element", "C", "--bogus"), b"Unknown option"),
         (("mat", "substance"), b"requires an expression"),
         (("mat", "unknown", "C"), b"Unknown MAT command"),

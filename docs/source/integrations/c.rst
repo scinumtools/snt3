@@ -7,8 +7,9 @@ C bindings
    is incomplete, and function signatures and behavior may change in future
    releases.
 
-The C binding exposes PUQ quantities through ``<snt/c/puq.h>`` and DIPL parsing
-through ``<snt/c/dip.h>``. It uses opaque handles: C applications hold pointers to SNT objects and
+The C binding exposes PUQ quantities through ``<snt/c/puq.h>``, DIPL parsing
+through ``<snt/c/dip.h>``, and typed MAT records through ``<snt/c/mat.h>``.
+It uses opaque handles: C applications hold pointers to SNT objects and
 operate on them through functions, while the implementation remains in C++.
 
 Getting started
@@ -41,6 +42,29 @@ This complete example converts metres to centimetres:
 
 .. literalinclude:: ../../../examples/puq/CBinding/main.c
    :language: c
+
+Materials and chemical compositions
+-----------------------------------
+
+When MAT and the API facade are enabled, ``snt_mat_element_eval``,
+``snt_mat_substance_eval``, and ``snt_mat_material_eval`` return owned opaque
+records. Optional matter arguments are PUQ quantity expressions; pass ``NULL``
+or an empty string to omit one. ``snt_mat_result_json`` writes the typed record
+as UTF-8 JSON using the same snapshot convention as DIPL string getters:
+first query the required size with a null buffer, then copy into a sufficient
+buffer. Free every record with ``snt_mat_result_free``.
+
+.. code-block:: c
+
+   snt_mat_result* result = NULL;
+   snt_mat_error error = {0};
+   if (snt_mat_substance_eval("H2O", 1, NULL, "997*kg/m3", "1*L", NULL,
+                              &result, &error) == 0) {
+       size_t required = 0;
+       snt_mat_result_json(result, NULL, 0, &required, &error);
+       /* Allocate required bytes, then copy the JSON record. */
+       snt_mat_result_free(result);
+   }
 
 DIPL parameters
 ---------------

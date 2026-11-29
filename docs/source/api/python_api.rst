@@ -1,7 +1,8 @@
 Application Interface Python API
 ================================
 
-Command-oriented PUQ and DIP operations for Python applications.
+Command-oriented PUQ and DIP operations plus the typed MAT facade for Python
+applications.
 
 .. automodule:: scinumtools3.api
    :members:
@@ -21,3 +22,7 @@ Command-oriented PUQ and DIP operations for Python applications.
 
 .. autoclass:: scinumtools3.api.puq.PUQList
    :members:
+
+.. automodule:: scinumtools3.api.mat
+   :members:
+   :undoc-members:

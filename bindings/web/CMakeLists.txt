@@ -30,12 +30,19 @@ file(GLOB_RECURSE SNT_SOURCES CONFIGURE_DEPENDS
   "${SNT_ROOT}/src/snt/exs/*.cpp"
   "${SNT_ROOT}/src/snt/val/*.cpp"
   "${SNT_ROOT}/src/snt/puq/*.cpp"
+  "${SNT_ROOT}/src/snt/mat/*.cpp"
   "${SNT_ROOT}/src/snt/dip/*.cpp")
 list(FILTER SNT_SOURCES EXCLUDE REGEX "/(hdf5|report|adapter|generate)/")
 # Archive editing reopens and rewrites DIPH5 files through native HDF5.
 list(FILTER SNT_SOURCES EXCLUDE REGEX "/src/snt/dip/(input/artifact|analysis/(archive_edit|comparison|comparison_text|preview))\\.cpp$")
 
-add_executable(dipl_web embind.cpp runtime.cpp "${SNT_ROOT}/src/snt/api/puq_convert.cpp" ${SNT_SOURCES})
+add_executable(dipl_web
+  embind.cpp
+  runtime.cpp
+  "${SNT_ROOT}/src/snt/api/puq_convert.cpp"
+  "${SNT_ROOT}/src/snt/api/mat_eval.cpp"
+  "${SNT_ROOT}/src/snt/api/mat_json.cpp"
+  ${SNT_SOURCES})
 target_include_directories(dipl_web PRIVATE "${SNT_ROOT}/include" "${SNT_ROOT}/src")
 target_compile_options(dipl_web PRIVATE -fexceptions)
 target_link_options(dipl_web PRIVATE

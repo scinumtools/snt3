@@ -114,3 +114,96 @@ export function loadPUQ(options?: Record<string, unknown>): Promise<{
   systems(): string[];
   convert(expression: string, outputUnits: string, options?: PUQConversionOptions): string;
 }>;
+export interface MATQuantity { value: number; units: string; text: string }
+export interface MATComponent {
+  expression: string;
+  proportion: number;
+  count: number;
+  mass: MATQuantity;
+  protons: number;
+  neutrons: number;
+  electrons: number;
+  number_fraction: number;
+  mass_fraction: number;
+  ion_mass_approximation: boolean;
+  ion_mass_correction: boolean;
+}
+export interface MATCompositeRow {
+  expression: string;
+  count: number;
+  mass: MATQuantity;
+  protons: number;
+  neutrons: number;
+  electrons: number;
+  number_fraction: number;
+  mass_fraction: number;
+  ion_mass_approximation: boolean;
+  ion_mass_correction: boolean;
+}
+export interface MATComposite {
+  components: MATCompositeRow[];
+  sum: MATCompositeRow;
+  avg: MATCompositeRow;
+}
+export interface MATMatterRow {
+  expression: string;
+  number_density: MATQuantity | null;
+  mass_density: MATQuantity | null;
+  count: MATQuantity | null;
+  mass: MATQuantity | null;
+}
+export interface MATMatter {
+  volume: MATQuantity | null;
+  mass: MATQuantity | null;
+  mass_density: MATQuantity | null;
+  number_density: MATQuantity | null;
+  total_number_density: MATQuantity | null;
+  components: MATMatterRow[];
+  sum: MATMatterRow;
+  avg: MATMatterRow;
+}
+export interface MATElement {
+  expression: string;
+  element: string;
+  declared_isotope: number;
+  effective_isotope_number: number;
+  charge: number;
+  mass: MATQuantity;
+  protons: number;
+  neutrons: number;
+  electrons: number;
+  selection: "explicit" | "natural" | "default" | "particle" | "unknown";
+  natural: boolean;
+  ion_mass_approximation: boolean;
+  ion_mass_correction: boolean;
+  applied_ionization_energy_eV: number | null;
+}
+export interface MATElementResult { kind: "element"; element: MATElement; matter: MATMatter }
+export interface MATSubstanceResult {
+  kind: "substance";
+  formula: string;
+  composite: MATComposite;
+  matter: MATMatter;
+}
+export interface MATMaterialResult {
+  kind: "material";
+  expression: string;
+  normalization: "number" | "number_fraction" | "mass_fraction";
+  reference_count: number;
+  composite: MATComposite;
+  matter: MATMatter;
+}
+export type MATResult = MATElementResult | MATSubstanceResult | MATMaterialResult;
+export interface MATOptions {
+  normalization?: "number" | "number_fraction" | "mass_fraction";
+  natural?: boolean;
+  numberDensity?: string;
+  massDensity?: string;
+  volume?: string;
+  mass?: string;
+}
+export function loadMAT(options?: Record<string, unknown>): Promise<{
+  element(expression: string, options?: MATOptions): MATElementResult;
+  substance(expression: string, options?: MATOptions): MATSubstanceResult;
+  material(expression: string, options?: MATOptions): MATMaterialResult;
+}>;

@@ -188,6 +188,20 @@ namespace snt::mcp {
                  {"next_offset", {{"type", {"integer", "null"}}}}},
                 {"artifact", "encoding", "data", "offset", "length", "next_offset"}
             );
+#ifdef ENABLE_SNT_MAT
+        else if (name == "mat")
+            result = object(
+                {{"kind", {{"type", "string"}, {"enum", {"element", "substance", "material"}}}},
+                 {"element", type("object")},
+                 {"formula", string},
+                 {"expression", string},
+                 {"normalization", string},
+                 {"reference_count", type("number")},
+                 {"composite", type("object")},
+                 {"matter", type("object")}},
+                {"kind"}
+            );
+#endif
         else
             result = object({{"result", string}}, {"result"});
         const auto error = object(
@@ -243,7 +257,13 @@ namespace snt::mcp {
             {"input_system", "Input unit system; empty uses the SNT default."},
             {"output_system", "Output unit system; empty uses the SNT default."},
             {"output_quantity", "Optional named physical output quantity."},
-            {"category", "Unit-definition category for list."}
+            {"category", "Unit-definition category for list."},
+            {"normalization", "Material normalization: number, number_fraction, or mass_fraction."},
+            {"natural", "Use natural isotope abundances; false selects the deterministic default isotope."},
+            {"number_density", "Reference-unit number density as a PUQ quantity, e.g. 1.5e22*cm-3."},
+            {"mass_density", "Material mass density as a PUQ quantity, e.g. 1.02*g/cm3."},
+            {"volume", "Material volume as a PUQ quantity, e.g. 1*L."},
+            {"mass", "Total material mass as a PUQ quantity, e.g. 1*kg."}
         };
         for (auto it = properties.begin(); it != properties.end(); ++it)
             if (const auto found = descriptions.find(it.key()); found != descriptions.end())

@@ -4,13 +4,12 @@ namespace snt::server {
 
     void register_openapi_route(httplib::Server& server) {
         server.Get("/openapi.json", [](const httplib::Request&, httplib::Response& response) {
-            response.set_content(
-                R"json({
+            std::string document = R"json({
   "openapi": "3.1.0",
   "info": {
     "title": "SciNumTools REST API",
     "version": ")json" CODE_VERSION R"json(",
-    "description": "PUEL evaluation and DIPL environment access. Mounted DIPL projects and DIPH5 environments are read-only startup inputs."
+    "description": "PUEL evaluation, MAT material calculations, and DIPL environment access. Mounted DIPL projects and DIPH5 environments are read-only startup inputs."
   },
   "security": [{"serviceToken": []}, {}],
   "paths": {
@@ -57,6 +56,55 @@ namespace snt::server {
         "responses": {"200": {"$ref": "#/components/responses/result"}, "400": {"$ref": "#/components/responses/error"}}
       }
     },
+  )json";
+#ifdef ENABLE_SNT_MAT
+            document += R"json(
+    "/snt/mat/element": {
+      "get": {
+        "summary": "Evaluate one element expression",
+        "parameters": [
+          {"$ref": "#/components/parameters/expression"},
+          {"$ref": "#/components/parameters/natural"},
+          {"$ref": "#/components/parameters/numberDensity"},
+          {"$ref": "#/components/parameters/massDensity"},
+          {"$ref": "#/components/parameters/volume"},
+          {"$ref": "#/components/parameters/mass"}
+        ],
+        "responses": {"200": {"$ref": "#/components/responses/matElement"}, "400": {"$ref": "#/components/responses/error"}}
+      }
+    },
+    "/snt/mat/substance": {
+      "get": {
+        "summary": "Evaluate one chemical formula",
+        "parameters": [
+          {"$ref": "#/components/parameters/expression"},
+          {"$ref": "#/components/parameters/natural"},
+          {"$ref": "#/components/parameters/numberDensity"},
+          {"$ref": "#/components/parameters/massDensity"},
+          {"$ref": "#/components/parameters/volume"},
+          {"$ref": "#/components/parameters/mass"}
+        ],
+        "responses": {"200": {"$ref": "#/components/responses/matSubstance"}, "400": {"$ref": "#/components/responses/error"}}
+      }
+    },
+    "/snt/mat/material": {
+      "get": {
+        "summary": "Evaluate one material mixture",
+        "parameters": [
+          {"$ref": "#/components/parameters/expression"},
+          {"$ref": "#/components/parameters/normalization"},
+          {"$ref": "#/components/parameters/natural"},
+          {"$ref": "#/components/parameters/numberDensity"},
+          {"$ref": "#/components/parameters/massDensity"},
+          {"$ref": "#/components/parameters/volume"},
+          {"$ref": "#/components/parameters/mass"}
+        ],
+        "responses": {"200": {"$ref": "#/components/responses/matMaterial"}, "400": {"$ref": "#/components/responses/error"}}
+      }
+    },
+  )json";
+#endif
+            document += R"json(
     "/snt/dip/parse": {
       "post": {
         "summary": "Parse DIPL supplied by the client",
@@ -161,20 +209,152 @@ namespace snt::server {
       "request": {"name": "request", "in": "query", "schema": {"type": "string"}},
       "tags": {"name": "tags", "in": "query", "schema": {"type": "string"}, "description": "Comma-separated DIPL tags."},
       "value": {"name": "value", "in": "query", "schema": {"type": "boolean"}, "description": "Return one unitless scalar."},
-      "type": {"name": "type", "in": "query", "schema": {"type": "string", "enum": ["bool", "integer", "float", "string"]}}
+      "type": {"name": "type", "in": "query", "schema": {"type": "string", "enum": ["bool", "integer", "float", "string"]}},
+      "natural": {"name": "natural", "in": "query", "schema": {"type": "boolean", "default": true}, "description": "Use natural isotope abundances. Set to false for the deterministic default isotope."},
+      "normalization": {"name": "normalization", "in": "query", "schema": {"type": "string", "enum": ["number", "number_fraction", "mass_fraction"], "default": "number_fraction"}},
+      "numberDensity": {"name": "number_density", "in": "query", "schema": {"type": "string"}, "description": "Reference-unit number density as a PUEL quantity, for example 2.5e22*cm-3."},
+      "massDensity": {"name": "mass_density", "in": "query", "schema": {"type": "string"}, "description": "Mass density as a PUEL quantity, for example 1.02*g/cm3."},
+      "volume": {"name": "volume", "in": "query", "schema": {"type": "string"}, "description": "Volume as a PUEL quantity, for example 1*L."},
+      "mass": {"name": "mass", "in": "query", "schema": {"type": "string"}, "description": "Total material mass as a PUEL quantity, for example 1*kg."}
     },
     "schemas": {
       "Result": {"type": "object", "required": ["result"], "properties": {"result": {"type": "string"}}},
-      "Error": {"type": "object", "required": ["error"], "properties": {"error": {"type": "string"}}}
+      "Error": {"type": "object", "required": ["error"], "properties": {"error": {"type": "string"}}},
+      "Quantity": {
+        "type": "object",
+        "required": ["value", "units", "text"],
+        "properties": {
+          "value": {"type": "number", "description": "Scalar estimate in the returned units."},
+          "units": {"type": "string", "description": "Canonical unit expression."},
+          "text": {"type": "string", "description": "Formatted quantity including its units."}
+        }
+      },
+      "NullableQuantity": {"oneOf": [{"$ref": "#/components/schemas/Quantity"}, {"type": "null"}]},
+      "MatComponent": {
+        "type": "object",
+        "properties": {
+          "expression": {"type": "string"},
+          "proportion": {"type": "number"},
+          "count": {"type": "number"},
+          "mass": {"$ref": "#/components/schemas/Quantity"},
+          "protons": {"type": "number"},
+          "neutrons": {"type": "number"},
+          "electrons": {"type": "number"},
+          "number_fraction": {"type": "number"},
+          "mass_fraction": {"type": "number"},
+          "ion_mass_approximation": {"type": "boolean"},
+          "ion_mass_correction": {"type": "boolean"}
+        }
+      },
+      "MatCompositeRow": {
+        "type": "object",
+        "properties": {
+          "expression": {"type": "string"},
+          "count": {"type": "number"},
+          "mass": {"$ref": "#/components/schemas/Quantity"},
+          "protons": {"type": "number"},
+          "neutrons": {"type": "number"},
+          "electrons": {"type": "number"},
+          "number_fraction": {"type": "number"},
+          "mass_fraction": {"type": "number"},
+          "ion_mass_approximation": {"type": "boolean"},
+          "ion_mass_correction": {"type": "boolean"}
+        }
+      },
+      "MatComposite": {
+        "type": "object",
+        "required": ["components", "sum", "avg"],
+        "properties": {
+          "components": {"type": "array", "items": {"$ref": "#/components/schemas/MatCompositeRow"}},
+          "sum": {"$ref": "#/components/schemas/MatCompositeRow"},
+          "avg": {"$ref": "#/components/schemas/MatCompositeRow"}
+        }
+      },
+      "MatMatterRow": {
+        "type": "object",
+        "properties": {
+          "expression": {"type": "string"},
+          "number_density": {"$ref": "#/components/schemas/NullableQuantity"},
+          "mass_density": {"$ref": "#/components/schemas/NullableQuantity"},
+          "count": {"$ref": "#/components/schemas/NullableQuantity"},
+          "mass": {"$ref": "#/components/schemas/NullableQuantity"}
+        }
+      },
+      "MatMatter": {
+        "type": "object",
+        "required": ["components", "sum", "avg"],
+        "properties": {
+          "volume": {"$ref": "#/components/schemas/NullableQuantity"},
+          "mass": {"$ref": "#/components/schemas/NullableQuantity"},
+          "mass_density": {"$ref": "#/components/schemas/NullableQuantity"},
+          "number_density": {"$ref": "#/components/schemas/NullableQuantity"},
+          "total_number_density": {"$ref": "#/components/schemas/NullableQuantity"},
+          "components": {"type": "array", "items": {"$ref": "#/components/schemas/MatMatterRow"}},
+          "sum": {"$ref": "#/components/schemas/MatMatterRow"},
+          "avg": {"$ref": "#/components/schemas/MatMatterRow"}
+        }
+      },
+      "MatElement": {
+        "type": "object",
+        "properties": {
+          "expression": {"type": "string"},
+          "element": {"type": "string"},
+          "declared_isotope": {"type": "integer"},
+          "effective_isotope_number": {"type": "number"},
+          "charge": {"type": "integer"},
+          "mass": {"$ref": "#/components/schemas/Quantity"},
+          "protons": {"type": "number"},
+          "neutrons": {"type": "number"},
+          "electrons": {"type": "number"},
+          "selection": {"type": "string", "enum": ["explicit", "natural", "default", "particle"]},
+          "natural": {"type": "boolean"},
+          "ion_mass_approximation": {"type": "boolean"},
+          "ion_mass_correction": {"type": "boolean"},
+          "applied_ionization_energy_eV": {"type": ["number", "null"]}
+        }
+      },
+      "MatElementResult": {
+        "type": "object",
+        "required": ["kind", "element", "matter"],
+        "properties": {
+          "kind": {"const": "element"},
+          "element": {"$ref": "#/components/schemas/MatElement"},
+          "matter": {"$ref": "#/components/schemas/MatMatter"}
+        }
+      },
+      "MatSubstanceResult": {
+        "type": "object",
+        "required": ["kind", "formula", "composite", "matter"],
+        "properties": {
+          "kind": {"const": "substance"},
+          "formula": {"type": "string"},
+          "composite": {"$ref": "#/components/schemas/MatComposite"},
+          "matter": {"$ref": "#/components/schemas/MatMatter"}
+        }
+      },
+      "MatMaterialResult": {
+        "type": "object",
+        "required": ["kind", "expression", "normalization", "reference_count", "composite", "matter"],
+        "properties": {
+          "kind": {"const": "material"},
+          "expression": {"type": "string"},
+          "normalization": {"type": "string", "enum": ["number", "number_fraction", "mass_fraction"]},
+          "reference_count": {"type": "number"},
+          "composite": {"$ref": "#/components/schemas/MatComposite"},
+          "matter": {"$ref": "#/components/schemas/MatMatter"}
+        }
+      }
     },
     "responses": {
       "result": {"description": "Command result", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Result"}}}},
-      "error": {"description": "Invalid input", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}}
+      "error": {"description": "Invalid input", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+      "matElement": {"description": "Typed element result", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/MatElementResult"}}}},
+      "matSubstance": {"description": "Typed substance result", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/MatSubstanceResult"}}}},
+      "matMaterial": {"description": "Typed material result", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/MatMaterialResult"}}}}
     }
   }
-})json",
-                "application/vnd.oai.openapi+json;version=3.1"
-            );
+})json";
+            response.set_content(document, "application/vnd.oai.openapi+json;version=3.1");
         });
     }
 

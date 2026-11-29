@@ -63,16 +63,16 @@ between a scientific model's assumptions and its implementation.
 ## Interfaces
 
 - **C++ API:** [C++17 reference](https://scinumtools.github.io/snt3/api/index.html)
-  for quantities, DIPL, and application commands.
+  for quantities, DIPL, MAT, and application commands.
 - **Python:** [Bindings](https://scinumtools.github.io/snt3/integrations/python.html)
-  for PUQ, DIP, and API, including NumPy arrays.
-- **C binding:** Experimental [PUQ and DIPL interfaces](https://scinumtools.github.io/snt3/integrations/c.html)
+  for PUQ, DIP, MAT, and API, including NumPy arrays.
+- **C binding:** Experimental [PUQ, DIPL, and MAT interfaces](https://scinumtools.github.io/snt3/integrations/c.html)
   using opaque handles.
-- **Rust:** [Safe DIPL and DIPH5 bindings](https://scinumtools.github.io/snt3/integrations/rust.html)
-  over the C ABI for loading projects and reading values.
+- **Rust:** [Safe DIPL, DIPH5, and MAT bindings](https://scinumtools.github.io/snt3/integrations/rust.html)
+  over the C ABI for loading projects, reading values, and material calculations.
 - **WebAssembly and JavaScript:** [Browser-side tools](https://scinumtools.github.io/snt3/integrations/web.html)
-  for DIPL inspection and PUQ conversion.
-- **Command line:** [PUQ, DIPL, guided setup, record queries, export, and report commands](https://scinumtools.github.io/snt3/integrations/cli.html),
+  for DIPL inspection, PUQ conversion, and MAT calculations.
+- **Command line:** [PUQ, DIPL, MAT, guided setup, record queries, export, and report commands](https://scinumtools.github.io/snt3/integrations/cli.html),
   plus [formatting, validation, and linting](https://scinumtools.github.io/snt3/integrations/devtools.html).
 - **Parameter Viewer:** [Graphical browser and source editor](https://scinumtools.github.io/snt3/integrations/viewer.html)
   for DIPL projects and DIPH5 snapshots, with dependency and provenance views;
@@ -80,9 +80,9 @@ between a scientific model's assumptions and its implementation.
 - **CMake:** [Package integration and DIPL evaluation](https://scinumtools.github.io/snt3/integrations/cmake.html)
   during configuration.
 - **REST API server:** [Local HTTP service](https://scinumtools.github.io/snt3/integrations/rest.html)
-  for the command-oriented PUQ and DIP API.
+  for the command-oriented PUQ, DIP, and MAT API.
 - **MCP for AI agents:** Native [`snt mcp` server](https://scinumtools.github.io/snt3/integrations/mcp.html)
-  with DIPL and PUQ tools over stdio or Streamable HTTP.
+  with DIPL, PUQ, and MAT tools over stdio or Streamable HTTP.
 - **Docker:** [Images](packaging/docker/README.md)
   for Python, development, REST, and MCP.
 
@@ -114,17 +114,22 @@ simulation
 The same definition can be read from C++, Python, and the command line. For
 persistence, exports, and reports, see the [CLI guide](https://scinumtools.github.io/snt3/integrations/cli.html).
 
-Use the PUQ and DIP APIs from C++:
+Use the PUQ, MAT, and DIP APIs from C++:
 
 ```cpp
 #include <snt/puq/quantity.h>
+#include <snt/mat/substance.h>
 #include <snt/dip/dip.h>
+#include <snt/dip/cursor.h>
 #include <cstdint>
 #include <iostream>
 
 int main() {
   snt::puq::Quantity length("3.048*m");
   std::cout << length.convert("US_ft").to_string() << "\n";
+
+  const snt::mat::Substance water("H2O");
+  std::cout << water.get_component_mass().to_string() << "\n";
 
   auto env = snt::dip::DIP::load("parameters.dip");
 
@@ -137,10 +142,14 @@ Use the same functionality from Python:
 
 ```python
 from scinumtools3.puq import Quantity
+from scinumtools3.mat import Substance
 from scinumtools3.dip import DIP
 
 length = Quantity(3.048, "m").convert("US_ft")
 print(length.to_string())
+
+water = Substance("H2O")
+print(water.data_composite().sum.mass.to_string())
 
 env = DIP.load("parameters.dip")
 
@@ -157,13 +166,16 @@ The command-line interface can consume the same definitions:
 ```console
 $ snt puq convert "3.048*m" ft -s SI -S US
 10*ft
+$ snt mat substance "H2O" --field formula_mass
+18.015286*u
 $ snt dip parse -i file parameters.dip -r simulation.fluid.density --print
 density = 998.2 kg*m-3
 ```
 
-See the [quickstart](https://scinumtools.github.io/snt3/quickstart.html)
-and [examples](https://scinumtools.github.io/snt3/examples/index.html)
-for complete examples.
+PUQ, DIPL, MAT, and DIPH5 are also available through C, Rust,
+WebAssembly/JavaScript, CMake, REST, MCP, and other interfaces. See the
+[integration overview](https://scinumtools.github.io/snt3/integrations/) for
+all interfaces and complete guides.
 
 ## Installation
 

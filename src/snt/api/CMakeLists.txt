@@ -1,7 +1,7 @@
 # build library
 file(GLOB SOURCE_FILES "./*.cpp" "./**/*.cpp")
 if(NOT ENABLE_MAT)
-  list(FILTER SOURCE_FILES EXCLUDE REGEX "/mat_eval\\.cpp$")
+  list(FILTER SOURCE_FILES EXCLUDE REGEX "/mat_(eval|json)\\.cpp$")
 endif()
 set(EXEC_NAME snt-api)
 

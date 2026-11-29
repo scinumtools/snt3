@@ -5,6 +5,10 @@ add_executable(${EXEC_NAME}
     test_puq.cpp
 )
 
+if(ENABLE_MAT AND TARGET snt-api)
+    target_sources(${EXEC_NAME} PRIVATE test_mat.cpp)
+endif()
+
 target_link_libraries(${EXEC_NAME} PRIVATE GTest::gtest_main snt-c)
 
 set_target_properties(${EXEC_NAME} PROPERTIES

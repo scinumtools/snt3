@@ -90,6 +90,69 @@ class ServerTests(unittest.TestCase):
             result = json.loads(response.read())
         self.assertEqual(result["result"], "1.60934*km")
 
+    def test_MATElement(self):
+        query = urllib.parse.urlencode({"expression": "C{13+2}"})
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/snt/mat/element?{query}", timeout=10) as response:
+            result = json.loads(response.read())
+        self.assertEqual(result["kind"], "element")
+        self.assertEqual(result["element"]["expression"], "C{13+2}")
+        self.assertEqual(result["element"]["charge"], 2)
+        self.assertEqual(result["element"]["electrons"], 4)
+        self.assertEqual(result["element"]["mass"]["units"], "u")
+        self.assertAlmostEqual(result["element"]["mass"]["value"], 13.002258, places=6)
+
+    def test_MATSubstance(self):
+        query = urllib.parse.urlencode({"expression": "H2O"})
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/snt/mat/substance?{query}", timeout=10) as response:
+            result = json.loads(response.read())
+        self.assertEqual(result["kind"], "substance")
+        self.assertEqual(result["formula"], "H2O")
+        self.assertEqual(len(result["composite"]["components"]), 2)
+        self.assertAlmostEqual(result["composite"]["sum"]["mass"]["value"], 18.015286, places=6)
+
+    def test_MATMaterial(self):
+        query = urllib.parse.urlencode(
+            {
+                "expression": "0.965 <H2O> 0.035 <NaCl>",
+                "normalization": "mass_fraction",
+                "mass_density": "1.02*g/cm3",
+                "volume": "1*L",
+            }
+        )
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/snt/mat/material?{query}", timeout=10) as response:
+            result = json.loads(response.read())
+        self.assertEqual(result["kind"], "material")
+        self.assertEqual(result["normalization"], "mass_fraction")
+        self.assertAlmostEqual(result["matter"]["mass"]["value"], 1020, places=9)
+        self.assertEqual(result["matter"]["mass"]["units"], "g")
+
+    def test_MATOpenAPI(self):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/openapi.json", timeout=10) as response:
+            document = json.loads(response.read())
+
+        def references(value):
+            if isinstance(value, dict):
+                if "$ref" in value:
+                    yield value["$ref"]
+                for child in value.values():
+                    yield from references(child)
+            elif isinstance(value, list):
+                for child in value:
+                    yield from references(child)
+
+        for reference in references(document):
+            target = document
+            for part in reference.removeprefix("#/").split("/"):
+                target = target[part]
+
+        self.assertIn("/snt/mat/element", document["paths"])
+        self.assertIn("/snt/mat/substance", document["paths"])
+        self.assertIn("/snt/mat/material", document["paths"])
+        self.assertEqual(
+            document["paths"]["/snt/mat/material"]["get"]["responses"]["200"]["$ref"],
+            "#/components/responses/matMaterial",
+        )
+
     def test_DIPSingleValue(self):
         query = urllib.parse.urlencode({"request": "answer", "value": "true", "type": "integer"})
         with self.request(f"/snt/dip/parse?{query}", b"answer int = 42\n") as response:

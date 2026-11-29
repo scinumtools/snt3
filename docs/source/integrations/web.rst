@@ -1,8 +1,8 @@
 WebAssembly and JavaScript
 ==========================
 
-The web integration runs the existing C++ DIPL parser and
-inspector, and the PUQ conversion command, in a browser through WebAssembly.
+The web integration runs the existing C++ DIPL parser and inspector, the PUQ
+conversion command, and the MAT calculator in a browser through WebAssembly.
 Its JavaScript module provides string and bundled-project parsing, value descriptions,
 schema inspection, validation, override reevaluation, and unit conversion. It
 has no browser UI dependency. The JavaScript module is built from this
@@ -148,3 +148,26 @@ physical-quantity context as ``snt puq convert``:
 The :doc:`PUQ conversion page <../modules/puq/conversion>` includes a live
 browser converter using this interface. The documentation build compiles the
 WebAssembly module and copies it into Sphinx's static assets.
+
+Materials and chemical compositions
+-----------------------------------
+
+``loadMAT`` exposes the same typed MAT records as the native API. Results are
+JavaScript objects; optional matter inputs are PUQ quantity strings:
+
+.. code-block:: javascript
+
+   import { loadMAT } from "./bindings/web/index.mjs";
+
+   const mat = await loadMAT();
+   const carbon = mat.element("C{13+2}");
+   const water = mat.substance("H2O");
+   const brine = mat.material("0.965 <H2O> 0.035 <NaCl>", {
+     normalization: "mass_fraction",
+     massDensity: "1.02*g/cm3",
+     volume: "1*L",
+   });
+   console.log(carbon.element.charge, water.composite.sum.mass, brine.matter.mass);
+
+The MAT module is compiled into the same WebAssembly binary as DIPL and PUQ;
+there is no runtime service or filesystem dependency.

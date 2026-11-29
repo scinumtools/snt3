@@ -64,3 +64,31 @@ export async function loadPUQ(options = {}) {
     },
   };
 }
+
+/** Load the MAT calculator backed by the same C++ implementation as the CLI. */
+export async function loadMAT(options = {}) {
+  const runtime = await createDIPLRuntime(options);
+  const evaluate = (operation, expression, {
+    normalization = "number_fraction",
+    natural = true,
+    numberDensity = "",
+    massDensity = "",
+    volume = "",
+    mass = "",
+  } = {}) => {
+    const result = runtime.evaluateMAT(operation, expression, normalization, natural,
+      numberDensity, massDensity, volume, mass);
+    if (result.error) {
+      const error = new Error(result.error.message);
+      error.details = result.error.details || "";
+      error.suggestion = result.error.suggestion || "";
+      throw error;
+    }
+    return JSON.parse(result.value);
+  };
+  return {
+    element(expression, options) { return evaluate("element", expression, options); },
+    substance(expression, options) { return evaluate("substance", expression, options); },
+    material(expression, options) { return evaluate("material", expression, options); },
+  };
+}

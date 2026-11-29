@@ -1,6 +1,6 @@
 # Native SNT3 MCP integration
 
-`snt mcp` exposes existing DIPL and PUQ APIs to AI agents through MCP.
+`snt mcp` exposes existing DIPL, PUQ, and MAT APIs to AI agents through MCP.
 It is native C++, reuses cpp-httplib and nlohmann/json, and requires no Python
 runtime or MCP SDK. The scientific core is unchanged. Each tool runs in a
 supervised worker of the same native executable, enabling cancellation and
@@ -50,7 +50,8 @@ DIPH5, and a report without changing the original model.
   and entry points remain independent.
 
 The server supports MCP `2026-07-28` discovery plus `2025-11-25` and `2025-06-18`
-initialization. It exposes 14 tools when reports are enabled, 13 otherwise.
+initialization. With MAT and reports enabled it exposes 15 tools; disabling
+either optional feature removes one tool.
 Source editing, PDF compilation, executable callbacks, subscriptions, persistent
 SSE streams, and server-initiated requests are not exposed.
 

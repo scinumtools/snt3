@@ -3,6 +3,8 @@
 #include <snt/dip/inspect/diagnostic.h>
 
 #include <emscripten/bind.h>
+#include <snt/api/mat_eval.h>
+#include <snt/api/mat_json.h>
 #include <snt/api/puq_convert.h>
 #include <snt/core/exceptions.h>
 
@@ -136,6 +138,54 @@ val puq_systems() {
     }
     std::sort(names.begin(), names.end());
     return strings(names);
+}
+
+val evaluate_mat(
+    const std::string& operation,
+    const std::string& expression,
+    const std::string& normalization,
+    const bool natural,
+    const std::string& number_density,
+    const std::string& mass_density,
+    const std::string& volume,
+    const std::string& mass
+) {
+    val result = val::object();
+    try {
+        snt::mat::MatterSpec matter;
+        if (!number_density.empty()) matter.number_density = snt::puq::Quantity(number_density);
+        if (!mass_density.empty()) matter.mass_density = snt::puq::Quantity(mass_density);
+        if (!volume.empty()) matter.volume = snt::puq::Quantity(volume);
+        if (!mass.empty()) matter.mass = snt::puq::Quantity(mass);
+        std::string json;
+        if (operation == "element")
+            json = snt::api::mat_element_json(
+                snt::api::evaluate_mat_element(expression, natural, matter)
+            );
+        else if (operation == "substance")
+            json = snt::api::mat_substance_json(
+                snt::api::evaluate_mat_substance(expression, natural, matter)
+            );
+        else if (operation == "material")
+            json = snt::api::mat_material_json(
+                snt::api::evaluate_mat_material(expression, normalization, natural, matter)
+            );
+        else
+            throw std::invalid_argument("operation must be element, substance, or material");
+        result.set("value", json);
+    } catch (const snt::core::Exception& error) {
+        const auto& info = error.info();
+        val diagnostic = val::object();
+        diagnostic.set("message", info.message);
+        diagnostic.set("details", info.details);
+        diagnostic.set("suggestion", info.suggestion);
+        result.set("error", diagnostic);
+    } catch (const std::exception& error) {
+        val diagnostic = val::object();
+        diagnostic.set("message", error.what());
+        result.set("error", diagnostic);
+    }
+    return result;
 }
 
 val member(const snt::dip::SchemaMemberInspection& item) {
@@ -315,4 +365,5 @@ EMSCRIPTEN_BINDINGS(snt_dipl_web) {
     emscripten::function("validateBundleDIPL", &validate_bundle);
     emscripten::function("convertPUQ", &convert_puq);
     emscripten::function("puqSystems", &puq_systems);
+    emscripten::function("evaluateMAT", &evaluate_mat);
 }

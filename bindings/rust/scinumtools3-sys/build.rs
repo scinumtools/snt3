@@ -67,8 +67,8 @@ fn build_native() -> PathBuf {
         .arg("-DENABLE_EXEC_EXAMPLES=OFF")
         .arg("-DENABLE_EXEC_BENCHMARKS=OFF")
         .arg("-DENABLE_SNT_REPORT=OFF")
-        .arg("-DENABLE_MAT=OFF")
-        .arg("-DENABLE_API=OFF"));
+        .arg("-DENABLE_MAT=ON")
+        .arg("-DENABLE_API=ON"));
     run(Command::new("cmake")
         .arg("--build")
         .arg(&build)
@@ -133,7 +133,8 @@ fn main() {
 
     // snt-c is static, so the dependent archives must follow it on the link line.
     for name in [
-        "snt-c", "snt-dip", "snt-puq", "snt-val", "snt-exs", "snt-core",
+        "snt-c", "snt-api", "snt-mat", "snt-dip", "snt-puq", "snt-val", "snt-exs",
+        "snt-core",
     ] {
         println!("cargo:rustc-link-lib=static={name}");
     }

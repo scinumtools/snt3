@@ -2,6 +2,7 @@
 #include "help.h"
 #include "main.h"
 
+#include <algorithm>
 #include <iomanip>
 #include <iostream>
 #include <optional>
@@ -23,7 +24,15 @@ namespace {
         bool natural = true;
         std::string norm = "number_fraction";
         snt::mat::MatterSpec matter;
+        std::vector<std::string> fields;
     };
+
+    struct MatField {
+        std::string name;
+        std::string value;
+    };
+
+    using MatFields = std::vector<MatField>;
 
     std::string help_mat() {
         return snt::cli::format_help(R"(
@@ -69,6 +78,9 @@ Options:
       Material volume, for example "1*L".
   --mass QUANTITY
       Total material mass, for example "1*kg".
+  --field NAME
+      Print only the selected summary field, one value per line. Repeat
+      --field to print several fields in the requested order.
 
 Examples:
   snt mat element "C{13+2}"
@@ -77,6 +89,7 @@ Examples:
   snt mat element "Cm" --default-isotopes
 
   snt mat substance "H2O"
+  snt mat substance "H2O" --field formula_mass
   snt mat substance "H2O" --default-isotopes --mass-density "997*kg/m3" --volume "1*L"
   snt mat substance "B{11}N{14}H{1}6" --number-density "1.5e22*cm-3"
 
@@ -94,6 +107,19 @@ Notes:
   ions retain an explicit approximation label. Isotope shifts and source
   uncertainties limit accuracy; reported digits are not an accuracy guarantee.
   Matter inputs must each contain a single value.
+
+Fields:
+  element   expression, symbol, isotope_selection, declared_isotope,
+            effective_isotope_number, charge, mass, ionization_energy_sum,
+            protons, neutrons, electrons, mass_correction, mass_approximation
+  substance formula, formula_mass, protons, neutrons, electrons,
+            mass_correction, mass_approximation, component_count
+  material  expression, normalization, reference_count, reference_batch_mass,
+            mean_species_mass, protons, neutrons, electrons, mass_correction,
+            mass_approximation, component_count
+  matter    matter_volume, matter_mass, matter_mass_density,
+            matter_number_density, matter_total_number_density
+  Optional fields are available only when the corresponding value exists.
 )");
     }
 
@@ -283,6 +309,117 @@ Notes:
         print_matter(result.matter);
     }
 
+    std::string format_boolean(bool value) {
+        return value ? "true" : "false";
+    }
+
+    void append_matter_fields(MatFields& fields, const snt::mat::MatterData& data) {
+        if (data.volume)
+            fields.push_back({"matter_volume", format_quantity(*data.volume, snt::mat::MAT_UNIT_VOLUME)});
+        if (data.mass)
+            fields.push_back({"matter_mass", format_quantity(*data.mass, snt::mat::MAT_UNIT_MATERIAL_MASS)});
+        if (data.mass_density)
+            fields.push_back(
+                {"matter_mass_density", format_quantity(*data.mass_density, snt::mat::MAT_UNIT_MASS_DENSITY)}
+            );
+        if (data.number_density)
+            fields.push_back(
+                {"matter_number_density", format_quantity(*data.number_density, snt::mat::MAT_UNIT_NUMBER_DENSITY)}
+            );
+        if (data.total_number_density)
+            fields.push_back({
+                "matter_total_number_density",
+                format_quantity(*data.total_number_density, snt::mat::MAT_UNIT_NUMBER_DENSITY),
+            });
+    }
+
+    MatFields element_fields(const snt::api::MatElementResult& result) {
+        const snt::mat::ElementData& data = result.element;
+        MatFields fields{
+            {"expression", data.expression},
+            {"symbol", data.element},
+            {"isotope_selection", selection_name(data.selection)},
+            {"effective_isotope_number", format_number(data.effective_isotope_number)},
+            {"charge", format_charge(data.charge)},
+            {"mass", format_quantity(data.mass)},
+            {"protons", format_number(data.protons)},
+            {"neutrons", format_number(data.neutrons)},
+            {"electrons", format_number(data.electrons)},
+            {"mass_correction", format_boolean(data.ion_mass_correction)},
+            {"mass_approximation", format_boolean(data.ion_mass_approximation)},
+        };
+        if (data.declared_isotope > 0)
+            fields.push_back({"declared_isotope", std::to_string(data.declared_isotope)});
+        if (data.applied_ionization_energy_eV)
+            fields.push_back({
+                "ionization_energy_sum",
+                format_quantity(snt::puq::Quantity(*data.applied_ionization_energy_eV, "eV")),
+            });
+        append_matter_fields(fields, result.matter);
+        return fields;
+    }
+
+    MatFields substance_fields(const snt::api::MatSubstanceResult& result) {
+        const snt::mat::CompositeData& composite = result.composite;
+        MatFields fields{
+            {"formula", result.formula},
+            {"formula_mass", format_quantity(composite.sum.mass)},
+            {"protons", format_number(composite.sum.protons)},
+            {"neutrons", format_number(composite.sum.neutrons)},
+            {"electrons", format_number(composite.sum.electrons)},
+            {"mass_correction", format_boolean(composite.sum.ion_mass_correction)},
+            {"mass_approximation", format_boolean(composite.sum.ion_mass_approximation)},
+            {"component_count", std::to_string(composite.components.size())},
+        };
+        append_matter_fields(fields, result.matter);
+        return fields;
+    }
+
+    MatFields material_fields(const snt::api::MatMaterialResult& result) {
+        const snt::mat::CompositeData& composite = result.composite;
+        MatFields fields{
+            {"expression", result.expression},
+            {"normalization", std::string(snt::mat::to_string(result.normalization))},
+            {"reference_count", format_number(result.reference_count)},
+            {"reference_batch_mass", format_quantity(composite.sum.mass)},
+            {"protons", format_number(composite.sum.protons)},
+            {"neutrons", format_number(composite.sum.neutrons)},
+            {"electrons", format_number(composite.sum.electrons)},
+            {"mass_correction", format_boolean(composite.sum.ion_mass_correction)},
+            {"mass_approximation", format_boolean(composite.sum.ion_mass_approximation)},
+            {"component_count", std::to_string(composite.components.size())},
+        };
+        if (result.reference_count != 0)
+            fields.push_back({"mean_species_mass", format_quantity(composite.sum.mass / result.reference_count)});
+        append_matter_fields(fields, result.matter);
+        return fields;
+    }
+
+    std::vector<std::string> selected_field_values(const MatFields& fields, const std::vector<std::string>& selected) {
+        std::vector<std::string> values;
+        std::ostringstream available;
+        for (std::size_t index = 0; index < fields.size(); ++index) {
+            if (index > 0)
+                available << ", ";
+            available << fields[index].name;
+        }
+        for (const auto& name : selected) {
+            const auto field =
+                std::find_if(fields.begin(), fields.end(), [&](const MatField& value) { return value.name == name; });
+            if (field == fields.end())
+                throw std::invalid_argument(
+                    "Field `" + name + "` is not available for this MAT result. Available fields: " + available.str()
+                );
+            values.push_back(field->value);
+        }
+        return values;
+    }
+
+    void print_selected_fields(const MatFields& fields, const std::vector<std::string>& selected) {
+        for (const auto& value : selected_field_values(fields, selected))
+            std::cout << value << '\n';
+    }
+
     const KeywordArgument* find_keyword(const ArgParser& argpar, std::string_view name) {
         for (const auto& keyword : argpar.getAllKeywords()) {
             if (keyword.key == name)
@@ -322,6 +459,7 @@ Notes:
 
     MatOptions parse_options(const ArgParser& argpar, std::string_view command) {
         static const std::vector<std::string> value_options{
+            "--field",
             "--norm",
             "--number-density",
             "--mass-density",
@@ -374,6 +512,15 @@ Notes:
             options.matter.volume = parse_quantity(argpar, "--volume");
         if (find_keyword(argpar, "--mass") != nullptr)
             options.matter.mass = parse_quantity(argpar, "--mass");
+        for (const auto& keyword : argpar.getAllKeywords()) {
+            if (keyword.key != "--field")
+                continue;
+            if (keyword.values.size() != 1)
+                throw std::invalid_argument("--field requires exactly one field name.");
+            if (keyword.values.front().empty())
+                throw std::invalid_argument("--field requires a non-empty field name.");
+            options.fields.push_back(keyword.values.front());
+        }
         return options;
     }
 
@@ -393,12 +540,26 @@ Notes:
 
         const std::string expression = argpar.getPositionalValue(2);
         const MatOptions options = parse_options(argpar, command);
-        if (command == "element")
-            print_element(snt::api::evaluate_mat_element(expression, options.natural, options.matter));
-        else if (command == "substance")
-            print_substance(snt::api::evaluate_mat_substance(expression, options.natural, options.matter));
-        else
-            print_material(snt::api::evaluate_mat_material(expression, options.norm, options.natural, options.matter));
+        if (command == "element") {
+            const auto result = snt::api::evaluate_mat_element(expression, options.natural, options.matter);
+            if (options.fields.empty())
+                print_element(result);
+            else
+                print_selected_fields(element_fields(result), options.fields);
+        } else if (command == "substance") {
+            const auto result = snt::api::evaluate_mat_substance(expression, options.natural, options.matter);
+            if (options.fields.empty())
+                print_substance(result);
+            else
+                print_selected_fields(substance_fields(result), options.fields);
+        } else {
+            const auto result =
+                snt::api::evaluate_mat_material(expression, options.norm, options.natural, options.matter);
+            if (options.fields.empty())
+                print_material(result);
+            else
+                print_selected_fields(material_fields(result), options.fields);
+        }
         return 0;
     }
 

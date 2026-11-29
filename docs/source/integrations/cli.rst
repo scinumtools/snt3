@@ -101,6 +101,32 @@ phases, activities, or thermodynamic equilibrium. Particle expressions such as
 ``[p]``, ``[n]``, and ``[e]`` use free-particle rest masses and exclude nuclear
 binding energy.
 
+Use ``--field NAME`` to print only a summary value instead of the full report.
+The output contains one unlabelled value per line. Repeat ``--field`` to select
+several values in the requested order:
+
+.. code-block:: console
+
+   $ snt mat substance "H2O" --field formula_mass
+   18.015286*u
+   $ snt mat element "C{13+2}" --field charge --field mass
+   +2
+   13.002258*u
+
+Available fields are ``expression``, ``symbol``, ``isotope_selection``,
+``declared_isotope``, ``effective_isotope_number``, ``charge``, ``mass``,
+``ionization_energy_sum``, ``protons``, ``neutrons``, ``electrons``,
+``mass_correction``, and ``mass_approximation`` for elements; ``formula``,
+``formula_mass``, ``protons``, ``neutrons``, ``electrons``,
+``mass_correction``, ``mass_approximation``, and ``component_count`` for
+substances; and ``expression``, ``normalization``, ``reference_count``,
+``reference_batch_mass``, ``mean_species_mass``, ``protons``, ``neutrons``,
+``electrons``, ``mass_correction``, ``mass_approximation``, and
+``component_count`` for materials. Matter fields are ``matter_volume``,
+``matter_mass``, ``matter_mass_density``, ``matter_number_density``, and
+``matter_total_number_density``. Optional fields exist only when the
+corresponding value is available; requesting a missing field is an error.
+
 Positive atomic ions include the sum of NIST reference ionization energies
 when every required stage is known. The output identifies applied corrections
 and labels missing corrections or unsupported electron affinities explicitly.

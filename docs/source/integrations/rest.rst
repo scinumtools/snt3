@@ -86,6 +86,51 @@ prefixes within a PUEL unit name. For example, use ``mi`` together with
 parameters. The list names are ``prefix``, ``base``, ``deriv``, ``log``,
 ``temp``, ``const``, ``quant``, and ``sys``.
 
+Elements and materials
+----------------------
+
+When the server is built with ``ENABLE_MAT=ON``, it exposes typed endpoints for
+elements, chemical formulas, and material mixtures:
+
+* ``GET /snt/mat/element?expression=...``
+* ``GET /snt/mat/substance?expression=...``
+* ``GET /snt/mat/material?expression=...&normalization=...``
+
+The required ``expression`` is a MAT element, substance, or material
+expression. ``normalization`` accepts ``number``, ``number_fraction`` (the
+default), or ``mass_fraction``. ``natural`` defaults to ``true``; set it to
+``false`` to use MAT's deterministic default isotope. The optional
+``number_density``, ``mass_density``, ``volume``, and ``mass`` parameters are
+PUEL quantity expressions, such as ``1.02*g/cm3`` or ``1*L``. MAT derives
+missing matter quantities when the supplied values are sufficient.
+
+Responses are typed JSON rather than formatted command output. A quantity is
+represented by its scalar estimate, canonical units, and formatted text:
+``{"value":1020.0,"units":"g","text":"1020*g"}``. Optional matter values may
+be ``null``.
+
+.. code-block:: console
+
+   $ curl --get http://127.0.0.1:8080/snt/mat/material \
+       --data-urlencode 'expression=0.965 <H2O> 0.035 <NaCl>' \
+       --data-urlencode 'normalization=mass_fraction' \
+       --data-urlencode 'mass_density=1.02*g/cm3' \
+       --data-urlencode 'volume=1*L' \
+       | jq '{kind, normalization, mass_g: .matter.mass.value}'
+   {
+     "kind": "material",
+     "normalization": "mass_fraction",
+     "mass_g": 1020
+   }
+
+Element results contain ``kind``, ``element``, and ``matter``. Substance
+results contain ``kind``, ``formula``, ``composite``, and ``matter``. Material
+results additionally contain the source ``expression``, ``normalization``, and
+``reference_count``. The nested ``composite`` and ``matter`` records expose
+component rows, aggregate ``sum`` and descriptive ``avg`` rows, and the same
+isotope and ion-mass flags as the MAT C++ records. ``/openapi.json`` contains
+the complete response schemas.
+
 DIPL parameters
 ---------------
 

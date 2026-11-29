@@ -1,0 +1,77 @@
+#include <array>
+#include <gtest/gtest.h>
+#include <snt/c/mat.h>
+#include <string>
+
+namespace {
+    std::string json(const snt_mat_result* result) {
+        snt_mat_error error{};
+        size_t required = 0;
+        EXPECT_EQ(snt_mat_result_json(result, nullptr, 0, &required, &error), 0);
+        std::string value(required, '\0');
+        EXPECT_EQ(snt_mat_result_json(result, value.data(), value.size(), &required, &error), 0);
+        value.resize(required - 1);
+        return value;
+    }
+} // namespace
+
+TEST(MAT, EvaluateElement) {
+    snt_mat_result* result = nullptr;
+    snt_mat_error error{};
+    ASSERT_EQ(snt_mat_element_eval("C{13+2}", 1, nullptr, nullptr, nullptr, nullptr, &result, &error), 0);
+    ASSERT_NE(result, nullptr);
+    EXPECT_EQ(error.code, 0);
+    EXPECT_EQ(error.message, nullptr);
+    const std::string value = json(result);
+    EXPECT_NE(value.find("\"kind\":\"element\""), std::string::npos);
+    EXPECT_NE(value.find("\"charge\":2"), std::string::npos);
+    EXPECT_NE(value.find("\"electrons\":4"), std::string::npos);
+    snt_mat_result_free(result);
+}
+
+TEST(MAT, EvaluateSubstanceWithMatter) {
+    snt_mat_result* result = nullptr;
+    snt_mat_error error{};
+    ASSERT_EQ(snt_mat_substance_eval("H2O", 1, nullptr, "997*kg/m3", "1*L", nullptr, &result, &error), 0);
+    ASSERT_NE(result, nullptr);
+    const std::string value = json(result);
+    EXPECT_NE(value.find("\"kind\":\"substance\""), std::string::npos);
+    EXPECT_NE(value.find("\"formula\":\"H2O\""), std::string::npos);
+    EXPECT_NE(value.find("\"mass_density\""), std::string::npos);
+    snt_mat_result_free(result);
+}
+
+TEST(MAT, EvaluateMaterial) {
+    snt_mat_result* result = nullptr;
+    snt_mat_error error{};
+    ASSERT_EQ(
+        snt_mat_material_eval(
+            "0.965 <H2O> 0.035 <NaCl>", "mass_fraction", 1, nullptr, "1.02*g/cm3", "1*L", nullptr, &result, &error
+        ),
+        0
+    );
+    ASSERT_NE(result, nullptr);
+    const std::string value = json(result);
+    EXPECT_NE(value.find("\"kind\":\"material\""), std::string::npos);
+    EXPECT_NE(value.find("\"normalization\":\"mass_fraction\""), std::string::npos);
+    snt_mat_result_free(result);
+}
+
+TEST(MAT, ReportsErrorsAndSmallBuffers) {
+    snt_mat_result* result = nullptr;
+    snt_mat_error error{};
+    EXPECT_NE(snt_mat_element_eval("H2O)", 1, nullptr, nullptr, nullptr, nullptr, &result, &error), 0);
+    EXPECT_EQ(result, nullptr);
+    EXPECT_NE(error.code, 0);
+    ASSERT_NE(error.message, nullptr);
+
+    ASSERT_EQ(snt_mat_element_eval("C", 1, nullptr, nullptr, nullptr, nullptr, &result, &error), 0);
+    size_t required = 0;
+    EXPECT_EQ(snt_mat_result_json(result, nullptr, 0, &required, &error), 0);
+    EXPECT_GT(required, 1u);
+    std::array<char, 2> small{};
+    EXPECT_NE(snt_mat_result_json(result, small.data(), small.size(), &required, &error), 0);
+    EXPECT_GT(required, small.size());
+    snt_mat_result_free(result);
+    snt_mat_result_free(nullptr);
+}

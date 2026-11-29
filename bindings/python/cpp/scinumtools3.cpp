@@ -19,6 +19,9 @@ namespace snt::bind::python {
 #ifdef ENABLE_API_PYBIND
     void init_api(py::module_&);
 #endif
+#ifdef ENABLE_MAT_PYBIND
+    void init_mat(py::module_&);
+#endif
 
     PYBIND11_MODULE(_snt, m) {
 
@@ -58,6 +61,12 @@ namespace snt::bind::python {
         {
             auto smod = m.def_submodule("api", "Application programming interface");
             init_api(smod);
+        }
+#endif
+#ifdef ENABLE_MAT_PYBIND
+        {
+            auto smod = m.def_submodule("mat", "Materials");
+            init_mat(smod);
         }
 #endif
     }

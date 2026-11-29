@@ -15,6 +15,10 @@ pub struct snt_dip_node {
 pub struct snt_dip_comparison {
     _private: [u8; 0],
 }
+#[repr(C)]
+pub struct snt_mat_result {
+    _private: [u8; 0],
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -23,6 +27,21 @@ pub struct snt_dip_error {
     pub message: *const c_char,
 }
 impl Default for snt_dip_error {
+    fn default() -> Self {
+        Self {
+            code: 0,
+            message: std::ptr::null(),
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct snt_mat_error {
+    pub code: c_int,
+    pub message: *const c_char,
+}
+impl Default for snt_mat_error {
     fn default() -> Self {
         Self {
             code: 0,
@@ -298,4 +317,43 @@ extern "C" {
         out: *mut snt_dip_difference,
         error: *mut snt_dip_error,
     ) -> c_int;
+    pub fn snt_mat_element_eval(
+        expression: *const c_char,
+        natural: c_int,
+        number_density: *const c_char,
+        mass_density: *const c_char,
+        volume: *const c_char,
+        mass: *const c_char,
+        result: *mut *mut snt_mat_result,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_eval(
+        expression: *const c_char,
+        natural: c_int,
+        number_density: *const c_char,
+        mass_density: *const c_char,
+        volume: *const c_char,
+        mass: *const c_char,
+        result: *mut *mut snt_mat_result,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_eval(
+        expression: *const c_char,
+        normalization: *const c_char,
+        natural: c_int,
+        number_density: *const c_char,
+        mass_density: *const c_char,
+        volume: *const c_char,
+        mass: *const c_char,
+        result: *mut *mut snt_mat_result,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_result_json(
+        result: *const snt_mat_result,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_result_free(result: *mut snt_mat_result);
 }

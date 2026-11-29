@@ -2,8 +2,8 @@ Python binding
 ==============
 
 The ``scinumtools3`` package exposes SNT modules to Python. It uses the same
-C++ implementation as the command-line and CMake interfaces, so PUQ and DIP
-expressions behave the same way in Python and C++.
+C++ implementation as the command-line and CMake interfaces, so PUQ, DIP, and
+MAT expressions behave the same way in Python and C++.
 
 Import the classes you need from their respective submodules, as shown below.
 
@@ -21,6 +21,61 @@ their dimensions. This helps catch calculations that mix incompatible units.
 
    length = Quantity(2.5, "m")
    print(length.convert("cm"))
+
+Elements and materials
+----------------------
+
+``scinumtools3.mat`` provides the native MAT object model. Use its
+``Element``, ``Substance``, and ``Material`` classes for direct calculations;
+they accept an optional ``MatterSpec`` containing a ``number_density``,
+``mass_density``, ``volume``, or ``mass`` as PUQ quantities. MAT derives the
+remaining values when enough inputs are supplied.
+
+.. code-block:: python
+
+   from scinumtools3.mat import Material, MatterSpec, Norm, Substance
+   from scinumtools3.puq import Quantity
+
+   water = Substance("H2O")
+   print(water.formula)
+   print(water.data_composite().sum.mass)
+
+   matter = MatterSpec()
+   matter.mass_density = Quantity(1.02, "g/cm3")
+   matter.volume = Quantity(1, "L")
+   brine = Material(
+       "0.965 <H2O> 0.035 <NaCl>", Norm.MASS_FRACTION, matter=matter
+   )
+   print(brine.mass())
+
+The command-oriented ``scinumtools3.api.mat`` module remains available when a
+program wants the same typed records and helper functions used by the CLI and
+REST server:
+
+.. code-block:: python
+
+   from scinumtools3.api import mat
+   from scinumtools3.puq import Quantity
+
+   carbon = mat.element("C{13+2}")
+   assert carbon.element.charge == 2
+   assert carbon.element.electrons == 4
+
+   water = mat.substance("H2O")
+   print(mat.quantity_value(water.composite.sum.mass, "u"))  # 18.015286...
+
+   matter = mat.MatterSpec()
+   matter.mass_density = Quantity(1.02, "g/cm3")
+   matter.volume = Quantity(1, "L")
+   brine = mat.material("0.965 <H2O> 0.035 <NaCl>", "mass_fraction", matter=matter)
+   print(mat.quantity_value(brine.matter.mass, "g"))  # 1020
+
+The ``normalization`` argument accepts ``"number"``, ``"number_fraction"``, or
+``"mass_fraction"``. Pass ``natural=False`` to select MAT's deterministic
+default isotope instead of the natural-abundance mixture. The returned
+``ElementResult``, ``SubstanceResult``, and ``MaterialResult`` contain the
+typed records described in the :doc:`MAT module guide <../modules/mat/index>`;
+optional matter quantities are ``None`` when they cannot be derived.
 
 DIPL parameters
 ---------------
@@ -560,9 +615,28 @@ Python has tools for custom expression evaluation and grammars. A direct EXS
 binding would mainly help when the same custom language must run in Python,
 C++, the CLI, and REST services.
 
-For application operations, use the package's Python API helpers. They
-evaluate PUQ and DIPL definitions through the same implementation as the
-``snt`` command-line tool and the C++ API. Use the binding when a Python
+For direct element, substance, and material calculations, use
+``scinumtools3.mat`` and its native object model. The command-oriented helpers
+in ``scinumtools3.api.mat`` evaluate the same MAT implementation as the ``snt``
+command-line tool and return typed facade records:
+
+.. code-block:: python
+
+   from scinumtools3 import mat
+   from scinumtools3.puq import Quantity
+
+   water = mat.Substance("H2O")
+   print(water.formula, water.data_composite().sum.mass)
+
+   matter = mat.MatterSpec()
+   matter.mass_density = Quantity(1.02, "g/cm3")
+   matter.volume = Quantity(1, "L")
+   brine = mat.Material(
+       "0.965 <H2O> 0.035 <NaCl>", mat.Norm.MASS_FRACTION, matter=matter
+   )
+   print(brine.mass())
+
+Use the binding when a Python
 program needs typed results or direct access to module objects without
 starting a subprocess.
 

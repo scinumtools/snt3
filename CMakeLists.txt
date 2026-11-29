@@ -120,9 +120,7 @@ set_module_options(EXS ON OFF "${ENABLE_UNIT_TESTS}")
 set_module_options(VAL ON "${ENABLE_BINDING_PYTHON}" "${ENABLE_UNIT_TESTS}")
 set_module_options(PUQ ON "${ENABLE_BINDING_PYTHON}" "${ENABLE_UNIT_TESTS}")
 set_module_options(DIP ON "${ENABLE_BINDING_PYTHON}" "${ENABLE_UNIT_TESTS}")
-set_module_options(MAT ON OFF "${ENABLE_UNIT_TESTS}")
-# MAT is currently exposed through the C++ API only; a Python binding is not
-# supported yet and is therefore disabled by default.
+set_module_options(MAT ON "${ENABLE_BINDING_PYTHON}" "${ENABLE_UNIT_TESTS}")
 set_module_options(API ON "${ENABLE_BINDING_PYTHON}" "${ENABLE_UNIT_TESTS}")
 
 if(ENABLE_DIP)

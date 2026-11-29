@@ -6,7 +6,9 @@ core for physical quantities and structured scientific parameters. PUEL
 describes quantities and units; DIPL defines typed parameters, constraints,
 and relationships. DIPH5 preserves an evaluated configuration as a scientific
 contract and can record its execution and results. These concepts are available
-through Python, the command line, CMake, and service interfaces.
+through C++, Python, C, Rust, WebAssembly, the command line, CMake, and service
+interfaces; see the :doc:`integration overview <integrations/index>` for the
+complete list.
 
 Start with the :doc:`quickstart` or :doc:`introduction`. For scientific-code
 integration, see the :doc:`initiative`; for checked parameter changes by
@@ -53,18 +55,7 @@ For measured results and the changes behind them, see
    :maxdepth: 2
    :caption: Interfaces and Integrations
 
-   integrations/python
-   integrations/c
-   integrations/rust
-   integrations/web
-   integrations/cli
-   integrations/devtools
-   integrations/hub
-   integrations/viewer
-   integrations/cmake
-   integrations/rest
-   integrations/mcp
-   integrations/docker
+   integrations/index
 
 .. toctree::
    :maxdepth: 2

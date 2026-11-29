@@ -36,7 +36,7 @@ Python API
 
 The Python API is generated from the installed ``scinumtools3`` binding. It
 documents the public module objects and functions exposed by the compiled
-extension, including the ``core``, ``val``, ``puq``, ``dip``, and ``api``
+extension, including the ``core``, ``val``, ``puq``, ``dip``, ``mat``, and ``api``
 submodules when they are enabled in the build. EXS is used internally by
 PUQ and DIP and is not exposed as a standalone Python module; see
 :doc:`../integrations/python` for the rationale.
@@ -50,6 +50,7 @@ classes and runner functions.
    python_val
    python_puq
    python_dip
+   python_mat
    python_api
 
 CMake API
@@ -67,14 +68,16 @@ C API
 -----
 
 The C ABI reference documents the experimental opaque-handle interfaces for
-PUQ quantities and DIPL parsing. The adapter interface is provided through
-the C++ and Python APIs linked above; it has no C ABI entry points.
+PUQ quantities, DIPL parsing, and MAT records. The adapter interface is
+provided through the C++ and Python APIs linked above; it has no C ABI entry
+points.
 
 .. toctree::
    :maxdepth: 1
 
    c_puq
    c_dip
+   c_mat
 
 Reference scope
 ---------------
@@ -86,7 +89,8 @@ free functions, enums, and aliases. Private members, the ``dip::detail``
 template helpers, and the recursive ``core::_array_to_string`` helpers are
 omitted. The VAL page also omits the string-array template specialization
 to avoid duplicate documentation links. MAT is included as a standalone C++
-module; its DIPL adapter is deferred.
+module with native and command-oriented Python APIs, REST, MCP, C ABI, Rust,
+and WebAssembly integrations; its DIPL adapter is deferred.
 
 The :doc:`C++ adapter reference <cpp/dip/adapter>` lists ``Adapter``,
 ``AdapterContext``, and the three ``run_adapter*`` functions.

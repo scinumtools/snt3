@@ -4,6 +4,9 @@ set(SERVER_TESTS PUQConvert DIPSingleValue DIPProjectBundle DIPSchemaUploads DIP
 if(ENABLE_SNT_REPORT)
   list(APPEND SERVER_TESTS DIPReport)
 endif()
+if(ENABLE_MAT)
+  list(APPEND SERVER_TESTS MATElement MATSubstance MATMaterial MATOpenAPI)
+endif()
 foreach(TEST_NAME ${SERVER_TESTS})
   add_test(
     NAME server.${TEST_NAME}

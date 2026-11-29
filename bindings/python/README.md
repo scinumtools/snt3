@@ -12,7 +12,8 @@ The package includes:
 
 - `scinumtools3.puq` for quantities, uncertainties, unit systems, and conversions
 - `scinumtools3.dip` for typed, validated configuration files and DIPH5 archives
-- `scinumtools3.api` for formatted, command-style evaluation
+- `scinumtools3.mat` for native element, substance, and material objects
+- `scinumtools3.api` for formatted command operations and typed MAT evaluation
 - NumPy interoperability for array values
 
 Evaluated DIP environments can generate reports in TeX, PDF, Markdown,
@@ -190,6 +191,25 @@ print(command.execute())  # 21*cm
 
 Use `Quantity` and `DIP` when you need typed Python objects; use the API helpers when
 you want formatted command-style output without starting a subprocess.
+
+Use `scinumtools3.mat` for direct MAT objects and calculations:
+
+```python
+from scinumtools3.mat import Material, MatterSpec, Norm
+from scinumtools3.puq import Quantity
+
+matter = MatterSpec()
+matter.mass_density = Quantity(1.02, "g/cm3")
+matter.volume = Quantity(1, "L")
+
+brine = Material("0.965 <H2O> 0.035 <NaCl>", Norm.MASS_FRACTION, matter=matter)
+print(brine.mass())  # 1.02e3*g
+```
+
+The command-oriented `scinumtools3.api.mat` module is also available when you
+want the same typed records and helper functions used by the CLI and REST API.
+See the [MAT module guide](https://scinumtools.github.io/snt3/modules/mat/index.html)
+for the physical model and normalization modes.
 
 ## Documentation
 

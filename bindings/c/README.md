@@ -1,9 +1,15 @@
 # C binding
 
 The C binding provides opaque handles over the public SNT C++ classes. Include
-``snt/c/puq.h`` for PUQ operations and ``snt/c/dip.h`` for DIPL parsing.
+``snt/c/puq.h`` for PUQ operations, ``snt/c/dip.h`` for DIPL parsing, and
+``snt/c/mat.h`` for typed MAT records.
 The interface supports expression evaluation, unit conversion, formatted
 output, explicit destruction, and C-compatible error reporting.
+
+MAT evaluation functions return owned records containing the canonical typed
+JSON representation. Query the required buffer with `snt_mat_result_json` and
+a null buffer, copy the record into a sufficient buffer, and release it with
+`snt_mat_result_free`. Optional matter arguments are PUQ quantity expressions.
 
 Override bodies can be registered with `snt_dip_parser_add_override_string`.
 `snt_dip_parser_add_override_file` reads such a body from a file and retains
