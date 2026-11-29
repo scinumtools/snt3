@@ -13,6 +13,7 @@ on:
       - 'CMakeLists.txt'
       - 'cmake/**'
       - 'pyproject.toml'
+      - 'settings.env'
       - 'setup.sh'
       - '.github/workflows/static.yml'
 
@@ -41,6 +42,8 @@ jobs:
           submodules: recursive
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Check version consistency
+        run: ./devtools/version_check.sh
       - name: Build documentation
         run: |
           sudo apt-get update

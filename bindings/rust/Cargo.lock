@@ -4,18 +4,18 @@ version = 4
 
 [[package]]
 name = "scinumtools3"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "scinumtools3-sys",
 ]
 
 [[package]]
 name = "scinumtools3-build"
-version = "0.10.0"
+version = "0.11.0"
 dependencies = [
  "scinumtools3",
 ]
 
 [[package]]
 name = "scinumtools3-sys"
-version = "0.10.0"
+version = "0.11.0"

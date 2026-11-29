@@ -21,12 +21,13 @@ The consuming application builds using standard `cargo build` or `cargo build --
 
 ## Usage
 
-### 1. `Cargo.toml`
+### 1. Add the build dependency
 
-```toml
-[build-dependencies]
-scinumtools3-build = "0.10.0"
+```console
+cargo add --build scinumtools3-build
 ```
+
+Cargo records the current published version in `[build-dependencies]`.
 
 ### 2. Application Structs (`src/settings.rs`)
 
