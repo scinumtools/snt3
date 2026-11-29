@@ -5,12 +5,16 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn temporary_dir() -> PathBuf {
+    let count = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = std::env::temp_dir().join(format!("snt3-rust-{}-{stamp}", std::process::id()));
+    let path =
+        std::env::temp_dir().join(format!("snt3-rust-{}-{stamp}-{count}", std::process::id()));
     fs::create_dir_all(&path).unwrap();
     path
 }
