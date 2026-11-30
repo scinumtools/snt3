@@ -1,6 +1,7 @@
 #include "compiler.h"
 #include "model.h"
 #include "renderer.h"
+#include "../helpers.h"
 
 #include <chrono>
 #include <ctime>
@@ -43,13 +44,19 @@ namespace snt::dip::report {
         std::string introduction;
         if (!options.introduction_file.empty()) {
             if (!std::filesystem::is_regular_file(options.introduction_file))
-                throw std::runtime_error("Cannot read introduction file: " + options.introduction_file.string());
+                throw std::runtime_error(
+                    "Cannot read introduction file: " + path_to_utf8(options.introduction_file)
+                );
             std::ifstream stream(options.introduction_file, std::ios::binary);
             if (!stream)
-                throw std::runtime_error("Cannot read introduction file: " + options.introduction_file.string());
+                throw std::runtime_error(
+                    "Cannot read introduction file: " + path_to_utf8(options.introduction_file)
+                );
             introduction.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
             if (!stream.eof() && stream.fail())
-                throw std::runtime_error("Cannot read introduction file: " + options.introduction_file.string());
+                throw std::runtime_error(
+                    "Cannot read introduction file: " + path_to_utf8(options.introduction_file)
+                );
         }
         const auto document = build_document(
             environment,

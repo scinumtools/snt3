@@ -3,6 +3,7 @@
 #include <iomanip>
 #include <snt/api/dip_semantic.h>
 #include <snt/dip/artifact.h>
+#include <snt/dip/helpers.h>
 #include <snt/dip/inspect/inspector.h>
 #include <sstream>
 #include <string_view>
@@ -80,12 +81,12 @@ namespace snt::api {
             out << "{\"source\":" << quote(value->source) << ",\"line\":" << value->line;
             const auto found = sources.find(value->source);
             if (found != sources.end() && !found->second.path.empty()) {
-                const auto source_path = std::filesystem::path(found->second.path);
+                const auto source_path = dip::path_from_utf8(found->second.path);
                 const auto base = std::filesystem::absolute(input).parent_path();
                 const auto relative = (source_path.is_absolute() ? source_path : std::filesystem::absolute(source_path))
                                           .lexically_relative(base);
                 if (!relative.empty() && *relative.begin() != "..")
-                    out << ",\"file\":" << quote(relative.generic_string());
+                    out << ",\"file\":" << quote(dip::generic_path_to_utf8(relative));
             }
             out << '}';
         }
@@ -488,7 +489,7 @@ namespace snt::api {
         const auto result = inspector().records(query);
         std::ostringstream out;
         out << "{\"schema_version\":\"1\",\"collection\":" << quote(query.collection)
-            << ",\"input\":" << quote(input_.generic_string()) << ",\"total\":" << result.total
+            << ",\"input\":" << quote(dip::generic_path_to_utf8(input_)) << ",\"total\":" << result.total
             << ",\"offset\":" << query.offset << ",\"truncated\":"
             << (query.offset < result.total && result.items.size() < result.total - query.offset ? "true" : "false")
             << ",\"items\":[";

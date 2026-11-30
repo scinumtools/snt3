@@ -2,6 +2,7 @@
 #define DIP_PARSERS_H
 
 #include <cstddef>
+#include <filesystem>
 #include <queue>
 #include <snt/core/diagnostic.h>
 #include <snt/dip/lists/list_source.h>
@@ -13,7 +14,7 @@ namespace snt::dip {
     void check_indent(const BaseNode::PointerType& previous_node, const BaseNode::PointerType& current_node);
     EnvSource parse_source(
         const std::string& source_name,
-        const std::string& source_file,
+        const std::filesystem::path& source_file,
         const Source& parent,
         const ProjectFileReader& reader
     );

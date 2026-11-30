@@ -1,4 +1,5 @@
 #include "compiler.h"
+#include "../helpers.h"
 
 #include <chrono>
 #include <fstream>
@@ -57,9 +58,9 @@ namespace snt::dip::report {
             const std::filesystem::path& directory,
             const std::filesystem::path& log
         ) {
-            const std::string output_arg = "-output-directory=" + directory.string();
+            const std::string output_arg = "-output-directory=" + path_to_utf8(directory);
 #ifdef _WIN32
-            const std::string tex_arg = tex.string();
+            const std::string tex_arg = path_to_utf8(tex);
             const char* args[] = {
                 compiler.c_str(),
                 "-interaction=nonstopmode",
@@ -72,7 +73,7 @@ namespace snt::dip::report {
             const int result = _spawnvp(_P_WAIT, compiler.c_str(), args);
             return result == -1 && errno == ENOENT ? 127 : result;
 #else
-            const std::string tex_arg = tex.string();
+            const std::string tex_arg = path_to_utf8(tex);
             const pid_t child = fork();
             if (child < 0)
                 throw std::runtime_error("Could not start the TeX compiler.");
@@ -107,10 +108,10 @@ namespace snt::dip::report {
     void write_file(const std::filesystem::path& path, const std::string& contents) {
         std::ofstream stream(path, std::ios::binary | std::ios::trunc);
         if (!stream)
-            throw std::runtime_error("Cannot open report output: " + path.string());
+            throw std::runtime_error("Cannot open report output: " + path_to_utf8(path));
         stream.write(contents.data(), static_cast<std::streamsize>(contents.size()));
         if (!stream)
-            throw std::runtime_error("Cannot write report output: " + path.string());
+            throw std::runtime_error("Cannot write report output: " + path_to_utf8(path));
     }
 
     void compile_pdf(const std::string& contents, const std::filesystem::path& output, const std::string& compiler,
@@ -122,7 +123,7 @@ namespace snt::dip::report {
         std::string source = contents;
         if (!appendix_pdf.empty()) {
             if (!std::filesystem::is_regular_file(appendix_pdf))
-                throw std::runtime_error("Cannot read DIPL cheat sheet PDF: " + appendix_pdf.string());
+                throw std::runtime_error("Cannot read DIPL cheat sheet PDF: " + path_to_utf8(appendix_pdf));
             std::filesystem::copy_file(appendix_pdf, temporary.path / "appendix.pdf");
             const auto begin = source.find("\\begin{document}");
             const auto end = source.rfind("\\end{document}");

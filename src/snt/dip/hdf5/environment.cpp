@@ -1,4 +1,5 @@
 #include "io.h"
+#include "../helpers.h"
 
 #include <snt/dip/environment.h>
 #include <snt/dip/exceptions.h>
@@ -18,7 +19,7 @@ namespace snt::dip {
         } catch (const hdf5::Error& error) {
             throw dip::IOException(
                 "Unable to load HDF5 environment",
-                "The file `" + file.string() + "` could not be loaded: " + error.what(),
+                "The file `" + path_to_utf8(file) + "` could not be loaded: " + error.what(),
                 "Check that the file is a valid SciNumTools3 environment.",
                 __FILE__,
                 __LINE__
@@ -57,11 +58,11 @@ namespace snt::dip {
             const auto output = destination / name.str();
             // symlink_status also catches a dangling symlink, which exists() would miss.
             if (std::filesystem::symlink_status(output).type() != std::filesystem::file_type::not_found)
-                throw hdf5::Error("Refusing to overwrite an extracted source: " + output.string());
+                throw hdf5::Error("Refusing to overwrite an extracted source: " + path_to_utf8(output));
             std::ofstream stream(output, std::ios::binary);
             stream.write(archived_sources_[index].content.data(), archived_sources_[index].content.size());
             if (!stream)
-                throw hdf5::Error("Unable to write an extracted source: " + output.string());
+                throw hdf5::Error("Unable to write an extracted source: " + path_to_utf8(output));
         }
     }
 

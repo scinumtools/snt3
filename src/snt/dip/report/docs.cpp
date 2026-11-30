@@ -1,4 +1,5 @@
 #include "model.h"
+#include "../helpers.h"
 
 #include <snt/core/process.h>
 #include <snt/dip/dip.h>
@@ -22,7 +23,7 @@ namespace snt::dip::report {
         std::string read_file(const fs::path& path) {
             std::ifstream input(path, std::ios::binary);
             if (!input)
-                throw std::runtime_error("Cannot read " + path.string());
+                throw std::runtime_error("Cannot read " + path_to_utf8(path));
             return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
         }
 
@@ -51,7 +52,7 @@ namespace snt::dip::report {
             fs::create_directories(path.parent_path());
             std::ofstream output(path, std::ios::binary);
             if (!output || !(output << content))
-                throw std::runtime_error("Cannot write " + path.string());
+                throw std::runtime_error("Cannot write " + path_to_utf8(path));
         }
 
         bool within(const fs::path& path, const fs::path& root) {
@@ -60,7 +61,7 @@ namespace snt::dip::report {
         }
 
         std::string label(fs::path path) {
-            auto name = path.filename().string();
+            auto name = path_to_utf8(path.filename());
             if (name.empty() || name == ".")
                 return "Settings";
             if (name == "schemas") return "Schemas";
@@ -117,15 +118,15 @@ namespace snt::dip::report {
             return id;
         }
 
-        std::string source_page(const fs::path& relative) { return relative.generic_string() + ".md"; }
+        std::string source_page(const fs::path& relative) { return generic_path_to_utf8(relative) + ".md"; }
         std::string directory_page(const fs::path& relative) {
-            return (relative / "index.md").generic_string();
+            return generic_path_to_utf8(relative / "index.md");
         }
 
         std::string link_from(const fs::path& from_page, const fs::path& to_page, bool html) {
             auto relative = to_page.lexically_relative(from_page.parent_path());
             if (html) relative.replace_extension(".html");
-            return relative.generic_string();
+            return generic_path_to_utf8(relative);
         }
 
         fs::path source_relative(const fs::path& path, const fs::path& root, const fs::path& project_dir) {
@@ -196,7 +197,7 @@ namespace snt::dip::report {
                         if (!target_page.empty() && pages.count(target_page))
                             rewritten = link_from(output_page, target_page, html) + fragment;
                         else if (!target_page.empty())
-                            result.warnings.push_back("No generated page for " + absolute.string());
+                            result.warnings.push_back("No generated page for " + path_to_utf8(absolute));
                         else if (fs::is_regular_file(absolute)) {
                             fs::create_directories((output / relative).parent_path());
                             fs::copy_file(absolute, output / relative, fs::copy_options::overwrite_existing);
@@ -320,14 +321,15 @@ namespace snt::dip::report {
 
         void render_html(const fs::path& markdown, const fs::path& output, const fs::path& css) {
             const auto result = core::process({"pandoc", "--from=gfm", "--to=html5", "--standalone",
-                                               "--metadata", "title=Settings reference", "--css=" + css.string(),
-                                               "--output=" + output.string(), markdown.string()});
+                                               "--metadata", "title=Settings reference",
+                                               "--css=" + path_to_utf8(css),
+                                               "--output=" + path_to_utf8(output), path_to_utf8(markdown)});
             if (result.status)
-                throw std::runtime_error("pandoc failed for " + markdown.string() + ": " + result.output);
+                throw std::runtime_error("pandoc failed for " + path_to_utf8(markdown) + ": " + result.output);
         }
 
         std::string book_id(const fs::path& page, const std::string& fragment = {}) {
-            return anchor(page.generic_string()) + (fragment.empty() ? "" : "-" + fragment);
+            return anchor(generic_path_to_utf8(page)) + (fragment.empty() ? "" : "-" + fragment);
         }
 
         std::string book_links(
@@ -352,7 +354,7 @@ namespace snt::dip::report {
                         target = "#" + book_id(destination, summary && pages.count(destination) &&
                             fragment.rfind("setting-entry", 0) != 0 ? "" : fragment);
                     else if (!path_part.empty())
-                        target = destination.generic_string() + (fragment.empty() ? "" : "#" + fragment);
+                        target = generic_path_to_utf8(destination) + (fragment.empty() ? "" : "#" + fragment);
                 }
                 result += "](" + target + ")";
                 cursor = match[0].second;
@@ -430,7 +432,7 @@ namespace snt::dip::report {
         ) {
             std::ostringstream book;
             std::function<void(const fs::path&, unsigned)> visit = [&](const fs::path& dir, unsigned level) {
-                const auto index = fs::path(directory_page(dir));
+                const auto index = path_from_utf8(directory_page(dir));
                 append_book_page(book, output, index, level, pages, extras, true, dir.empty(), !full_reference);
                 for (const auto& [file, _] : files)
                     if (file.parent_path() == dir)
@@ -445,13 +447,13 @@ namespace snt::dip::report {
                 append_book_page(book, output, page, 1, pages, extras, false, false, !full_reference, false);
             if (!cheatsheet_pdf.empty()) {
                 if (!fs::is_regular_file(cheatsheet_pdf))
-                    throw std::runtime_error("Cannot read DIPL cheat sheet PDF: " + cheatsheet_pdf.string());
+                    throw std::runtime_error("Cannot read DIPL cheat sheet PDF: " + path_to_utf8(cheatsheet_pdf));
                 const auto appendix = fs::absolute(output / "settings-reference-cheatsheet.pdf").lexically_normal();
                 if (fs::absolute(cheatsheet_pdf).lexically_normal() != appendix)
                     fs::copy_file(cheatsheet_pdf, appendix, fs::copy_options::overwrite_existing);
                 book << "\n\\clearpage\n"
                      << "\\includepdf[pages=-,pagecommand={},addtotoc={1,chapter,1,DIPL and PUEL quick reference,dipl-cheatsheet}]"
-                     << "{\\detokenize{" << appendix.generic_string() << "}}\n";
+                     << "{\\detokenize{" << generic_path_to_utf8(appendix) << "}}\n";
             }
             const auto manuscript = output / "settings-reference.md";
             write_file(manuscript, book.str());
@@ -493,12 +495,12 @@ namespace snt::dip::report {
                 "pandoc", "--from=markdown+bracketed_spans+fenced_code_attributes", "--standalone",
                 "--toc", full_reference ? "--toc-depth=3" : "--toc-depth=2",
                 "--number-sections", "--top-level-division=chapter",
-                "--pdf-engine=" + engine, "--resource-path=" + output.string(),
+                "--pdf-engine=" + engine, "--resource-path=" + path_to_utf8(output),
                 "--metadata=title:" + title, "--metadata=subtitle:DIPL settings reference",
                 "--variable=documentclass:scrreprt", "--variable=geometry:margin=24mm",
                 "--variable=fontsize:10pt", "--variable=secnumdepth:2",
-                "--include-in-header=" + header.string(),
-                "--output=" + temporary.string(), manuscript.string()
+                "--include-in-header=" + path_to_utf8(header),
+                "--output=" + path_to_utf8(temporary), path_to_utf8(manuscript)
             });
             if (result.status) {
                 fs::remove(temporary, ignored);
@@ -659,14 +661,14 @@ namespace snt::dip::report {
         std::vector<fs::path> projects;
         for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
             if (it->is_directory()) {
-                const auto name = it->path().filename().string();
+                const auto name = path_to_utf8(it->path().filename());
                 if (!name.empty() && name[0] == '.') it.disable_recursion_pending();
             } else if (it->path().filename() == "DIPfile") {
                 projects.push_back(it->path());
             }
         }
         std::sort(projects.begin(), projects.end());
-        if (projects.empty()) throw std::runtime_error("No DIPfile found under " + root.string());
+        if (projects.empty()) throw std::runtime_error("No DIPfile found under " + path_to_utf8(root));
         result.projects = projects.size();
 
         std::map<fs::path, FileContents> files;
@@ -759,7 +761,9 @@ namespace snt::dip::report {
                 if (entry.resolved_path.empty() || entry.kind == ProjectEntry::Kind::Override) continue;
                 const auto absolute = fs::absolute(entry.resolved_path).lexically_normal();
                 if (!within(absolute, root)) {
-                    result.warnings.push_back("Registered source outside documentation root: " + absolute.string());
+                    result.warnings.push_back(
+                        "Registered source outside documentation root: " + path_to_utf8(absolute)
+                    );
                     continue;
                 }
                 const auto relative = absolute.lexically_relative(root);
@@ -797,7 +801,7 @@ namespace snt::dip::report {
                 contents.parameters.clear();
                 contents.entries.clear();
                 for (const auto& parameter : document.parameters)
-                    if (setting_pages.at(parameter.path) == fs::path(source_page(relative)))
+                    if (setting_pages.at(parameter.path) == path_from_utf8(source_page(relative)))
                         contents.parameters.push_back(&parameter);
                 std::map<std::string, FileContents::Entry> entries;
                 for (const auto* parameter : contents.parameters) {
@@ -835,7 +839,7 @@ namespace snt::dip::report {
                     contents.description = contents.schemas.front()->metadata.description;
                 if (contents.description.empty() && contents.entries.size() == 1)
                     contents.description = contents.entries.front().description;
-                const auto page = fs::path(source_page(relative));
+                const auto page = path_from_utf8(source_page(relative));
                 for (const auto* parameter : contents.parameters)
                     searchable.push_back({parameter->path, parameter->metadata.description,
                                           std::string(overrides.empty() ? "no-override" : "override-capable") +
@@ -848,7 +852,7 @@ namespace snt::dip::report {
                 for (const auto* definition : contents.schemas)
                     collect_schema_search(definition->name, definition->members, page, searchable);
                 if (!contents.description.empty())
-                    searchable.push_back({contents.title.empty() ? relative.filename().string() : contents.title,
+                    searchable.push_back({contents.title.empty() ? path_to_utf8(relative.filename()) : contents.title,
                                           contents.description, "file", "", "", page});
                 std::set<std::string> override_targets;
                 if (!overrides.empty())
@@ -858,7 +862,8 @@ namespace snt::dip::report {
                             inspector.override_contract(parameter->path).kind == OverrideTargetKind::ExistingValue)
                             override_targets.insert(parameter->path);
                 write_file(output / page, contents_page(page, contents,
-                                                         contents.title.empty() ? relative.filename().string() : contents.title,
+                                                         contents.title.empty() ? path_to_utf8(relative.filename())
+                                                                                : contents.title,
                                                          options.html,
                                                          schema_pages, setting_pages, override_targets));
                 contents.parameters.clear();
@@ -874,12 +879,14 @@ namespace snt::dip::report {
 
         for (fs::recursive_directory_iterator it(root), end; it != end; ++it) {
             if (it->is_directory()) {
-                const auto name = it->path().filename().string();
+                const auto name = path_to_utf8(it->path().filename());
                 if (!name.empty() && name[0] == '.') it.disable_recursion_pending();
             } else if ((it->path().extension() == ".dip" || it->path().extension() == ".dipl") &&
                        !files.count(it->path().lexically_relative(root)) &&
                        !known_overrides.count(fs::absolute(it->path()).lexically_normal())) {
-                result.warnings.push_back("DIPL file is not registered by a DIPfile: " + it->path().string());
+                result.warnings.push_back(
+                    "DIPL file is not registered by a DIPfile: " + path_to_utf8(it->path())
+                );
             }
         }
 
@@ -939,7 +946,7 @@ namespace snt::dip::report {
         }
 
         for (const auto& dir : directories) {
-            const auto page = fs::path(directory_page(dir));
+            const auto page = path_from_utf8(directory_page(dir));
             std::ostringstream out;
             const auto readme = root / dir / "README.md";
             std::string body;
@@ -1007,7 +1014,7 @@ namespace snt::dip::report {
                     out << "- [" << label(child) << "](" << link_from(page, directory_page(child), options.html) << ")\n";
             for (const auto& [file, contents] : files)
                 if (file.parent_path() == dir)
-                    out << "- [" << (contents.title.empty() ? file.filename().string() : contents.title) << "](" <<
+                    out << "- [" << (contents.title.empty() ? path_to_utf8(file.filename()) : contents.title) << "](" <<
                         link_from(page, source_page(file), options.html) << ") — " <<
                         (!contents.description.empty() ? contents.description :
                          contents.registrations.empty() ? "source" : contents.registrations.front()) << "\n";

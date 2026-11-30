@@ -4,6 +4,7 @@
 #include <limits>
 #include <map>
 #include <snt/api/exceptions.h>
+#include <snt/dip/helpers.h>
 #include <sstream>
 
 namespace snt::api {
@@ -29,7 +30,7 @@ namespace snt::api {
                     __LINE__
                 );
             }
-            dip.add_project(add_values[0]);
+            dip.add_project(dip::path_from_utf8(add_values[0]));
             has_project = true;
         } else if (has_project && add_type != "override_string" && add_type != "override_file") {
             throw api::ArgumentException(
@@ -40,17 +41,17 @@ namespace snt::api {
                 __LINE__
             );
         } else if (add_type == "file" && add_values.size() == 1) {
-            dip.add_file(add_values[0]);
+            dip.add_file(dip::path_from_utf8(add_values[0]));
         } else if (add_type == "string" && add_values.size() == 1) {
             dip.add_string(add_values[0]);
         } else if (add_type == "override_string" && add_values.size() == 1) {
             dip.add_override_string(add_values[0]);
         } else if (add_type == "override_file" && add_values.size() == 1) {
-            dip.add_override_file(add_values[0]);
+            dip.add_override_file(dip::path_from_utf8(add_values[0]));
         } else if (add_type == "schema_string" && add_values.size() == 2) {
             dip.add_schema_string(add_values[0], add_values[1]);
         } else if (add_type == "schema_file" && add_values.size() == 2) {
-            dip.add_schema_file(add_values[0], add_values[1]);
+            dip.add_schema_file(add_values[0], dip::path_from_utf8(add_values[1]));
         } else if (add_type == "source" && add_values.size() == 2) {
             dip.add_source(add_values[0], add_values[1]);
         } else if (add_type == "unit" && add_values.size() == 2) {
@@ -162,7 +163,7 @@ namespace snt::api {
         if (load_file.empty())
             env = dip.parse(record_dependency_graph);
         else
-            env.load(load_file);
+            env.load(dip::path_from_utf8(load_file));
         return env;
     }
 
@@ -234,10 +235,10 @@ namespace snt::api {
             }
         }
         if (!save_file.empty()) {
-            env.save(save_file);
+            env.save(dip::path_from_utf8(save_file));
         }
         if (generate_format)
-            env.generate(*generate_format, generate_file);
+            env.generate(*generate_format, dip::path_from_utf8(generate_file));
         return ss.str();
     }
 

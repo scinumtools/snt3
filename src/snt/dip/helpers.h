@@ -5,10 +5,15 @@
 #include <array>
 #include <cctype>
 #include <cstddef>
+#include <snt/core/path.h>
 #include <string>
 #include <string_view>
 
 namespace snt::dip {
+
+    using core::generic_path_to_utf8;
+    using core::path_from_utf8;
+    using core::path_to_utf8;
 
     // trim whitespace from the beginning and the end of a string
     inline void trim(std::string& str) {

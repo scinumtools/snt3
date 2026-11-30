@@ -1,4 +1,5 @@
 #include <algorithm>
+#include "../helpers.h"
 #include <atomic>
 #include <chrono>
 #include <exception>
@@ -20,7 +21,7 @@ namespace snt::dip {
         [[noreturn]] void invalid_output(const fs::path& path, const std::string& reason) {
             throw EnvironmentException(
                 "Invalid adapter output",
-                "The output path `" + path.string() + "` " + reason + ".",
+                "The output path `" + path_to_utf8(path) + "` " + reason + ".",
                 "Register a distinct relative file path below the output directory.",
                 __FILE__,
                 __LINE__
@@ -79,7 +80,7 @@ namespace snt::dip {
         [[noreturn]] void invalid_manifest(const fs::path& path) {
             throw EnvironmentException(
                 "Invalid adapter manifest",
-                "The manifest `" + path.string() + "` is malformed or contains unsafe paths.",
+                "The manifest `" + path_to_utf8(path) + "` is malformed or contains unsafe paths.",
                 "Remove or repair the manifest before synchronizing outputs.",
                 __FILE__,
                 __LINE__
@@ -143,7 +144,7 @@ namespace snt::dip {
             if (!out)
                 throw IOException(
                     "Unable to write adapter manifest",
-                    "Writing `" + file.string() + "` failed.",
+                    "Writing `" + path_to_utf8(file) + "` failed.",
                     "Check the available disk space.",
                     __FILE__,
                     __LINE__
@@ -163,7 +164,7 @@ namespace snt::dip {
             for (size_t i = 0; i < paths.size(); ++i) {
                 for (size_t j = 0; j < i; ++j) {
                     if (is_prefix(paths[i], paths[j]) || is_prefix(paths[j], paths[i]))
-                        invalid_output(paths[i], "conflicts with `" + paths[j].string() + "`");
+                        invalid_output(paths[i], "conflicts with `" + path_to_utf8(paths[j]) + "`");
                 }
                 fs::path current = root;
                 for (auto part = paths[i].begin(); part != paths[i].end(); ++part) {
@@ -211,7 +212,7 @@ namespace snt::dip {
                     invalid_output(path, "uses the reserved adapter manifest path");
                 for (size_t j = 0; j < i; ++j)
                     if (is_prefix(path, paths[j]) || is_prefix(paths[j], path))
-                        invalid_output(path, "conflicts with `" + paths[j].string() + "`");
+                        invalid_output(path, "conflicts with `" + path_to_utf8(paths[j]) + "`");
                 fs::path current_path = root;
                 fs::path relative_path;
                 for (auto part = path.begin(); part != path.end(); ++part) {
@@ -366,7 +367,7 @@ namespace snt::dip {
             if (!stream)
                 throw IOException(
                     "Unable to write adapter output",
-                    "Could not open `" + file.string() + "`.",
+                    "Could not open `" + path_to_utf8(file) + "`.",
                     "Check the output directory permissions.",
                     __FILE__,
                     __LINE__
@@ -389,7 +390,7 @@ namespace snt::dip {
             if (!stream)
                 throw IOException(
                     "Unable to write adapter output",
-                    "Writing `" + file.string() + "` failed.",
+                    "Writing `" + path_to_utf8(file) + "` failed.",
                     "Check the available disk space.",
                     __FILE__,
                     __LINE__

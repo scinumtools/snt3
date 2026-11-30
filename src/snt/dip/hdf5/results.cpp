@@ -1,5 +1,6 @@
 #include "io_private.h"
 #include "../input/utf8.h"
+#include "../helpers.h"
 
 #include <algorithm>
 #include <cstring>
@@ -349,7 +350,7 @@ namespace snt::dip::hdf5 {
         const bool present = std::filesystem::is_regular_file(absolute, error);
         const auto relative = absolute.lexically_relative(std::filesystem::absolute(file).parent_path());
         const auto recorded = !relative.empty() && *relative.begin() != std::filesystem::path("..")
-                                  ? relative.generic_string() : absolute.generic_string();
+                                  ? generic_path_to_utf8(relative) : generic_path_to_utf8(absolute);
         const auto id = uuid();
         Id archive = open_experiment_file(file);
         Id root = ensure_results(archive);
@@ -383,7 +384,7 @@ namespace snt::dip::hdf5 {
     std::vector<ExperimentResult> read_results(const std::filesystem::path& file) {
         read_experiment(file);
         H5Eset_auto2(H5E_DEFAULT, nullptr, nullptr);
-        Id archive(H5Fopen(file.string().c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
+        Id archive(H5Fopen(path_to_utf8(file).c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
                    "Unable to open experiment results");
         return inspect_results(archive);
     }
@@ -414,7 +415,7 @@ namespace snt::dip::hdf5 {
     ExperimentVerification verify_experiment(const std::filesystem::path& file) {
         ExperimentVerification verification{"pass", "pass", "pass", "unavailable", {}};
         try {
-            Id archive(H5Fopen(file.string().c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
+            Id archive(H5Fopen(path_to_utf8(file).c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
                        "Unable to open DIPH5 experiment for fingerprint verification");
             Id provenance(H5Gopen2(archive, "/configuration/provenance", H5P_DEFAULT), H5Gclose,
                           "Missing DIPH5 configuration provenance");
@@ -459,7 +460,7 @@ namespace snt::dip::hdf5 {
                 verification.details.push_back(result.name + ": artifact was missing when registered");
                 continue;
             }
-            const auto path = std::filesystem::path(result.path_or_uri);
+            const auto path = path_from_utf8(result.path_or_uri);
             // A path from an archive is a claim, not permission to roam the host filesystem.
             if (path.is_absolute() || result.path_or_uri.find("://") != std::string::npos) {
                 if (verification.external_artifacts == "pass") verification.external_artifacts = "unavailable";

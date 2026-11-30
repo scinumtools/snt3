@@ -2,6 +2,7 @@
 #include <cctype>
 #include <map>
 #include <optional>
+#include "../helpers.h"
 #include <set>
 #include <snt/dip/dip.h>
 #include <snt/dip/inspect/diagnostic.h>
@@ -250,7 +251,7 @@ namespace snt::dip::tools {
             if (project || absolute.filename() == "DIPfile")
                 parser.add_project(absolute);
             else
-                parser.add_file(absolute, absolute.string(), true);
+                parser.add_file(absolute, path_to_utf8(absolute), true);
             return lint_environment(parser.parse(), options);
         } catch (const std::exception& error) {
             return invalid({{diagnostic_from_exception(error)}});

@@ -31,7 +31,7 @@ namespace snt::dip {
     namespace {
 
         std::filesystem::path checked_path(const std::string& spelling) {
-            const std::filesystem::path path(spelling);
+            const std::filesystem::path path = path_from_utf8(spelling);
             if (spelling.empty() || path.is_absolute() || spelling.find('\\') != std::string::npos)
                 throw std::invalid_argument("Edit path must be a nonempty project-relative path using '/'.");
             for (const auto& part : path)
@@ -53,7 +53,7 @@ namespace snt::dip {
             if (detect_artifact(artifact) == ArtifactKind::Project)
                 return package_project(artifact, {}, allow_unset_setup_values);
             if (detect_artifact(artifact) == ArtifactKind::DIPL) {
-                const auto filename = std::filesystem::canonical(artifact).filename().generic_string();
+                const auto filename = generic_path_to_utf8(std::filesystem::canonical(artifact).filename());
                 return {filename, {{filename, read_project_file(artifact)}}};
             }
             throw std::invalid_argument("Only a DIPfile project or standalone .dip/.dipl file can be edited.");
@@ -63,7 +63,7 @@ namespace snt::dip {
                              const bool standalone, const std::filesystem::path& root) {
             DIP parser;
             if (standalone) {
-                const auto source = root / bundle.entry;
+                const auto source = root / path_from_utf8(bundle.entry);
                 parser.set_project_file_reader(
                     [source, text = find_file(bundle, bundle.entry).text](const std::filesystem::path& requested) {
                         if (std::filesystem::weakly_canonical(requested) == source)
@@ -142,10 +142,10 @@ namespace snt::dip {
         std::string read_file(const std::filesystem::path& path) {
             std::ifstream input(path, std::ios::binary);
             if (!input)
-                throw std::runtime_error("Cannot read source document: " + path.string());
+                throw std::runtime_error("Cannot read source document: " + path_to_utf8(path));
             std::string contents((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
             if (input.bad())
-                throw std::runtime_error("Failed while reading source document: " + path.string());
+                throw std::runtime_error("Failed while reading source document: " + path_to_utf8(path));
             return contents;
         }
 
@@ -176,17 +176,21 @@ namespace snt::dip {
         void atomic_write(const std::filesystem::path& target, const std::string& text) {
             static std::atomic<unsigned long long> sequence{0};
             const auto temporary = target.parent_path() /
-                                   (target.filename().string() + ".snt-edit-" +
+                                   (path_to_utf8(target.filename()) + ".snt-edit-" +
                                     std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)) + ".tmp");
             try {
                 {
                     std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
                     if (!output)
-                        throw std::runtime_error("Cannot create temporary source document: " + temporary.string());
+                        throw std::runtime_error(
+                            "Cannot create temporary source document: " + path_to_utf8(temporary)
+                        );
                     output.write(text.data(), static_cast<std::streamsize>(text.size()));
                     output.flush();
                     if (!output)
-                        throw std::runtime_error("Failed while writing temporary source document: " + temporary.string());
+                        throw std::runtime_error(
+                            "Failed while writing temporary source document: " + path_to_utf8(temporary)
+                        );
                 }
                 const auto permissions = std::filesystem::status(target).permissions();
                 std::filesystem::permissions(temporary, permissions);
@@ -257,7 +261,7 @@ namespace snt::dip {
 
     bool EditSession::contains_document(const std::string& spelling) const {
         try {
-            (void)find_file(bundle_, checked_path(spelling).generic_string());
+            (void)find_file(bundle_, generic_path_to_utf8(checked_path(spelling)));
             return true;
         } catch (const std::invalid_argument&) {
             return false;
@@ -265,11 +269,11 @@ namespace snt::dip {
     }
 
     const std::string& EditSession::document_text(const std::string& spelling) const {
-        return find_file(bundle_, checked_path(spelling).generic_string()).text;
+        return find_file(bundle_, generic_path_to_utf8(checked_path(spelling))).text;
     }
 
     PreviewResult EditSession::preview_document(const std::string& spelling, const std::string& text) const {
-        const auto path = checked_path(spelling).generic_string();
+        const auto path = generic_path_to_utf8(checked_path(spelling));
         (void)find_file(bundle_, path);
         ProjectBundle candidate = bundle_;
         for (auto& file : candidate.files)
@@ -305,13 +309,13 @@ namespace snt::dip {
         if (source == baseline_.sources.entries().end())
             throw std::invalid_argument("The source document for this block value is unavailable.");
 
-        std::filesystem::path source_path = source->second.path;
+        std::filesystem::path source_path = path_from_utf8(source->second.path);
         std::size_t source_line = input->second.source_line;
         if (source->second.embedded) {
             const auto parent = baseline_.sources.entries().find(source->second.parent.name);
             if (parent == baseline_.sources.entries().end())
                 throw std::invalid_argument("The parent document for this embedded block value is unavailable.");
-            source_path = parent->second.path;
+            source_path = path_from_utf8(parent->second.path);
             source_line = source->second.parent.line_number;
         }
         if (source_path.empty())
@@ -321,7 +325,7 @@ namespace snt::dip {
         const auto canonical_source = canonical_or_absolute(source_absolute);
         const ProjectBundleFile* document_file = nullptr;
         for (const auto& file : bundle_.files) {
-            const auto bundled_path = canonical_or_absolute(root_ / file.path);
+            const auto bundled_path = canonical_or_absolute(root_ / path_from_utf8(file.path));
             if (bundled_path == canonical_source) {
                 document_file = &file;
                 break;
@@ -372,7 +376,7 @@ namespace snt::dip {
         if (relative.has_parent_path() || relative.extension() != ".dip" ||
             relative.filename() == ".dip")
             throw std::invalid_argument("New source must be a .dip filename in the project directory.");
-        const auto name = relative.generic_string();
+        const auto name = generic_path_to_utf8(relative);
         if (!std::all_of(name.begin(), name.end(), [](unsigned char ch) {
                 return std::isalnum(ch) || ch == '-' || ch == '_' || ch == '.' || ch == ' ';
             }))
@@ -381,9 +385,9 @@ namespace snt::dip {
             throw std::runtime_error("Source is already registered in the project: " + name);
         const auto target = root_ / relative;
         if (std::filesystem::exists(target) || std::filesystem::is_symlink(target))
-            throw std::runtime_error("Refusing to replace existing file: " + target.string());
+            throw std::runtime_error("Refusing to replace existing file: " + path_to_utf8(target));
 
-        const auto manifest_file = root_ / bundle_.entry;
+        const auto manifest_file = root_ / path_from_utf8(bundle_.entry);
         const auto& original_manifest = find_file(bundle_, bundle_.entry).text;
         std::string edited_manifest = original_manifest;
         if (!edited_manifest.empty() && edited_manifest.back() != '\n')
@@ -411,11 +415,11 @@ namespace snt::dip {
             {
                 std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
                 if (!output)
-                    throw std::runtime_error("Cannot create temporary source file: " + temporary.string());
+                    throw std::runtime_error("Cannot create temporary source file: " + path_to_utf8(temporary));
                 output << initial_text;
                 output.flush();
                 if (!output)
-                    throw std::runtime_error("Cannot write temporary source file: " + temporary.string());
+                    throw std::runtime_error("Cannot write temporary source file: " + path_to_utf8(temporary));
             }
             rename_new_directory(temporary, target);
             try {
@@ -443,16 +447,16 @@ namespace snt::dip {
             entries[project_entry_index].resolved_path.empty())
             throw std::invalid_argument("The selected source is not a file-backed project override.");
         const auto& entry = entries[project_entry_index];
-        const auto declared_file = std::filesystem::path(entry.value);
+        const auto declared_file = path_from_utf8(entry.value);
         const auto source_file = declared_file.is_absolute() ? declared_file : root_ / declared_file;
         const auto override_file = canonical_or_absolute(source_file);
         const auto relative = override_file.lexically_relative(root_);
         if (relative.empty() || relative.is_absolute() || *relative.begin() == ".." ||
             std::filesystem::is_symlink(source_file))
             throw std::invalid_argument("The override file must be a regular file inside the project directory.");
-        const auto manifest_file = root_ / bundle_.entry;
+        const auto manifest_file = root_ / path_from_utf8(bundle_.entry);
         const auto& original_manifest = find_file(bundle_, bundle_.entry).text;
-        const auto& original_override = find_file(bundle_, relative.generic_string()).text;
+        const auto& original_override = find_file(bundle_, generic_path_to_utf8(relative)).text;
         const std::string edited_manifest = without_override_registration(original_manifest, entry.line);
         ProjectBundle candidate_bundle = bundle_;
         for (auto& file : candidate_bundle.files)
@@ -462,7 +466,9 @@ namespace snt::dip {
             }
         candidate_bundle.files.erase(
             std::remove_if(candidate_bundle.files.begin(), candidate_bundle.files.end(),
-                           [&](const ProjectBundleFile& file) { return file.path == relative.generic_string(); }),
+                           [&](const ProjectBundleFile& file) {
+                               return file.path == generic_path_to_utf8(relative);
+                           }),
             candidate_bundle.files.end()
         );
         Environment candidate = evaluate(candidate_bundle, allow_unset_setup_values_, standalone_, root_);
@@ -476,7 +482,7 @@ namespace snt::dip {
 
     void EditSession::save_document(const std::string& spelling, const std::string& text) {
         const auto relative = checked_path(spelling);
-        const auto path = relative.generic_string();
+        const auto path = generic_path_to_utf8(relative);
         const auto& original = find_file(bundle_, path);
         ProjectBundle candidate_bundle = bundle_;
         for (auto& file : candidate_bundle.files)
@@ -523,11 +529,11 @@ namespace snt::dip {
         const auto parent = std::filesystem::canonical(absolute_destination.parent_path());
         const auto destination = parent / absolute_destination.filename();
         if (std::filesystem::exists(destination) || std::filesystem::is_symlink(destination))
-            throw std::runtime_error("Save As destination already exists: " + destination.string());
+            throw std::runtime_error("Save As destination already exists: " + path_to_utf8(destination));
 
         ProjectBundle candidate_bundle = bundle_;
         if (edited_path) {
-            const auto path = checked_path(*edited_path).generic_string();
+            const auto path = generic_path_to_utf8(checked_path(*edited_path));
             (void)find_file(candidate_bundle, path);
             for (auto& file : candidate_bundle.files)
                 if (file.path == path) {
@@ -546,7 +552,7 @@ namespace snt::dip {
         std::filesystem::path staging;
         bool created = false;
         for (int attempt = 0; attempt < 100 && !created; ++attempt) {
-            staging = parent / ("." + destination.filename().string() + ".snt-save-" +
+            staging = parent / ("." + path_to_utf8(destination.filename()) + ".snt-save-" +
                                 std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)));
             std::error_code error;
             created = std::filesystem::create_directory(staging, error);
@@ -563,11 +569,11 @@ namespace snt::dip {
                 std::filesystem::create_directories(output_path.parent_path());
                 std::ofstream output(output_path, std::ios::binary | std::ios::trunc);
                 if (!output)
-                    throw std::runtime_error("Cannot create project document: " + output_path.string());
+                    throw std::runtime_error("Cannot create project document: " + path_to_utf8(output_path));
                 output.write(file.text.data(), static_cast<std::streamsize>(file.text.size()));
                 output.flush();
                 if (!output)
-                    throw std::runtime_error("Failed while writing project document: " + output_path.string());
+                    throw std::runtime_error("Failed while writing project document: " + path_to_utf8(output_path));
             }
             rename_new_directory(staging, destination);
         } catch (...) {

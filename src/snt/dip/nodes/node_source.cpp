@@ -1,5 +1,6 @@
 #include "node_source.h"
 
+#include "../helpers.h"
 #include "../parsers.h"
 
 #include <filesystem>
@@ -61,15 +62,17 @@ namespace snt::dip {
         // A declaration in a file owns its relative paths. Resolve them here
         // before parsing the named source, so nested sources and raw files use
         // the declaring file's directory regardless of the caller's cwd.
-        const std::filesystem::path requested(source_file);
+        const std::filesystem::path requested = path_from_utf8(source_file);
         if (!requested.empty() && requested.is_relative()) {
-            const std::filesystem::path declaring_file(env.sources.at(line.source.name).path);
+            const std::filesystem::path declaring_file = path_from_utf8(env.sources.at(line.source.name).path);
             if (!declaring_file.empty()) {
                 const auto base = std::filesystem::absolute(declaring_file).parent_path();
-                source_file = (base / requested).lexically_normal().string();
+                source_file = path_to_utf8((base / requested).lexically_normal());
             }
         }
-        EnvSource senv = parse_source(value_raw.at(0), source_file, line.source, env.project_file_reader());
+        EnvSource senv = parse_source(
+            value_raw.at(0), path_from_utf8(source_file), line.source, env.project_file_reader()
+        );
         senv.named_source = true;
         env.sources.append(value_raw.at(0), senv);
         return {};

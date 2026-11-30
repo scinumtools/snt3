@@ -1,5 +1,6 @@
 #include <snt/dip/exceptions.h>
 #include <snt/dip/lists/list_source.h>
+#include "../helpers.h"
 #include <stdexcept>
 
 namespace snt::dip {
@@ -18,7 +19,7 @@ namespace snt::dip {
                 __FILE__,
                 __LINE__
             );
-        sources.insert({name, {name, path.string(), code, parent}});
+        sources.insert({name, {name, path_to_utf8(path), code, parent}});
         registration_order_.push_back(name);
     }
 

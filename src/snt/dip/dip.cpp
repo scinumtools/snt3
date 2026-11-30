@@ -1,6 +1,7 @@
 #include "nodes/node_group.h"
 #include "nodes/metadata_fields.h"
 #include "nodes/node_schema.h"
+#include "helpers.h"
 #include "parsers.h"
 
 #include <algorithm>
@@ -162,7 +163,7 @@ lint : snt_project_lint
         }
 
         std::filesystem::path project_path(const std::filesystem::path& base, const std::string& value) {
-            const std::filesystem::path path(value);
+            const std::filesystem::path path = path_from_utf8(value);
             return path.is_absolute() ? path : base / path;
         }
 
@@ -247,7 +248,7 @@ lint : snt_project_lint
         if (source_file.filename() == "DIPfile")
             throw dip::ParserException(
                 "DIPfile passed as code input",
-                "The file `" + source_file.string() +
+                "The file `" + path_to_utf8(source_file) +
                     "` is a project manifest. add_file() registers only one DIPL source and does not load its "
                     "schemas, units, sources, or overrides.",
                 "Use add_project() instead. In the CLI, use `snt dip parse --project DIPfile`.",
@@ -305,7 +306,7 @@ lint : snt_project_lint
         std::string source_name = source.name + "_" + std::string(DIRECT_SOURCE) + std::to_string(num_sources);
         num_sources++;
         Source sparent = {source_name, parent.line_number};
-        EnvSource senv = parse_source(sname, spath, sparent, env.project_file_reader());
+        EnvSource senv = parse_source(sname, path_from_utf8(spath), sparent, env.project_file_reader());
         senv.parent = parent;
         senv.named_source = true;
         env.sources.append(sname, senv);
@@ -344,7 +345,7 @@ lint : snt_project_lint
         env.sources.append(source_name, source_file, source_code, parent);
         // Keep the exact parsed text: evaluated nodes cannot reconstruct comments or whitespace.
         env.record_applied_override_source(
-            {source_name, source_file.generic_string(), source_code, std::move(origin), source_name}
+            {source_name, generic_path_to_utf8(source_file), source_code, std::move(origin), source_name}
         );
         env.overrides = std::move(overrides);
         ++num_overrides;
@@ -374,7 +375,7 @@ lint : snt_project_lint
         if (std::find(include_stack.begin(), include_stack.end(), identity) != include_stack.end()) {
             throw SyntaxException(
                 "Cyclic DIPfile include",
-                "The project includes `" + absolute_project.string() + "` more than once in one include chain.",
+                "The project includes `" + path_to_utf8(absolute_project) + "` more than once in one include chain.",
                 "Remove the recursive diplfile[] entry.", __FILE__, __LINE__, Line{"", parent}
             );
         }
@@ -403,7 +404,12 @@ lint : snt_project_lint
                 const auto included_file = project_path(project_directory, declared_file).lexically_normal();
                 const auto include_line = project_field_line(node).source.line_number;
                 env.record_project_entry(
-                    {ProjectEntry::Kind::Include, {}, declared_file, included_file.string(), project_source, include_line}
+                    {ProjectEntry::Kind::Include,
+                     {},
+                     declared_file,
+                     generic_path_to_utf8(included_file),
+                     project_source,
+                     include_line}
                 );
                 add_project_file(included_file, include_stack, {project_source, include_line});
             }
@@ -436,14 +442,14 @@ lint : snt_project_lint
                 const auto node = project.get_node(item + ".filepath");
                 add_source_input(
                     project[item + ".name"].as<std::string>(),
-                    filepath.string(),
+                    generic_path_to_utf8(filepath),
                     {project_source, project_field_line(node).source.line_number}
                 );
                 env.record_project_entry(
                     {ProjectEntry::Kind::Source,
                      project[item + ".name"].as<std::string>(),
                      project[item + ".filepath"].as<std::string>(),
-                     filepath.string(),
+                     generic_path_to_utf8(filepath),
                      project_source,
                      project_field_line(node).source.line_number}
                 );
@@ -483,7 +489,9 @@ lint : snt_project_lint
                     {ProjectEntry::Kind::Schema,
                      name,
                      has_file ? project[item + ".file"].as<std::string>() : project[item + ".string"].as<std::string>(),
-                     has_file ? project_path(project_directory, project[item + ".file"].as<std::string>()).string()
+                     has_file ? generic_path_to_utf8(
+                                    project_path(project_directory, project[item + ".file"].as<std::string>())
+                                )
                               : std::string{},
                      project_source,
                      parent.line_number}
@@ -503,7 +511,9 @@ lint : snt_project_lint
                     {ProjectEntry::Kind::Override,
                      {},
                      project[item + ".file"].as<std::string>(),
-                     project_path(project_directory, project[item + ".file"].as<std::string>()).string(),
+                     generic_path_to_utf8(
+                         project_path(project_directory, project[item + ".file"].as<std::string>())
+                     ),
                      project_source,
                      project_field_line(node).source.line_number}
                 );
@@ -540,7 +550,9 @@ lint : snt_project_lint
                     {ProjectEntry::Kind::Code,
                      {},
                      has_file ? project[item + ".file"].as<std::string>() : project[item + ".string"].as<std::string>(),
-                     has_file ? project_path(project_directory, project[item + ".file"].as<std::string>()).string()
+                     has_file ? generic_path_to_utf8(
+                                    project_path(project_directory, project[item + ".file"].as<std::string>())
+                                )
                               : std::string{},
                      project_source,
                      parent.line_number}

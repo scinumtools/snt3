@@ -1,4 +1,5 @@
 #include "io_private.h"
+#include "../helpers.h"
 #include "../input/utf8.h"
 
 #include <algorithm>
@@ -315,7 +316,7 @@ namespace snt::dip::hdf5::detail {
 
         Id open_experiment_file(const std::filesystem::path& file) {
             H5Eset_auto2(H5E_DEFAULT, nullptr, nullptr);
-            return Id(H5Fopen(file.string().c_str(), H5F_ACC_RDWR, H5P_DEFAULT), H5Fclose,
+            return Id(H5Fopen(path_to_utf8(file).c_str(), H5F_ACC_RDWR, H5P_DEFAULT), H5Fclose,
                       "Unable to update DIPH5 experiment");
         }
 } // namespace snt::dip::hdf5::detail

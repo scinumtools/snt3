@@ -1,4 +1,5 @@
 #include <snt/dip/archive_edit.h>
+#include "../helpers.h"
 
 #include <atomic>
 #include <algorithm>
@@ -19,7 +20,7 @@
 namespace snt::dip {
     namespace {
         ArchivedDocumentKind document_kind(const std::string& path) {
-            const std::filesystem::path file(path);
+            const std::filesystem::path file = path_from_utf8(path);
             if (file.extension() == ".dipt") return ArchivedDocumentKind::Table;
             if (path.empty() || file.filename() == "DIPfile" || file.extension() == ".dip" ||
                 file.extension() == ".dipl") return ArchivedDocumentKind::DIPL;
@@ -93,19 +94,19 @@ namespace snt::dip {
         for (const auto& source : baseline_.archived_sources()) {
             if (source.info.path.empty() || source.role == "other")
                 continue;
-            const auto path = std::filesystem::path(source.info.path).lexically_normal();
+            const auto path = path_from_utf8(source.info.path).lexically_normal();
             if (path.filename() == "DIPfile")
                 entry = path;
             const auto content = source.info.name == name ||
                 (!target_path.empty() && source.info.path == target_path) ? text : source.content;
             const auto [it, inserted] = files.emplace(path, content);
             if (!inserted && it->second != content)
-                throw std::runtime_error("Archive has conflicting content for source path: " + path.string());
+                throw std::runtime_error("Archive has conflicting content for source path: " + path_to_utf8(path));
         }
         for (const auto& source : baseline_.applied_override_sources()) {
             if (source.path.empty())
                 continue;
-            const auto path = std::filesystem::path(source.path).lexically_normal();
+            const auto path = path_from_utf8(source.path).lexically_normal();
             files[path] = source.name == name || (!target_path.empty() && source.path == target_path)
                 ? text : source.content;
         }
@@ -113,7 +114,9 @@ namespace snt::dip {
         parser.set_project_file_reader([files](const std::filesystem::path& requested) {
             const auto found = files.find(requested.lexically_normal());
             if (found == files.end())
-                throw std::runtime_error("Archived project requires an unavailable file: " + requested.string());
+                throw std::runtime_error(
+                    "Archived project requires an unavailable file: " + path_to_utf8(requested)
+                );
             return found->second;
         });
         if (!entry.empty())
@@ -125,7 +128,7 @@ namespace snt::dip {
             if (sources.front().info.path.empty())
                 parser.add_string(sources.front().info.name == name ? text : sources.front().content);
             else
-                parser.add_file(sources.front().info.path);
+                parser.add_file(path_from_utf8(sources.front().info.path));
         }
         return parser.parse(true, true, true);
     }
@@ -154,7 +157,7 @@ namespace snt::dip {
         });
         const auto index = static_cast<std::size_t>(std::distance(before.begin(), old));
         {
-            hdf5::detail::Id archive(H5Fopen(archive_.string().c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
+            hdf5::detail::Id archive(H5Fopen(path_to_utf8(archive_).c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
                                      "Unable to reopen DIPH5 archive before editing");
             if (hdf5::detail::required_utf8(archive, "_DIPH5_Profile") != "environment")
                 throw std::runtime_error("Experiment records cannot be rewritten by the source editor.");
@@ -162,7 +165,7 @@ namespace snt::dip {
         const auto candidate = evaluate(name, text);
         static std::atomic<unsigned long long> sequence{0};
         const auto temporary = archive_.parent_path() /
-            (archive_.filename().string() + ".snt-edit-" +
+            (path_to_utf8(archive_.filename()) + ".snt-edit-" +
              std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)) + ".tmp");
         try {
             candidate.save(temporary);

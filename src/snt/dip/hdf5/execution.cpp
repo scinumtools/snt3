@@ -1,5 +1,6 @@
 #include "io_private.h"
 #include "../input/utf8.h"
+#include "../helpers.h"
 
 #include <algorithm>
 #include <array>
@@ -108,7 +109,7 @@ namespace snt::dip::hdf5 {
     } // namespace detail
     namespace {
         std::optional<std::filesystem::path> resolved_executable(const ExperimentCommand& command) {
-            const auto invoked = std::filesystem::path(command.argv.front());
+            const auto invoked = path_from_utf8(command.argv.front());
             std::vector<std::filesystem::path> candidates;
             if (invoked.is_absolute() || invoked.has_parent_path()) {
                 candidates.push_back(invoked.is_absolute() ? invoked : command.working_directory / invoked);
@@ -121,7 +122,7 @@ namespace snt::dip::hdf5 {
                 std::stringstream directories(path);
                 std::string directory;
                 while (std::getline(directories, directory, separator)) {
-                    const auto base = directory.empty() ? command.working_directory : std::filesystem::path(directory);
+                    const auto base = directory.empty() ? command.working_directory : path_from_utf8(directory);
                     candidates.push_back((base.is_absolute() ? base : command.working_directory / base) / invoked);
                 }
             }
@@ -160,7 +161,7 @@ namespace snt::dip::hdf5 {
         Environment validated;
         load(validated, file);
         H5Eset_auto2(H5E_DEFAULT, nullptr, nullptr);
-        Id archive(H5Fopen(file.string().c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
+        Id archive(H5Fopen(path_to_utf8(file).c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
                    "Unable to open DIPH5 experiment");
         return inspect_execution(archive);
     }
@@ -168,7 +169,7 @@ namespace snt::dip::hdf5 {
         if (read_experiment(file).status != ExperimentStatus::Prepared)
             throw Error("Only a prepared experiment can start");
         if (command.argv.empty() || command.argv.front().empty() || command.working_directory.empty() ||
-            !valid_utf8(command.working_directory.generic_string()) ||
+            !valid_utf8(generic_path_to_utf8(command.working_directory)) ||
             (command.command_role != "scientific_program" && command.command_role != "outer_launcher") ||
             (command.capture_origin != "launcher_observed" && command.capture_origin != "host_reported"))
             throw Error("Invalid experiment command or capture origin");
@@ -218,7 +219,7 @@ namespace snt::dip::hdf5 {
         if (!command.launcher_argv.empty())
             write_argv(details, "launcher_argv", command.launcher_argv);
         write_string(details, "executable_invoked", command.argv.front());
-        write_string(details, "working_directory", command.working_directory.generic_string());
+        write_string(details, "working_directory", generic_path_to_utf8(command.working_directory));
         write_string(details, "command_role", command.command_role);
         if (command.command_role == "outer_launcher")
             write_string(details, "scientific_child_invocation", "unknown");

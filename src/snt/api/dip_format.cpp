@@ -3,6 +3,7 @@
 #include <snt/api/dip_format.h>
 #include <snt/dip/cursor.h>
 #include <snt/dip/dip.h>
+#include <snt/dip/helpers.h>
 #include <stdexcept>
 
 namespace snt::api {
@@ -21,7 +22,7 @@ namespace snt::api {
     std::string format_dip_file(const std::filesystem::path& input) {
         std::ifstream stream(input, std::ios::binary);
         if (!stream)
-            throw std::runtime_error("Cannot read DIPL file: " + input.string());
+            throw std::runtime_error("Cannot read DIPL file: " + dip::path_to_utf8(input));
         const auto source = std::string(std::istreambuf_iterator<char>{stream}, std::istreambuf_iterator<char>{});
         return dip::tools::format(source, dip_format_options(input));
     }

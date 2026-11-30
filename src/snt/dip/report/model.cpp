@@ -1,4 +1,5 @@
 #include "model.h"
+#include "../helpers.h"
 
 #include <algorithm>
 #include <snt/dip/inspect/inspector.h>
@@ -10,12 +11,12 @@ namespace snt::dip::report {
         std::string display_path(const std::string& path, const std::filesystem::path& source_root) {
             if (path.empty() || source_root.empty())
                 return path;
-            const auto relative = std::filesystem::path(path).lexically_relative(
+            const auto relative = path_from_utf8(path).lexically_relative(
                 std::filesystem::absolute(source_root).lexically_normal()
             );
             if (relative.empty() || *relative.begin() == "..")
                 return path;
-            return relative.generic_string();
+            return generic_path_to_utf8(relative);
         }
 
         Publication publication_of(const dip::ValueMetadata& meta) {

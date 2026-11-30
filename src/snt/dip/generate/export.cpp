@@ -1,4 +1,5 @@
 #include "export.h"
+#include "../helpers.h"
 
 #include "../nodes/metadata_fields.h"
 #include "model.h"
@@ -363,7 +364,7 @@ namespace snt::dip::generate {
         if (!output)
             throw dip::IOException(
                 "Unable to create exported environment",
-                "The file `" + file.string() + "` could not be opened for writing.",
+                "The file `" + path_to_utf8(file) + "` could not be opened for writing.",
                 "Check that its parent directory exists and is writable.",
                 __FILE__,
                 __LINE__
@@ -404,7 +405,7 @@ namespace snt::dip::generate {
         if (!output)
             throw dip::IOException(
                 "Unable to write exported environment",
-                "Writing the file `" + file.string() + "` failed.",
+                "Writing the file `" + path_to_utf8(file) + "` failed.",
                 "Check that the destination has sufficient free space and is writable.",
                 __FILE__,
                 __LINE__

@@ -1,6 +1,7 @@
 #include "io.h"
 #include "io_private.h"
 
+#include "../helpers.h"
 #include "../nodes/metadata_fields.h"
 #include "../input/utf8.h"
 #include "schema.h"
@@ -1870,7 +1871,7 @@ namespace snt::dip::hdf5 {
                 throw Error("DIPH5 v3 cannot archive an override with invalid UTF-8 text");
         validate_source_references(env, std::unordered_set<std::string>(model_names.begin(), model_names.end()));
 
-        Id output(H5Fcreate(file.string().c_str(), H5F_ACC_EXCL, H5P_DEFAULT, H5P_DEFAULT), H5Fclose,
+        Id output(H5Fcreate(path_to_utf8(file).c_str(), H5F_ACC_EXCL, H5P_DEFAULT, H5P_DEFAULT), H5Fclose,
                   "Unable to create the DIPH5 v3 file");
         write_string(output, "_DIPH5_Format", "SciNumTools3 DIPH5");
         write_scalar<uint32_t>(output, "_DIPH5_Schema_Major", H5T_NATIVE_UINT32, 3);
@@ -2144,7 +2145,8 @@ namespace snt::dip::hdf5 {
     }
     void load(Environment& env, const std::filesystem::path& file) {
         H5Eset_auto2(H5E_DEFAULT, nullptr, nullptr);
-        Id input(H5Fopen(file.string().c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose, "Unable to open the HDF5 file");
+        Id input(H5Fopen(path_to_utf8(file).c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
+                 "Unable to open the HDF5 file");
         if (!has_attribute(input, "_DIPH5_Format") ||
             read_string(input, "_DIPH5_Format") != "SciNumTools3 DIPH5")
             throw Error("Unsupported DIPH5 archive: only version 3 is supported");

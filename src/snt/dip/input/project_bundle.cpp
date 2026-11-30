@@ -1,4 +1,5 @@
 #include "utf8.h"
+#include "../helpers.h"
 
 #include <fstream>
 #include <iomanip>
@@ -29,7 +30,7 @@ namespace snt::dip {
         std::string checked_relative(const std::filesystem::path& path) {
             if (path.empty() || path.is_absolute())
                 invalid_bundle("Bundle paths must be nonempty and relative.");
-            const std::string spelling = path.generic_string();
+            const std::string spelling = generic_path_to_utf8(path);
             if (spelling.find('\\') != std::string::npos)
                 invalid_bundle("Bundle paths must use forward slashes: `" + spelling + "`.");
             for (const auto& part : path)
@@ -37,13 +38,13 @@ namespace snt::dip {
                     invalid_bundle("Bundle path `" + spelling + "` cannot contain `.` or `..` segments.");
             if (path.filename().empty())
                 invalid_bundle("Bundle path `" + spelling + "` must name a file.");
-            return path.lexically_normal().generic_string();
+            return generic_path_to_utf8(path.lexically_normal());
         }
 
         std::string relative_to_root(const std::filesystem::path& path, const std::filesystem::path& root) {
             const auto relative = path.lexically_relative(root);
             if (relative.empty() || relative.is_absolute())
-                invalid_bundle("File `" + path.string() + "` is outside the project bundle.");
+                invalid_bundle("File `" + path_to_utf8(path) + "` is outside the project bundle.");
             return checked_relative(relative);
         }
 
@@ -90,7 +91,7 @@ namespace snt::dip {
         if (!file)
             throw IOException(
                 "File not found",
-                "The file `" + path.string() + "` could not be opened.",
+                "The file `" + path_to_utf8(path) + "` could not be opened.",
                 "Check whether the file exists and is readable.",
                 __FILE__,
                 __LINE__
@@ -100,7 +101,7 @@ namespace snt::dip {
         if (file.bad())
             throw IOException(
                 "File read failed",
-                "The file `" + path.string() + "` could not be read.",
+                "The file `" + path_to_utf8(path) + "` could not be read.",
                 "Check the source file and try again.",
                 __FILE__,
                 __LINE__
@@ -109,12 +110,12 @@ namespace snt::dip {
     }
 
     void DIP::add_project(const ProjectBundle& bundle) {
-        const std::string entry = checked_relative(bundle.entry);
-        if (std::filesystem::path(entry).has_parent_path())
+        const std::string entry = checked_relative(path_from_utf8(bundle.entry));
+        if (path_from_utf8(entry).has_parent_path())
             invalid_bundle("The DIPfile entry must be at the root of the project bundle.");
         auto files = std::make_shared<std::map<std::string, std::string>>();
         for (const auto& file : bundle.files) {
-            const auto path = checked_relative(file.path);
+            const auto path = checked_relative(path_from_utf8(file.path));
             if (!files->emplace(path, file.text).second)
                 invalid_bundle("Bundle contains duplicate file `" + path + "`.");
         }
@@ -137,7 +138,7 @@ namespace snt::dip {
                 );
             return found->second;
         });
-        add_project(bundle_root / entry);
+        add_project(bundle_root / path_from_utf8(entry));
     }
 
     ProjectBundle package_project(
@@ -147,7 +148,7 @@ namespace snt::dip {
         const auto absolute = std::filesystem::canonical(project_file);
         const auto root = absolute.parent_path();
         ProjectBundle bundle;
-        bundle.entry = absolute.filename().generic_string();
+        bundle.entry = generic_path_to_utf8(absolute.filename());
         std::map<std::string, std::string> collected;
         DIP parser;
         parser.set_project_file_reader([&](const std::filesystem::path& requested) {
@@ -161,7 +162,7 @@ namespace snt::dip {
                 return found->second;
             const auto contents = read_project_file(resolved);
             if (!valid_utf8(contents))
-                invalid_bundle("Source file `" + resolved.string() + "` is not UTF-8 text.");
+                invalid_bundle("Source file `" + path_to_utf8(resolved) + "` is not UTF-8 text.");
             collected.emplace(path, contents);
             return contents;
         });
@@ -176,7 +177,7 @@ namespace snt::dip {
             if (collected.find(path) == collected.end()) {
                 const auto contents = read_project_file(resolved);
                 if (!valid_utf8(contents))
-                    invalid_bundle("Source file `" + resolved.string() + "` is not UTF-8 text.");
+                    invalid_bundle("Source file `" + path_to_utf8(resolved) + "` is not UTF-8 text.");
                 collected.emplace(path, contents);
             }
         }

@@ -1,5 +1,6 @@
 #include <iomanip>
 #include <snt/api/dip_validate.h>
+#include <snt/dip/helpers.h>
 #include <sstream>
 #include <string_view>
 
@@ -81,7 +82,8 @@ namespace snt::api {
         std::optional<bool> clean
     ) {
         std::ostringstream out;
-        out << "{\"input\":" << quote(input.generic_string()) << ",\"valid\":" << (valid ? "true" : "false");
+        out << "{\"input\":" << quote(dip::generic_path_to_utf8(input)) << ",\"valid\":"
+            << (valid ? "true" : "false");
         if (clean)
             out << ",\"clean\":" << (*clean ? "true" : "false");
         out << ",\"diagnostics\":[";

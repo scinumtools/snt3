@@ -1,4 +1,5 @@
 #include <snt/core/string_format.h>
+#include "helpers.h"
 #include <snt/dip/nodes/node_value.h>
 #include <snt/dip/exceptions.h>
 #include <snt/dip/setup.h>
@@ -50,7 +51,7 @@ namespace snt::dip {
         std::string read_text(const std::filesystem::path& path) {
             std::ifstream input(path, std::ios::binary);
             if (!input)
-                throw std::runtime_error("Unable to read project file: " + path.string());
+                throw std::runtime_error("Unable to read project file: " + path_to_utf8(path));
             return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
         }
 
@@ -66,23 +67,23 @@ namespace snt::dip {
         void replace_file(const std::filesystem::path& target, const std::string& contents) {
             static std::atomic<unsigned long long> sequence{0};
             const auto temporary = target.parent_path() /
-                                   (target.filename().string() + ".snt-setup-" +
+                                   (path_to_utf8(target.filename()) + ".snt-setup-" +
                                     std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)) + ".tmp");
             try {
                 {
                     std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
                     if (!output)
-                        throw std::runtime_error("Unable to create temporary DIPfile: " + temporary.string());
+                        throw std::runtime_error("Unable to create temporary DIPfile: " + path_to_utf8(temporary));
                     output.write(contents.data(), static_cast<std::streamsize>(contents.size()));
                     output.flush();
                     if (!output)
-                        throw std::runtime_error("Unable to write temporary DIPfile: " + temporary.string());
+                        throw std::runtime_error("Unable to write temporary DIPfile: " + path_to_utf8(temporary));
                 }
                 std::filesystem::permissions(temporary, std::filesystem::status(target).permissions());
 #ifdef _WIN32
                 if (!MoveFileExW(temporary.wstring().c_str(), target.wstring().c_str(),
                                  MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-                    throw std::runtime_error("Unable to replace DIPfile: " + target.string());
+                    throw std::runtime_error("Unable to replace DIPfile: " + path_to_utf8(target));
 #else
                 std::filesystem::rename(temporary, target);
 #endif
@@ -101,7 +102,8 @@ namespace snt::dip {
         parser.add_project(project_file_);
         const auto environment = parser.parse(false, false, true);
         const auto project_directory = project_file_.parent_path();
-        const std::string setup_header = "# Guided setup answers for " + project_file_.filename().string() + "\n";
+        const std::string setup_header =
+            "# Guided setup answers for " + path_to_utf8(project_file_.filename()) + "\n";
         for (const auto& entry : environment.project_entries()) {
             if (entry.kind != ProjectEntry::Kind::Override || entry.resolved_path.empty())
                 continue;
@@ -312,14 +314,14 @@ namespace snt::dip {
         const std::string overrides = override_text();
         preview();
         if (std::filesystem::exists(output_file))
-            throw std::runtime_error("Refusing to overwrite existing setup file: " + output_file.string());
+            throw std::runtime_error("Refusing to overwrite existing setup file: " + path_to_utf8(output_file));
         std::ofstream stream(output_file, std::ios::binary);
         if (!stream)
-            throw std::runtime_error("Unable to create setup override file: " + output_file.string());
-        stream << "# Guided setup answers for " << project_file_.filename().string() << "\n";
+            throw std::runtime_error("Unable to create setup override file: " + path_to_utf8(output_file));
+        stream << "# Guided setup answers for " << path_to_utf8(project_file_.filename()) << "\n";
         stream << overrides;
         if (!stream)
-            throw std::runtime_error("Unable to write setup override file: " + output_file.string());
+            throw std::runtime_error("Unable to write setup override file: " + path_to_utf8(output_file));
     }
 
     void SetupSession::save_and_register(const std::filesystem::path& output_file) const {
@@ -329,14 +331,14 @@ namespace snt::dip {
             output.filename().empty() || output.extension() != ".dip" || output == project)
             throw std::invalid_argument("Setup output must be a new .dip file beside the DIPfile.");
         if (std::filesystem::exists(output))
-            throw std::runtime_error("Refusing to overwrite existing setup file: " + output.string());
+            throw std::runtime_error("Refusing to overwrite existing setup file: " + path_to_utf8(output));
 
         const std::string original = read_text(project);
         std::string manifest = original;
         if (!manifest.empty() && manifest.back() != '\n')
             manifest += '\n';
-        manifest += "\noverrides[]\n  file = " + quote_dipl_string(output.filename().string()) + "\n";
-        const std::string generated = "# Guided setup answers for " + project.filename().string() + "\n" +
+        manifest += "\noverrides[]\n  file = " + quote_dipl_string(path_to_utf8(output.filename())) + "\n";
+        const std::string generated = "# Guided setup answers for " + path_to_utf8(project.filename()) + "\n" +
                                       override_text();
         DIP candidate;
         candidate.set_project_file_reader([&](const std::filesystem::path& path) {
@@ -377,7 +379,8 @@ namespace snt::dip {
         for (const auto& [file, line] : registered_overrides_) {
             if (line < 2 || line > starts.size() ||
                 line_text(original, starts, line - 2) != "overrides[]" ||
-                line_text(original, starts, line - 1) != "  file = " + quote_dipl_string(file.filename().string()))
+                line_text(original, starts, line - 1) !=
+                    "  file = " + quote_dipl_string(path_to_utf8(file.filename())))
                 throw std::runtime_error("The guided setup registration changed; reload before removing it.");
             const auto begin = starts[line - 2];
             const auto end = line < starts.size() ? starts[line] : original.size();

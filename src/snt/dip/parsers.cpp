@@ -58,7 +58,7 @@ namespace snt::dip {
 
     inline EnvSource parse_file_source(
         const std::string& source_name,
-        const std::string& source_file,
+        const std::filesystem::path& source_file,
         const Source& parent,
         const ProjectFileReader& reader
     ) {
@@ -66,7 +66,7 @@ namespace snt::dip {
         d.set_project_file_reader(reader);
         d.add_file(source_file, source_name);
         Environment senv = d.parse();
-        EnvSource source{source_name, source_file, senv.sources.at(source_name).code, parent, senv.nodes};
+        EnvSource source{source_name, path_to_utf8(source_file), senv.sources.at(source_name).code, parent, senv.nodes};
         source.hierarchy = std::move(senv.hierarchy);
         source.schemas = std::move(senv.schemas);
         source.declarations = senv.declarations();
@@ -75,24 +75,25 @@ namespace snt::dip {
 
     EnvSource parse_source(
         const std::string& source_name,
-        const std::string& source_file,
+        const std::filesystem::path& source_file,
         const Source& parent,
         const ProjectFileReader& reader
     ) {
-        if (source_file.size() >= FILE_SUFFIX_DIP1.size() &&
-            source_file.compare(
-                source_file.size() - FILE_SUFFIX_DIP1.size(), FILE_SUFFIX_DIP1.size(), FILE_SUFFIX_DIP1
+        const std::string source_path = path_to_utf8(source_file);
+        if (source_path.size() >= FILE_SUFFIX_DIP1.size() &&
+            source_path.compare(
+                source_path.size() - FILE_SUFFIX_DIP1.size(), FILE_SUFFIX_DIP1.size(), FILE_SUFFIX_DIP1
             ) == 0) {
             return parse_file_source(source_name, source_file, parent, reader);
         } else if (
-            source_file.size() >= FILE_SUFFIX_DIP2.size() &&
-            source_file.compare(
-                source_file.size() - FILE_SUFFIX_DIP2.size(), FILE_SUFFIX_DIP2.size(), FILE_SUFFIX_DIP2
+            source_path.size() >= FILE_SUFFIX_DIP2.size() &&
+            source_path.compare(
+                source_path.size() - FILE_SUFFIX_DIP2.size(), FILE_SUFFIX_DIP2.size(), FILE_SUFFIX_DIP2
             ) == 0
         ) {
             return parse_file_source(source_name, source_file, parent, reader);
         } else {
-            EnvSource source{source_name, source_file, reader(source_file), parent};
+            EnvSource source{source_name, source_path, reader(source_file), parent};
             source.raw_text = true;
             return source;
         }

@@ -1,4 +1,5 @@
 #include <exception>
+#include "../helpers.h"
 #include <snt/dip/cursor.h>
 #include <snt/dip/dip.h>
 #include <snt/dip/inspect/diagnostic.h>
@@ -46,11 +47,11 @@ namespace snt::dip::tools {
                 // Check the manifest before add_project() evaluates it. This
                 // also lets us report several syntax mistakes in the DIPfile.
                 DIP manifest;
-                manifest.add_string(read_project_file(absolute), absolute.string());
+                manifest.add_string(read_project_file(absolute), path_to_utf8(absolute));
                 result.diagnostics = manifest.collect_syntax_diagnostics();
                 if (!result.valid())
                     return;
-                const auto manifest_environment = parse_project_manifest(absolute, {}, absolute.string());
+                const auto manifest_environment = parse_project_manifest(absolute, {}, path_to_utf8(absolute));
                 options.max_syntax_errors = manifest_environment["validate.max_syntax_errors"].as<int>();
                 parser.add_project(absolute);
             } else {
@@ -58,7 +59,7 @@ namespace snt::dip::tools {
                     const auto manifest_environment = parse_project_manifest(*manifest, {}, manifest->string());
                     options.max_syntax_errors = manifest_environment["validate.max_syntax_errors"].as<int>();
                 }
-                parser.add_file(absolute, absolute.string(), true);
+                parser.add_file(absolute, path_to_utf8(absolute), true);
             }
             parse_if_syntax_valid(parser, result, options);
         });
