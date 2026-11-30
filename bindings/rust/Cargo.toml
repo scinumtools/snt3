@@ -3,9 +3,9 @@ members = ["scinumtools3-sys", "scinumtools3", "scinumtools3-build"]
 resolver = "2"
 
 [workspace.package]
-version = "0.11.0"
+version = "0.11.1"
 
 [workspace.dependencies]
-scinumtools3-sys = { version = "=0.11.0", path = "scinumtools3-sys" }
-scinumtools3 = { version = "=0.11.0", path = "scinumtools3" }
-scinumtools3-build = { version = "=0.11.0", path = "scinumtools3-build" }
+scinumtools3-sys = { version = "=0.11.1", path = "scinumtools3-sys" }
+scinumtools3 = { version = "=0.11.1", path = "scinumtools3" }
+scinumtools3-build = { version = "=0.11.1", path = "scinumtools3-build" }

@@ -41,6 +41,37 @@ you choose; it does not write to paths supplied by the archive. See the
 `canonical DIPH5 v3 specification <https://github.com/scinumtools/snt3/blob/main/docs/diph5/specification.md>`_
 for the on-disk layout and validation rules.
 
+Snapshot freshness
+------------------
+
+A DIPH5 archive stores evaluated state, not a reevaluable copy of the DIPL
+program. SNT does not automatically reject a snapshot when its source files or
+overrides change. Recreate the snapshot after changing project inputs,
+overrides, schemas, units, host callbacks, or the SNT build used to evaluate
+them.
+
+To detect changed base-model inputs, compare the current source manifest with
+the archived manifest:
+
+.. code-block:: console
+
+   snt dip sources --project DIPfile --format json > live-sources.json
+   snt dip sources --input evaluated.diph5 --format json > snapshot-sources.json
+
+Both manifests use ``snt-source-manifest/1``. Compare the source entries with
+nonempty paths and compare their SHA-256 ``hash`` values as well as their
+source identities. The live manifest can also contain a synthetic empty root
+entry that is not a contributing input.
+
+The source manifest covers retained base-model source bytes; override bodies
+are stored separately. It does not identify the execution environment,
+registered host callbacks, or unretained project state. A matching manifest
+therefore shows that the retained sources still match the archive, not that it
+is safe to reuse the snapshot without checking overrides and runtime
+compatibility. The resolved-configuration fingerprint described below checks
+the integrity of the archived configuration, not freshness against changed
+inputs.
+
 DIPH5 v3 experiments
 --------------------
 

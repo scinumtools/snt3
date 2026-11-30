@@ -362,6 +362,18 @@ graphs are marked unavailable instead of being inferred. Add
 ``--record-graph`` to ``describe`` or ``list`` to capture dependencies while
 parsing a DIPfile or DIPL input. A DIPH5 snapshot uses its saved graph state.
 
+The ``describe``, ``list``, ``override-contract``, ``preview``, and ``records``
+responses use the versioned ``schema_version`` value ``1``.
+Available values from ``describe`` and ``list`` use an object with
+``available: true``, ``encoding: "dipl"``, and ``text``; the text is the exact
+DIPL representation, so large integers are not rounded through a JSON number.
+Unavailable values and facts use ``available: false`` with a stable ``reason``.
+Units are normalized DIPL strings or ``null``. Source locations are ``null``
+when unavailable; otherwise they contain ``source`` and a one-based ``line``,
+and some commands also include ``column`` or ``file``. ``records``
+additionally provides the original DIPL text in ``dipl`` alongside its typed
+``value``; use ``dipl`` when exact numeric spelling or precision matters.
+
 ``records`` queries a keyed map collection in item order. Repeat ``--where-eq``
 to require multiple scalar string fields and ``--field`` to select output
 fields. Results include the item key, typed scalar values, original DIPL text, types,
@@ -372,7 +384,7 @@ project, DIPL file, or DIPH5 snapshot per call. The same query is available
 through the C++ ``dip::Inspector::records`` API and the ``dipl_records`` MCP
 tool.
 
-``schemas`` returns the ``snt-schema-hierarchy/1`` contract: reusable member
+``schemas`` returns the ``snt-schema-hierarchy/2`` contract: reusable member
 trees, ordered application sites, and each evaluated value's applied and
 contributing schema IDs. Schema IDs are registered names within this project.
 It preserves collection item paths such as ``items[key]``. For a DIPH5 input,

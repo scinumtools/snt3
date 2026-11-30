@@ -116,6 +116,39 @@ def test_semantic_json_contract(cli, source_root, tmp_path):
     assert any(item["metadata"]["values"].get("authors") == "Sample team" for item in data["sources"].values())
 
 
+def test_semantic_json_encoding_contract(cli, tmp_path):
+    source = tmp_path / "encoding.dip"
+    source.write_text(
+        "large uint64 = 9007199254740993\n"
+        "speed float64 = 3 m/s\n"
+        "samples float[4] = [1, 2, 3, 4]\n"
+    )
+
+    def describe(path, *args):
+        return json.loads(checked(cli("dip", "describe", "--input", source, "--path", path,
+                                      *args, "--format", "json")))
+
+    large = describe("large")
+    assert large["schema_version"] == "1"
+    assert large["declared_type"] == "uint64"
+    assert large["shape"] == [] and large["elements"] == 1
+    assert large["value"] == {"available": True, "encoding": "dipl", "text": "9007199254740993"}
+    assert large["units"] is None
+    assert large["default"] == {"available": False, "reason": "not_separately_evaluated"}
+    assert large["dependencies"] == {"available": False, "reason": "not_recorded"}
+    declaration = large["provenance"]["declaration"]
+    assert Path(declaration["source"]).resolve() == source.resolve()
+    assert declaration["line"] == 1
+
+    speed = describe("speed")
+    assert speed["value"] == {"available": True, "encoding": "dipl", "text": "3"}
+    assert speed["units"] == "m*s-1"
+
+    omitted = describe("samples", "--max-value-elements", "2")
+    assert omitted["shape"] == [4] and omitted["elements"] == 4
+    assert omitted["value"] == {"available": False, "reason": "omitted_by_limit"}
+
+
 def test_schema_hierarchy_live_and_snapshot(cli, source_root, tmp_path):
     source = source_root / "tests/dip/fixtures/schema_hierarchy.dip"
     live = json.loads(checked(cli("dip", "schemas", "--input", source, "--format", "json")))
