@@ -58,6 +58,7 @@ if (snt_dip_environment_get_node(dip, "simulation.steps", &node, &error) == 0) {
 String, path, and metadata getters accept a caller-owned buffer. Pass `NULL`
 and capacity zero to query the required byte count, including the terminating
 NUL, then call again with a sufficiently large buffer. Strings are UTF-8.
+Filesystem path inputs are also UTF-8 on every platform, including Windows.
 Metadata access returns effective metadata on the requested node, including
 explicit groups, collections, items, and values, plus metadata inherited by
 schema members. Scalar metadata is accessed by DIPL name

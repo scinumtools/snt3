@@ -1,6 +1,7 @@
 #include "dip_internal.h"
 
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -55,17 +56,22 @@ snt::dip::report::ReportFormat report_format(snt_dip_report_format format) {
 }
 
 std::string format_dip_file(const char* path) {
-    std::ifstream stream(path, std::ios::binary);
+    const std::filesystem::path input = std::filesystem::u8path(path);
+    std::ifstream stream(input, std::ios::binary);
     if (!stream)
         throw std::runtime_error("Cannot read DIPL file: " + std::string(path));
     const std::string source(std::istreambuf_iterator<char>{stream}, std::istreambuf_iterator<char>{});
     snt::dip::tools::FormatOptions options;
-    if (const auto manifest = snt::dip::nearest_project_manifest(path)) {
+    if (const auto manifest = snt::dip::nearest_project_manifest(input)) {
         const auto project = snt::dip::parse_project_manifest(*manifest);
         options.blank_lines_between_nodes = project["format.blank_lines_between_nodes"].as<int>();
         options.final_newline = project["format.final_newline"].as<bool>();
     }
     return snt::dip::tools::format(source, options);
+}
+
+std::filesystem::path path_from_utf8(const char* path) {
+    return std::filesystem::u8path(path);
 }
 } // namespace
 
@@ -97,7 +103,7 @@ extern "C" int snt_dip_parser_add_file(snt_dip* dip, const char* path, snt_dip_e
     try {
         if (!dip || !path)
             throw std::invalid_argument("DIP and filename are required");
-        dip->parser.add_file(path);
+        dip->parser.add_file(path_from_utf8(path));
         ok(error);
         return 0;
     } catch (const std::exception& exception) {
@@ -121,7 +127,7 @@ extern "C" int snt_dip_parser_add_override_file(snt_dip* dip, const char* path, 
     try {
         if (!dip || !path)
             throw std::invalid_argument("DIP and override file path are required");
-        dip->parser.add_override_file(path);
+        dip->parser.add_override_file(path_from_utf8(path));
         ok(error);
         return 0;
     } catch (const std::exception& exception) {
@@ -147,7 +153,7 @@ extern "C" int snt_dip_parser_add_project(snt_dip* dip, const char* path, snt_di
     try {
         if (!dip || !path)
             throw std::invalid_argument("DIP and project filename are required");
-        dip->parser.add_project(path);
+        dip->parser.add_project(path_from_utf8(path));
         ok(error);
         return 0;
     } catch (const std::exception& exception) {
@@ -226,7 +232,7 @@ extern "C" int snt_dip_environment_load(snt_dip* dip, const char* path, snt_dip_
     try {
         if (!dip || !path)
             throw std::invalid_argument("DIP and filename are required");
-        dip->env.load(path);
+        dip->env.load(path_from_utf8(path));
         dip->parsed = true;
         ok(error);
         return 0;
@@ -239,7 +245,7 @@ extern "C" int snt_dip_environment_save(snt_dip* dip, const char* path, snt_dip_
     try {
         if (!dip || !path)
             throw std::invalid_argument("DIP and filename are required");
-        dip->env.save(path);
+        dip->env.save(path_from_utf8(path));
         ok(error);
         return 0;
     } catch (const std::exception& exception) {
@@ -295,7 +301,7 @@ extern "C" int snt_dip_environment_generate(
     try {
         if (!dip || !path)
             throw std::invalid_argument("DIP and filename are required");
-        dip->env.generate(export_format(format), path);
+        dip->env.generate(export_format(format), path_from_utf8(path));
         ok(error);
         return 0;
     } catch (const std::exception& exception) {
@@ -322,14 +328,16 @@ extern "C" int snt_dip_environment_generate_report_with_options(
         snt::dip::report::ReportOptions options;
         if (cover) {
             if (cover->input_label) options.input_label = cover->input_label;
-            if (cover->intro_file) options.introduction_file = cover->intro_file;
+            if (cover->intro_file) options.introduction_file = path_from_utf8(cover->intro_file);
             if (cover->tex_compiler) options.tex_compiler = cover->tex_compiler;
             if (cover->title) options.title = cover->title;
             if (cover->author) options.author = cover->author;
             if (cover->date) options.date = cover->date;
             if (cover->version) options.version = cover->version;
         }
-        snt::dip::report::generate(dip->env, report_format(format), path, options);
+        snt::dip::report::generate(
+            dip->env, report_format(format), path_from_utf8(path), options
+        );
         ok(error);
         return 0;
     } catch (const std::exception& exception) {
@@ -357,7 +365,7 @@ extern "C" int snt_dip_parser_add_schema_file(snt_dip* dip, const char* name, co
     try {
         if (!dip || !name || !path)
             throw std::invalid_argument("DIP, schema name, and schema input are required");
-        dip->parser.add_schema_file(name, path);
+        dip->parser.add_schema_file(name, path_from_utf8(path));
         ok(error);
         return 0;
     } catch (const std::exception& exception) {

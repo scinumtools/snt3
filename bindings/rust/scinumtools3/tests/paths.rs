@@ -1,4 +1,4 @@
-use scinumtools3::Project;
+use scinumtools3::{format_dip_file, Project};
 use std::{
     fs,
     path::PathBuf,
@@ -49,6 +49,15 @@ fn canonical_paths_support_spaces_unicode_and_relative_imports() {
     assert_eq!(loaded.node("root_value").unwrap().as_i64().unwrap(), 1);
     assert_eq!(loaded.node("nested_value").unwrap().as_i64().unwrap(), 2);
     assert_eq!(loaded.node("shared_value").unwrap().as_i64().unwrap(), 3);
+
+    assert_eq!(
+        format_dip_file(root.join("main source.dip")).unwrap(),
+        "root_value int = 1\n"
+    );
+    let archive = root.join("saved Δεδομένα.diph5");
+    loaded.save(&archive).unwrap();
+    let restored = Project::load(&archive).unwrap();
+    assert_eq!(restored.node("root_value").unwrap().as_i64().unwrap(), 1);
 
     let canonical_manifest = fs::canonicalize(root.join("DIPfile")).unwrap();
     let mut composed = Project::new().unwrap();
