@@ -103,11 +103,12 @@ See the :doc:`Rust binding guide <../../../integrations/rust>` for overrides,
 persistence, and comparison.
 
 **DIPL developer tools.** Rust parsing validates the DIPL model and returns an
-error for invalid input. The crate does not currently wrap the standalone
-formatter, validator, or linter; use ``snt dip format``,
-``snt dip validate``, and ``snt dip lint`` when those results are needed. See
-the :doc:`DIPL developer tools <../../../integrations/devtools>` page for the
-CLI workflow.
+error for invalid input. Use ``format_dip_source`` and ``format_dip_file`` to
+apply the native DIPL formatter; file formatting reads the nearest DIPfile's
+format settings. The crate does not currently wrap the standalone validator or
+linter; use ``snt dip validate`` and ``snt dip lint`` when those results are
+needed. See the :doc:`DIPL developer tools <../../../integrations/devtools>`
+page for the CLI workflow.
 
 Current limitations and differences
 -----------------------------------
@@ -120,9 +121,8 @@ Compared with the canonical C++ implementation:
 - A Project is evaluated once. Register sources and overrides before
   ``parse()`` and create a new Project to evaluate a different configuration.
   Node handles borrow that project.
-- The formatter, standalone validator, and linter are not wrapped. Parsing
-  validates the input; use ``snt dip format``, ``snt dip validate``, and
-  ``snt dip lint`` for the source-maintenance commands.
+- The standalone validator and linter are not wrapped. Parsing validates the
+  input; use ``snt dip validate`` and ``snt dip lint`` for those checks.
 
 Binding reference
 -----------------
@@ -157,3 +157,9 @@ Comparison
   ``removed``, ``changed``, and ``differences``.
 - ``Difference`` exposes ``path``, ``category``, ``kind``, ``fields``,
   ``before``, ``after``, ``changed_elements``, and ``example_indices``.
+
+Formatting
+~~~~~~~~~~
+
+- ``format_dip_source(source, options)`` formats text with ``FormatOptions``.
+- ``format_dip_file(path)`` uses the nearest DIPfile's format settings.

@@ -1,5 +1,9 @@
 use std::{env, fs, path::PathBuf, process::Command};
 
+fn env_flag(name: &str) -> bool {
+    env::var(name).is_ok_and(|value| !matches!(value.as_str(), "" | "0" | "false" | "no"))
+}
+
 fn run(command: &mut Command) {
     let status = command
         .status()
@@ -30,14 +34,16 @@ fn build_native() -> PathBuf {
     let package = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let bundled = package.join("vendor/snt3");
     let checkout = package.ancestors().nth(3).unwrap().to_path_buf();
-    // In the repo, use live sources. A downloaded crate uses its bundled snapshot.
-    let (source, build_name) = if checkout.join("CMakeLists.txt").is_file() {
-        (checkout, "snt3-checkout-build")
-    } else if bundled.join("CMakeLists.txt").is_file() {
-        (bundled, "snt3-bundled-build")
-    } else {
-        panic!("SNT3 source is missing from the crate; set SNT3_PREFIX or SNT3_BUILD_DIR");
-    };
+    // In the repo, use live sources unless a packaging check requests the snapshot.
+    // A downloaded crate always uses its bundled snapshot.
+    let (source, build_name) =
+        if !env_flag("SNT3_USE_BUNDLED") && checkout.join("CMakeLists.txt").is_file() {
+            (checkout, "snt3-checkout-build")
+        } else if bundled.join("CMakeLists.txt").is_file() {
+            (bundled, "snt3-bundled-build")
+        } else {
+            panic!("SNT3 source is missing from the crate; set SNT3_PREFIX or SNT3_BUILD_DIR");
+        };
     if env::var("HOST").ok() != env::var("TARGET").ok() {
         panic!("Cross-compiling bundled SNT3 requires SNT3_PREFIX or SNT3_BUILD_DIR");
     }
@@ -90,6 +96,7 @@ fn main() {
         "SNT3_CXX_STDLIB",
         "SNT3_CXX_LIB_DIR",
         "SNT3_BUILD_JOBS",
+        "SNT3_USE_BUNDLED",
     ] {
         println!("cargo:rerun-if-env-changed={name}");
     }
@@ -133,8 +140,7 @@ fn main() {
 
     // snt-c is static, so the dependent archives must follow it on the link line.
     for name in [
-        "snt-c", "snt-api", "snt-mat", "snt-dip", "snt-puq", "snt-val", "snt-exs",
-        "snt-core",
+        "snt-c", "snt-api", "snt-mat", "snt-dip", "snt-puq", "snt-val", "snt-exs", "snt-core",
     ] {
         println!("cargo:rustc-link-lib=static={name}");
     }
@@ -163,6 +169,9 @@ fn main() {
     }
     match env::var("CARGO_CFG_TARGET_OS").as_deref() {
         Ok("macos") => println!("cargo:rustc-link-lib=c++"),
+        Ok("windows") if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("gnu") => {
+            println!("cargo:rustc-link-lib=stdc++")
+        }
         Ok("linux") => {
             let runtime_metadata = fs::read_to_string(&runtime_file).ok();
             if let Some(metadata) = &runtime_metadata {

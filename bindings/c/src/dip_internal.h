@@ -24,7 +24,7 @@ struct snt_dip_node {
 
 namespace snt::c::dip_detail {
 
-    inline thread_local std::string last_error;
+    extern thread_local std::string last_error;
 
     inline int fail(snt_dip_error* error, const std::exception& exception) {
         last_error = exception.what();

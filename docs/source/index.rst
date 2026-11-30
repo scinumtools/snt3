@@ -57,10 +57,10 @@ For measured results and the changes behind them, see
    :caption: Interfaces and Integrations
 
    integrations/cli
-   integrations/hub
    integrations/rest
    integrations/mcp
    integrations/docker
+   integrations/hub
 
 .. toctree::
    :maxdepth: 2

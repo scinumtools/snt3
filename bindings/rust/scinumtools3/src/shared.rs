@@ -22,7 +22,8 @@ pub(crate) fn text(value: &str) -> Result<CString> {
 }
 pub(crate) fn path_text(path: &Path) -> Result<CString> {
     text(
-        path.to_str()
+        dunce::simplified(path)
+            .to_str()
             .ok_or_else(|| Error("path is not valid Unicode".into()))?,
     )
 }

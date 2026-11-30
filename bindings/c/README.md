@@ -16,6 +16,10 @@ Override bodies can be registered with `snt_dip_parser_add_override_string`.
 its source path. `snt_dip_parser_is_overridden` reads the effective flag
 after parsing or loading DIPH5. All three use the usual status/error contract.
 
+`snt_dip_format_source` formats DIPL text with explicit options, while
+`snt_dip_format_file` reads the nearest DIPfile's format settings. Both use the
+usual required-buffer query and return UTF-8 text.
+
 ## Typed DIPL reads
 
 After parsing or loading an environment, `snt_dip_environment_get_node`

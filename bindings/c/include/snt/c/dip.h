@@ -20,6 +20,12 @@ typedef struct {
     const char* message;
 } snt_dip_error;
 
+/** DIPL formatter settings. Pass NULL to use the defaults. */
+typedef struct {
+    int blank_lines_between_nodes; ///< Blank lines between sibling node blocks; 0 to 4.
+    int final_newline;             ///< Nonzero to end output with a newline.
+} snt_dip_format_options;
+
 typedef enum {
     SNT_DIP_COMPARE_EFFECTIVE,
     SNT_DIP_COMPARE_FULL,
@@ -134,6 +140,19 @@ int snt_dip_parser_add_string(snt_dip* dip, const char* source, snt_dip_error* e
 int snt_dip_parser_add_file(snt_dip* dip, const char* path, snt_dip_error* error);
 /** Add a DIPfile project manifest to a parser. */
 int snt_dip_parser_add_project(snt_dip* dip, const char* path, snt_dip_error* error);
+/** Format DIPL source text. Pass NULL options to use the defaults.
+ * Query required bytes with buffer=NULL and capacity=0.
+ */
+int snt_dip_format_source(
+    const char* source, const snt_dip_format_options* options,
+    char* buffer, size_t capacity, size_t* required, snt_dip_error* error
+);
+/** Format one DIPL source file using the nearest DIPfile's format settings.
+ * Query required bytes with buffer=NULL and capacity=0.
+ */
+int snt_dip_format_file(
+    const char* path, char* buffer, size_t capacity, size_t* required, snt_dip_error* error
+);
 /** Parse and evaluate all sources added to a parser. */
 int snt_dip_parser_parse(snt_dip* dip, snt_dip_error* error);
 /** Parse and optionally record evaluation dependencies (nonzero enables recording). */

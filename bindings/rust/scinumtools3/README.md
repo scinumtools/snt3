@@ -19,6 +19,9 @@ registered sources, use `Project::new`, `add_source`/`add_file`/`add_project`,
 and `parse`. The C binding currently remains experimental, so the Rust crate
 has the same 0.x compatibility expectations.
 
+Use `format_dip_source` with explicit `FormatOptions`, or `format_dip_file` to
+apply the nearest DIPfile's formatter settings.
+
 MAT records are available through `scinumtools3::mat`. The typed output is
 returned as canonical JSON by `MatResult::json()`, so the crate keeps all
 native fields without an additional JSON dependency.

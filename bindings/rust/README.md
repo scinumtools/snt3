@@ -21,6 +21,10 @@ Cargo builds it when neither `SNT3_PREFIX` nor `SNT3_BUILD_DIR` is set. CMake, a
 compiler, and HDF5 development libraries are still required. The sys crate
 README documents HDF5 discovery settings.
 
+Run `python3 bindings/rust/scinumtools3-sys/prepare_vendor.py` and then set
+`SNT3_USE_BUNDLED=1` for `cargo test` to exercise the packaged native snapshot
+instead of the live checkout.
+
 When a GitHub release is published, the release workflow checks out its tag,
 checks the tag against `CODE_VERSION` in `settings.env`, and publishes the
 crates with that version. For a manual run, enter an existing published release

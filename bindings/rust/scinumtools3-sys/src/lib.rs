@@ -37,6 +37,13 @@ impl Default for snt_dip_error {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct snt_dip_format_options {
+    pub blank_lines_between_nodes: c_int,
+    pub final_newline: c_int,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct snt_mat_error {
     pub code: c_int,
     pub message: *const c_char,
@@ -85,6 +92,21 @@ extern "C" {
     pub fn snt_dip_parser_add_project(
         dip: *mut snt_dip,
         path: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_format_source(
+        source: *const c_char,
+        options: *const snt_dip_format_options,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_format_file(
+        path: *const c_char,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
         error: *mut snt_dip_error,
     ) -> c_int;
     pub fn snt_dip_parser_add_schema_string(

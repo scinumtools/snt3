@@ -8,4 +8,5 @@ repository = "https://github.com/scinumtools/snt3"
 readme = "README.md"
 
 [dependencies]
+dunce = "1"
 scinumtools3-sys.workspace = true

@@ -1,10 +1,17 @@
 #include "dip_internal.h"
 
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 
 #include <snt/dip/report/report.h>
+#include <snt/dip/tools/formatter.h>
+
+namespace snt::c::dip_detail {
+thread_local std::string last_error;
+}
 
 namespace {
 using namespace snt::c::dip_detail;
@@ -45,6 +52,20 @@ snt::dip::report::ReportFormat report_format(snt_dip_report_format format) {
     case SNT_DIP_REPORT_JSON: return snt::dip::report::ReportFormat::Json;
     default: throw std::invalid_argument("invalid DIP report format");
     }
+}
+
+std::string format_dip_file(const char* path) {
+    std::ifstream stream(path, std::ios::binary);
+    if (!stream)
+        throw std::runtime_error("Cannot read DIPL file: " + std::string(path));
+    const std::string source(std::istreambuf_iterator<char>{stream}, std::istreambuf_iterator<char>{});
+    snt::dip::tools::FormatOptions options;
+    if (const auto manifest = snt::dip::nearest_project_manifest(path)) {
+        const auto project = snt::dip::parse_project_manifest(*manifest);
+        options.blank_lines_between_nodes = project["format.blank_lines_between_nodes"].as<int>();
+        options.final_newline = project["format.final_newline"].as<bool>();
+    }
+    return snt::dip::tools::format(source, options);
 }
 } // namespace
 
@@ -129,6 +150,36 @@ extern "C" int snt_dip_parser_add_project(snt_dip* dip, const char* path, snt_di
         dip->parser.add_project(path);
         ok(error);
         return 0;
+    } catch (const std::exception& exception) {
+        return fail(error, exception);
+    }
+}
+
+extern "C" int snt_dip_format_source(
+    const char* source, const snt_dip_format_options* options,
+    char* buffer, size_t capacity, size_t* required, snt_dip_error* error
+) {
+    try {
+        if (!source)
+            throw std::invalid_argument("DIPL source is required");
+        snt::dip::tools::FormatOptions format_options;
+        if (options) {
+            format_options.blank_lines_between_nodes = options->blank_lines_between_nodes;
+            format_options.final_newline = options->final_newline != 0;
+        }
+        return copy_string(snt::dip::tools::format(source, format_options), buffer, capacity, required, error);
+    } catch (const std::exception& exception) {
+        return fail(error, exception);
+    }
+}
+
+extern "C" int snt_dip_format_file(
+    const char* path, char* buffer, size_t capacity, size_t* required, snt_dip_error* error
+) {
+    try {
+        if (!path || !*path)
+            throw std::invalid_argument("DIPL filename is required");
+        return copy_string(format_dip_file(path), buffer, capacity, required, error);
     } catch (const std::exception& exception) {
         return fail(error, exception);
     }

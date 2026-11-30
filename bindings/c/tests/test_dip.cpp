@@ -48,6 +48,21 @@ TEST(DIP, ParseAndGet) {
     snt_dip_parser_free(dip);
 }
 
+TEST(DIP, FormatSource) {
+    snt_dip_error error{};
+    const snt_dip_format_options options{0, 0};
+    size_t required = 0;
+    ASSERT_EQ(snt_dip_format_source(
+        "a int=1\n\nb int=2\n", &options, nullptr, 0, &required, &error
+    ), 0) << error.message;
+    std::vector<char> formatted(required);
+    ASSERT_EQ(snt_dip_format_source(
+        "a int=1\n\nb int=2\n", &options, formatted.data(), formatted.size(), &required, &error
+    ), 0) << error.message;
+    EXPECT_STREQ(formatted.data(), "a int = 1\nb int = 2");
+    EXPECT_NE(snt_dip_format_source(nullptr, nullptr, nullptr, 0, &required, &error), 0);
+}
+
 TEST(DIP, TypedNodeTraversal) {
     snt_dip* dip = nullptr;
     snt_dip_error error{};
