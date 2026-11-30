@@ -93,8 +93,8 @@ jobs:
             -DENABLE_EXEC_EXAMPLES=OFF \
             -DENABLE_EXEC_BENCHMARKS=OFF \
             -DENABLE_SNT_REPORT=OFF \
-            -DENABLE_MAT=OFF \
-            -DENABLE_API=OFF
+            -DENABLE_MAT=ON \
+            -DENABLE_API=ON
           cmake --build build-rust --target snt-c --parallel 4
           cmake --install build-rust
 
