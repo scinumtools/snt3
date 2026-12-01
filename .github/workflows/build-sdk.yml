@@ -1,0 +1,28 @@
+name: Build native SDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Source tag to build, for example v0.11.2
+        required: true
+        type: string
+      ref:
+        description: Optional source ref to build instead of the tag
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  sdk:
+    uses: ./.github/workflows/_native-sdk.yml
+    with:
+      tag: ${{ inputs.tag }}
+      ref: ${{ inputs.ref }}

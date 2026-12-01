@@ -1,0 +1,349 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag, for example v0.11.2
+        required: true
+        type: string
+      publish:
+        description: Publish to crates.io and PyPI, then publish the draft release after all builds pass
+        required: false
+        default: false
+        type: boolean
+      replace:
+        description: Replace assets already attached to the draft (publish=true always replaces)
+        required: false
+        default: false
+        type: boolean
+      expected_commit:
+        description: Optional commit SHA that the tag must point at
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      version: ${{ steps.check.outputs.version }}
+      commit: ${{ steps.check.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - name: Validate draft release and tag
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          EXPECTED_COMMIT: ${{ inputs.expected_commit }}
+        run: |
+          test -n "$TAG"
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          test "$draft" = true || {
+            echo "Release $TAG must exist and remain a draft before this workflow runs" >&2
+            exit 1
+          }
+          version=$(sed -n 's/^CODE_VERSION=//p' settings.env | tr -d '\r')
+          test "$TAG" = "v$version" || {
+            echo "Release tag $TAG does not match settings.env ($version)" >&2
+            exit 1
+          }
+          commit=$(git rev-parse HEAD)
+          tag_commit=$(git rev-parse "${TAG}^{commit}")
+          test "$commit" = "$tag_commit" || {
+            echo "Checked-out commit $commit is not the target of $TAG ($tag_commit)" >&2
+            exit 1
+          }
+          if [ -n "$EXPECTED_COMMIT" ] && [ "$commit" != "$EXPECTED_COMMIT" ]; then
+            echo "Tag $TAG points at $commit, expected $EXPECTED_COMMIT" >&2
+            exit 1
+          fi
+          {
+            echo "tag=$TAG"
+            echo "version=$version"
+            echo "commit=$commit"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release $TAG"
+            echo "- source commit: \`$commit\`"
+            echo "- workflow commit: \`$GITHUB_SHA\`"
+            echo "- publish: \`${{ inputs.publish }}\`"
+            echo "- replace assets: \`${{ inputs.replace }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check publishing credentials
+        if: inputs.publish
+        env:
+          CRATES_IO_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          test -n "$CRATES_IO_TOKEN" || {
+            echo "CRATES_IO_TOKEN is required when publish=true" >&2
+            exit 1
+          }
+
+  sdk:
+    needs: validate
+    uses: ./.github/workflows/_native-sdk.yml
+    with:
+      tag: ${{ needs.validate.outputs.tag }}
+
+  wheels:
+    needs: [validate, sdk]
+    uses: ./.github/workflows/_wheels.yml
+    with:
+      tag: ${{ needs.validate.outputs.tag }}
+      sdk_linux_artifact: ${{ needs.sdk.outputs.linux_x86_64 }}
+      sdk_macos_artifact: ${{ needs.sdk.outputs.macos_arm64 }}
+      sdk_windows_artifact: ${{ needs.sdk.outputs.windows_msvc }}
+
+  cli:
+    needs: [validate, sdk]
+    uses: ./.github/workflows/_cli.yml
+    with:
+      tag: ${{ needs.validate.outputs.tag }}
+
+  crates:
+    needs: [validate, sdk]
+    uses: ./.github/workflows/_crates.yml
+    with:
+      tag: ${{ needs.validate.outputs.tag }}
+      sdk_artifact: ${{ needs.sdk.outputs.linux_x86_64 }}
+
+  pdfs:
+    needs: [validate, sdk, wheels]
+    uses: ./.github/workflows/_pdfs.yml
+    with:
+      tag: ${{ needs.validate.outputs.tag }}
+      wheel_artifact: wheels-ubuntu-latest-cp312
+
+  attach-assets:
+    needs: [validate, sdk, wheels, cli, crates, pdfs]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sdk-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: cli-bundles
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs-pdfs
+          path: dist
+
+      - name: Verify and attach assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+          ALLOW_REPLACE: ${{ inputs.replace || inputs.publish }}
+        run: |
+          for target in \
+            x86_64-unknown-linux-gnu \
+            aarch64-apple-darwin \
+            x86_64-pc-windows-msvc \
+            x86_64-pc-windows-gnu; do
+            test -f "dist/snt3-sdk-${RELEASE_TAG}-${target}.tar.gz"
+          done
+          test -f "dist/snt-${RELEASE_TAG}-bundle.zip"
+          test -f "dist/snt-${RELEASE_TAG}-bundle.tar.gz"
+          test -f "dist/dipl-specification.pdf"
+          test -f "dist/puel-specification.pdf"
+          test -f "dist/diph5-specification.pdf"
+          test -f "dist/dipl-cheatsheet.pdf"
+
+          (cd dist && sha256sum *.tar.gz *.zip *.pdf > SHA256SUMS)
+          (cd dist && sha256sum --check SHA256SUMS)
+
+          existing=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json assets --jq '.assets[].name')
+          clobber=()
+          if [ "$ALLOW_REPLACE" = "true" ]; then
+            clobber+=(--clobber)
+          fi
+          for file in dist/*; do
+            name=$(basename "$file")
+            if printf '%s\n' "$existing" | grep -Fxq "$name"; then
+              if [ "$ALLOW_REPLACE" != "true" ]; then
+                echo "Asset $name already exists; rerun with replace=true" >&2
+                exit 1
+              fi
+            fi
+          done
+          gh release upload "$RELEASE_TAG" dist/* "${clobber[@]}" \
+            --repo "$GITHUB_REPOSITORY"
+
+  publish-crates:
+    if: inputs.publish
+    needs: [validate, crates, attach-assets]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      CRATE_VERSION: ${{ needs.validate.outputs.version }}
+      CRATES_IO_USER_AGENT: snt3-release-workflow (https://github.com/scinumtools/snt3)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.tag }}
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libhdf5-dev pkg-config
+
+      - name: Prepare crate sources
+        run: |
+          python3 bindings/rust/sync_version.py --write --version "$CRATE_VERSION"
+          python3 bindings/rust/scinumtools3-sys/prepare_vendor.py
+
+      - name: Publish scinumtools3-sys
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          status=$(curl -sS -A "$CRATES_IO_USER_AGENT" -o /dev/null -w '%{http_code}' \
+            "https://crates.io/api/v1/crates/scinumtools3-sys/$CRATE_VERSION")
+          case "$status" in
+            200) echo "scinumtools3-sys $CRATE_VERSION is already published" ;;
+            404) cargo publish --manifest-path bindings/rust/Cargo.toml \
+                   -p scinumtools3-sys --locked --allow-dirty ;;
+            *) echo "Could not check scinumtools3-sys: HTTP $status" >&2; exit 1 ;;
+          esac
+
+      - name: Wait for the sys crate in the registry
+        run: |
+          for attempt in {1..30}; do
+            status=$(curl -sS -A "$CRATES_IO_USER_AGENT" -o /dev/null -w '%{http_code}' \
+              "https://crates.io/api/v1/crates/scinumtools3-sys/$CRATE_VERSION")
+            if [ "$status" = 200 ]; then exit 0; fi
+            if [ "$status" != 404 ]; then
+              echo "Could not check scinumtools3-sys: HTTP $status" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "scinumtools3-sys $CRATE_VERSION did not appear in crates.io" >&2
+          exit 1
+
+      - name: Publish scinumtools3
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          status=$(curl -sS -A "$CRATES_IO_USER_AGENT" -o /dev/null -w '%{http_code}' \
+            "https://crates.io/api/v1/crates/scinumtools3/$CRATE_VERSION")
+          case "$status" in
+            200) echo "scinumtools3 $CRATE_VERSION is already published" ;;
+            404) cargo publish --manifest-path bindings/rust/Cargo.toml \
+                   -p scinumtools3 --locked --allow-dirty ;;
+            *) echo "Could not check scinumtools3: HTTP $status" >&2; exit 1 ;;
+          esac
+
+      - name: Wait for scinumtools3 in the registry
+        run: |
+          for attempt in {1..30}; do
+            status=$(curl -sS -A "$CRATES_IO_USER_AGENT" -o /dev/null -w '%{http_code}' \
+              "https://crates.io/api/v1/crates/scinumtools3/$CRATE_VERSION")
+            if [ "$status" = 200 ]; then exit 0; fi
+            if [ "$status" != 404 ]; then
+              echo "Could not check scinumtools3: HTTP $status" >&2
+              exit 1
+            fi
+            sleep 10
+          done
+          echo "scinumtools3 $CRATE_VERSION did not appear in crates.io" >&2
+          exit 1
+
+      - name: Publish scinumtools3-build
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CRATES_IO_TOKEN }}
+        run: |
+          status=$(curl -sS -A "$CRATES_IO_USER_AGENT" -o /dev/null -w '%{http_code}' \
+            "https://crates.io/api/v1/crates/scinumtools3-build/$CRATE_VERSION")
+          case "$status" in
+            200) echo "scinumtools3-build $CRATE_VERSION is already published" ;;
+            404) cargo publish --manifest-path bindings/rust/Cargo.toml \
+                   -p scinumtools3-build --locked --allow-dirty ;;
+            *) echo "Could not check scinumtools3-build: HTTP $status" >&2; exit 1 ;;
+          esac
+
+  publish-pypi:
+    if: inputs.publish
+    needs: [validate, wheels, attach-assets, publish-crates]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sdist
+          path: dist
+
+      - name: Flatten artifacts
+        run: |
+          mkdir upload
+          find dist -type f \( -name "*.whl" -o -name "*.tar.gz" \) \
+            -exec cp {} upload/ \;
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: upload
+
+  publish-release:
+    if: inputs.publish
+    needs: [validate, attach-assets, publish-pypi]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Publish draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          draft=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json isDraft --jq .isDraft)
+          test "$draft" = true || {
+            echo "Release $RELEASE_TAG is no longer a draft" >&2
+            exit 1
+          }
+          gh release edit "$RELEASE_TAG" --draft=false --repo "$GITHUB_REPOSITORY"

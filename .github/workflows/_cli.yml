@@ -1,41 +1,18 @@
-name: Release SNT CLI
+name: CLI
 
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
+  workflow_call:
     inputs:
       tag:
-        description: Existing published release tag, for example v0.9.3
+        description: Release tag to build
         required: true
         type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: release-cli-${{ github.event.release.tag_name || inputs.tag }}
-  cancel-in-progress: false
-
 jobs:
-  release:
-    runs-on: ubuntu-22.04
-    outputs:
-      tag: ${{ steps.check.outputs.tag }}
-    steps:
-      - name: Check selected release
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: |
-          test -n "$TAG"
-          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
-          test "$draft" = false || { echo "Release $TAG is still a draft" >&2; exit 1; }
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: release
     strategy:
       fail-fast: false
       matrix:
@@ -47,13 +24,14 @@ jobs:
           - runner: windows-2022
             target: windows-x86_64
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
     env:
-      RELEASE_TAG: ${{ needs.release.outputs.tag }}
-      PACKAGE_NAME: snt-${{ needs.release.outputs.tag }}-${{ matrix.target }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      PACKAGE_NAME: snt-${{ inputs.tag }}-${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.release.outputs.tag }}
+          ref: ${{ inputs.tag }}
           submodules: recursive
 
       - uses: actions/checkout@v4
@@ -64,7 +42,7 @@ jobs:
       - name: Check source version and architecture
         shell: bash
         run: |
-          version=$(sed -n 's/^CODE_VERSION=//p' settings.env)
+          version=$(sed -n 's/^CODE_VERSION=//p' settings.env | tr -d '\r')
           test "$RELEASE_TAG" = "v$version" || {
             echo "Release tag $RELEASE_TAG does not match settings.env ($version)" >&2
             exit 1
@@ -96,7 +74,6 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          # Only use this library at link time. The release still uses the host's libcurl.so.4.
           curl_version=7.81.0
           curl_sha256=a067b688d1645183febc31309ec1f3cdce9213d02136b6a6de3d50f69c95a7d3
           curl_archive="$RUNNER_TEMP/curl-$curl_version.tar.xz"
@@ -119,7 +96,7 @@ jobs:
             exit 1
           fi
           echo "SNT_UNVERSIONED_CURL_PREFIX=$curl_prefix" >> "$GITHUB_ENV"
-      
+
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
         run: |
@@ -325,27 +302,26 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cli-${{ matrix.target }}
+          name: cli-target-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
+          retention-days: 7
           overwrite: true
 
-  publish:
-    needs: [release, build]
+  bundle:
+    needs: build
     runs-on: ubuntu-22.04
-    permissions:
-      contents: write
+    timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: cli-*
+          pattern: cli-target-*
           path: dist
           merge-multiple: true
 
-      - name: Attach universal CLI bundles to release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+      - name: Create universal CLI bundles
         run: |
           test "$(find dist -maxdepth 1 -type f | wc -l)" -eq 3
           test -f "dist/snt-${RELEASE_TAG}-linux-x86_64.tar.gz"
@@ -363,4 +339,13 @@ jobs:
             "snt-${RELEASE_TAG}-windows-x86_64.zip"
           unzip -tq "$bundle_zip"
           tar -tzf "$bundle_tar" | grep -Fx "snt-${RELEASE_TAG}-windows-x86_64.zip"
-          gh release upload "$RELEASE_TAG" "$bundle_zip" "$bundle_tar" --clobber --repo "$GITHUB_REPOSITORY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-bundles
+          path: |
+            snt-${{ inputs.tag }}-bundle.zip
+            snt-${{ inputs.tag }}-bundle.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true

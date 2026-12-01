@@ -17,14 +17,15 @@ Targets are `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`,
 The SDK does not bundle HDF5. Consumers need HDF5 C development libraries
 that are ABI-compatible with the provider recorded in `SDK_MANIFEST.json`:
 
-- Linux: system `libhdf5-dev`
+- Linux: system `libhdf5-dev` or an equivalent manylinux-compatible HDF5
 - macOS: Homebrew `hdf5`
 - Windows MSVC: `vcpkg install hdf5:x64-windows`
 - Windows GNU: MSYS2 UCRT64 `mingw-w64-ucrt-x86_64-hdf5`
 
-The SDK is built with the same minimal CMake configuration as the Rust crate:
-C ABI, MAT, and API enabled; executables, reports, Python bindings, and tests
-disabled.
+The release SDK enables the C ABI, MAT, API, and DIP reports. Executables,
+Python bindings, and tests are disabled. It uses the platform HDF5 provider
+listed above rather than bundling HDF5. The Linux SDK is built inside
+`manylinux_2_28` so it can be reused by the wheel build.
 
 ## CMake
 
@@ -38,6 +39,30 @@ cmake --build build
 find_package(snt CONFIG REQUIRED)
 target_link_libraries(my_app PRIVATE snt-c)
 ```
+
+## Python bindings
+
+Set `SNT3_PREBUILT_PREFIX` (or `-DSNT3_PREBUILT_PREFIX=...`) to reuse an
+unpacked SDK while building only the Python extension. This mode requires the
+Python binding and DIP reports, and disables the C ABI, executables, and tests:
+
+```sh
+export SNT3_PREBUILT_PREFIX=/path/to/snt3-sdk-<tag>-<target>
+cmake -S . -B build-python -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DENABLE_BINDING_PYTHON=ON \
+  -DENABLE_BINDING_C=OFF \
+  -DENABLE_UNIT_TESTS=OFF \
+  -DENABLE_EXEC_APPS=OFF \
+  -DENABLE_EXEC_EXAMPLES=OFF \
+  -DENABLE_EXEC_BENCHMARKS=OFF \
+  -DENABLE_SNT_REPORT=ON
+cmake --build build-python --target _snt --parallel 4
+```
+
+The wheel workflow unpacks the release SDK for its platform and reuses it for
+every CPython version, instead of rebuilding the full native library stack 15
+times.
 
 ## Rust
 
@@ -65,7 +90,7 @@ cmake -S . -B build-sdk -G Ninja \
   -DENABLE_EXEC_APPS=OFF \
   -DENABLE_EXEC_EXAMPLES=OFF \
   -DENABLE_EXEC_BENCHMARKS=OFF \
-  -DENABLE_SNT_REPORT=OFF \
+  -DENABLE_SNT_REPORT=ON \
   -DENABLE_MAT=ON \
   -DENABLE_API=ON
 cmake --build build-sdk --target snt-c --parallel 4
@@ -76,6 +101,14 @@ packaging/native-sdk/package.sh \
   dist LICENSE
 ```
 
-The release workflow is `.github/workflows/release-native-sdk.yml`. It runs
-when a release is published, or manually for an existing non-draft release
-tag that already contains this packaging helper.
+The release workflow is `.github/workflows/release.yml`. It runs manually for
+an existing draft release; the reusable SDK build is
+`.github/workflows/_native-sdk.yml`. The workflow prefers this helper from the
+tagged source and falls back to the default-branch copy when releasing an older
+tag that does not contain it.
+
+`build-sdk.yml` runs the same reusable SDK build manually. Other workflows can
+call `_native-sdk.yml` directly and consume its `linux_x86_64`, `macos_arm64`,
+`windows_msvc`, or `windows_gnu` artifact outputs. The Python wheel workflow
+requires the Linux, macOS, and Windows SDK artifacts, and the crate workflow
+uses the Linux artifact while retaining a source-build fallback.

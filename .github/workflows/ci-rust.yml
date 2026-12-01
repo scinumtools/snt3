@@ -11,7 +11,8 @@ on:
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'settings.env'
-      - '.github/workflows/rust-bindings.yml'
+      - 'packaging/**'
+      - '.github/workflows/**'
   pull_request:
     branches: [main]
     paths:
@@ -22,8 +23,16 @@ on:
       - 'cmake/**'
       - 'CMakeLists.txt'
       - 'settings.env'
-      - '.github/workflows/rust-bindings.yml'
+      - 'packaging/**'
+      - '.github/workflows/**'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-rust-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -41,6 +50,7 @@ jobs:
             compiler: msvc
     name: ${{ matrix.os }} (${{ matrix.compiler }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
     env:
       SNT3_BUILD_JOBS: '2'
     steps:
@@ -95,6 +105,7 @@ jobs:
   windows-gnu:
     name: windows-2022 (mingw-ucrt64)
     runs-on: windows-2022
+    timeout-minutes: 90
     env:
       SNT3_BUILD_JOBS: '2'
     steps:

@@ -1,0 +1,94 @@
+name: Documentation PDFs
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to build
+        required: true
+        type: string
+      wheel_artifact:
+        description: Optional wheel artifact name from this workflow run to avoid a source build
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          submodules: recursive
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify packaged DIPL reference
+        run: python docs/dipl/cheatsheet/check_resource.py
+
+      - name: Install Pandoc and LaTeX
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pandoc \
+            ghostscript \
+            doxygen \
+            libhdf5-dev \
+            ninja-build \
+            fonts-dejavu-core \
+            fonts-texgyre \
+            texlive-xetex \
+            texlive-luatex \
+            texlive-latex-extra \
+            texlive-fonts-recommended
+
+      - name: Download prebuilt SNT3 parser
+        if: inputs.wheel_artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.wheel_artifact }}
+          path: ${{ runner.temp }}/snt3-wheel
+
+      - name: Install SNT3 parser from wheel
+        if: inputs.wheel_artifact != ''
+        shell: bash
+        run: |
+          wheel=$(find "$RUNNER_TEMP/snt3-wheel" -name '*.whl' | head -n 1)
+          test -n "$wheel"
+          python -m pip install "$wheel"
+
+      - name: Install SNT3 parser from source
+        if: inputs.wheel_artifact == ''
+        run: python -m pip install .
+
+      - name: Build PDFs and Sphinx HTML
+        run: |
+          make -C docs pdf-reference
+          python -m pip install 'sphinx>=7,<9' sphinx-rtd-theme 'breathe>=4.36,<5'
+          make -C docs doxygen
+          python -m sphinx -b html docs/source build/sphinx-html
+          test -s build/sphinx-html/dipl-cheatsheet.pdf
+          python docs/dipl/cheatsheet/check_outputs.py build/sphinx-html
+
+      - name: Stage PDF artifacts
+        run: |
+          mkdir -p dist
+          cp build/dipl-specification.pdf dist/
+          cp build/puel-specification.pdf dist/
+          cp build/diph5-specification.pdf dist/
+          cp docs/dipl/cheatsheet/dipl-cheatsheet.pdf dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-pdfs
+          path: dist/*.pdf
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true

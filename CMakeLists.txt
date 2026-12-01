@@ -213,7 +213,35 @@ endfunction()
 # compile libraries and executables
 ###################################
 
-add_subdirectory(src)                  # build dip-cpp library
+set(SNT3_PREBUILT_PREFIX "" CACHE PATH
+    "Installed SNT3 native prefix to reuse instead of building native libraries")
+if(NOT SNT3_PREBUILT_PREFIX AND DEFINED ENV{SNT3_PREBUILT_PREFIX})
+    set(SNT3_PREBUILT_PREFIX "$ENV{SNT3_PREBUILT_PREFIX}" CACHE PATH
+        "Installed SNT3 native prefix to reuse instead of building native libraries" FORCE)
+endif()
+if(SNT3_PREBUILT_PREFIX)
+    get_filename_component(SNT3_PREBUILT_PREFIX "${SNT3_PREBUILT_PREFIX}" ABSOLUTE)
+    if(NOT EXISTS "${SNT3_PREBUILT_PREFIX}/lib/cmake/snt/snt-config.cmake")
+        message(FATAL_ERROR
+            "SNT3_PREBUILT_PREFIX does not contain lib/cmake/snt/snt-config.cmake: ${SNT3_PREBUILT_PREFIX}")
+    endif()
+    if(NOT ENABLE_BINDING_PYTHON)
+        message(FATAL_ERROR "SNT3_PREBUILT_PREFIX requires ENABLE_BINDING_PYTHON=ON")
+    endif()
+    if(ENABLE_BINDING_C OR ENABLE_EXEC_APPS OR ENABLE_EXEC_EXAMPLES OR
+       ENABLE_EXEC_BENCHMARKS OR ENABLE_UNIT_TESTS)
+        message(FATAL_ERROR
+            "SNT3_PREBUILT_PREFIX only supports Python binding builds; disable native executables, tests, and the C ABI")
+    endif()
+    if(NOT ENABLE_SNT_REPORT)
+        message(FATAL_ERROR "SNT3_PREBUILT_PREFIX requires ENABLE_SNT_REPORT=ON")
+    endif()
+    list(PREPEND CMAKE_PREFIX_PATH "${SNT3_PREBUILT_PREFIX}")
+    find_package(snt CONFIG REQUIRED)
+    message(STATUS "Reusing prebuilt SNT3 native prefix: ${SNT3_PREBUILT_PREFIX}")
+else()
+    add_subdirectory(src)              # build dip-cpp library
+endif()
 if (ENABLE_EXEC_APPS)
     add_subdirectory(apps)             # build executable applications
 endif()
@@ -266,38 +294,40 @@ endif()
 # create cmake export files
 ###########################
 
-include(CMakePackageConfigHelpers)
+if(NOT SNT3_PREBUILT_PREFIX)
+    include(CMakePackageConfigHelpers)
 
-configure_package_config_file(
-	${CMAKE_CURRENT_SOURCE_DIR}/cmake/${MODULE_NAME}-config.cmake.in
-  	"${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config.cmake"
-  	INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${MODULE_NAME}
-	PATH_VARS CMAKE_INSTALL_INCLUDEDIR
-)
+    configure_package_config_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/cmake/${MODULE_NAME}-config.cmake.in
+        "${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config.cmake"
+        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${MODULE_NAME}
+        PATH_VARS CMAKE_INSTALL_INCLUDEDIR
+    )
 
-write_basic_package_version_file(
-	"${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config-version.cmake"
-    	VERSION ${CODE_VERSION}
-    	COMPATIBILITY AnyNewerVersion
-)
+    write_basic_package_version_file(
+        "${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config-version.cmake"
+        VERSION ${CODE_VERSION}
+        COMPATIBILITY AnyNewerVersion
+    )
 
-# install files
-###############
-	
-install(FILES
-        "${CMAKE_CURRENT_SOURCE_DIR}/bindings/cmake/SNTDIPL.cmake"
-	"${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config.cmake"
-	"${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config-version.cmake"
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${MODULE_NAME}
-)
+    # install files
+    ###############
 
-install(EXPORT TargetsSNT
-        FILE ${MODULE_NAME}-targets.cmake
-        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${MODULE_NAME}"
-)
+    install(FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/bindings/cmake/SNTDIPL.cmake"
+            "${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config.cmake"
+            "${CMAKE_CURRENT_BINARY_DIR}/${MODULE_NAME}-config-version.cmake"
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${MODULE_NAME}
+    )
 
-install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/dipl/cheatsheet/dipl-cheatsheet.pdf"
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/snt3")
+    install(EXPORT TargetsSNT
+            FILE ${MODULE_NAME}-targets.cmake
+            DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/${MODULE_NAME}"
+    )
+
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/docs/dipl/cheatsheet/dipl-cheatsheet.pdf"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/snt3")
+endif()
 
 # running ctest
 ###############

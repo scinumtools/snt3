@@ -1,16 +1,33 @@
-name: Build and Publish on PyPI
+name: PyPI wheels
 
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to build
+        required: true
+        type: string
+      sdk_linux_artifact:
+        description: Linux x86_64 SDK artifact from _native-sdk.yml
+        required: true
+        type: string
+      sdk_macos_artifact:
+        description: macOS arm64 SDK artifact from _native-sdk.yml
+        required: true
+        type: string
+      sdk_windows_artifact:
+        description: Windows MSVC SDK artifact from _native-sdk.yml
+        required: true
+        type: string
 
-  workflow_dispatch:
+permissions:
+  contents: read
 
 jobs:
   build_wheels:
     name: Build wheels (${{ matrix.os }}, ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -24,10 +41,10 @@ jobs:
           - cp312
           - cp313
           - cp314
-
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag }}
           submodules: recursive
 
       - uses: actions/setup-python@v5
@@ -40,39 +57,68 @@ jobs:
       - name: Verify packaged DIPL reference
         run: python docs/dipl/cheatsheet/check_resource.py
 
-      # -----------------------------------------------------------------------
-      # macOS dependencies
-      # -----------------------------------------------------------------------
-
       - name: Install macOS dependencies
         id: macos_deps
         if: runner.os == 'macOS'
         shell: bash
         run: |
           brew install hdf5
-
-          HDF5_ROOT="$(brew --prefix hdf5)"
-
-          echo "HDF5_ROOT=$HDF5_ROOT" >> "$GITHUB_ENV"
-          echo "hdf5_root=$HDF5_ROOT" >> "$GITHUB_OUTPUT"
-
-      # -----------------------------------------------------------------------
-      # Windows dependencies
-      # -----------------------------------------------------------------------
+          hdf5_root="$(brew --prefix hdf5)"
+          echo "hdf5_root=$hdf5_root" >> "$GITHUB_OUTPUT"
 
       - name: Install Windows dependencies
         if: runner.os == 'Windows'
         shell: bash
+        run: vcpkg install hdf5:x64-windows
+
+      - name: Download Linux SDK
+        if: runner.os == 'Linux'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.sdk_linux_artifact }}
+          path: ${{ runner.temp }}/sdk-artifact
+
+      - name: Download macOS SDK
+        if: runner.os == 'macOS'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.sdk_macos_artifact }}
+          path: ${{ runner.temp }}/sdk-artifact
+
+      - name: Download Windows SDK
+        if: runner.os == 'Windows'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.sdk_windows_artifact }}
+          path: ${{ runner.temp }}/sdk-artifact
+
+      - name: Unpack and verify SDK
+        shell: bash
         run: |
-          vcpkg install hdf5:x64-windows
+          archive=$(find "$RUNNER_TEMP/sdk-artifact" -maxdepth 1 -name '*.tar.gz' | head -n 1)
+          test -n "$archive"
+          prefix="$GITHUB_WORKSPACE/sdk-prefix"
+          rm -rf "$prefix"
+          mkdir -p "$prefix"
+          tar -xzf "$archive" -C "$prefix" --strip-components=1
+          test -f "$prefix/SDK_MANIFEST.json"
+          test -f "$prefix/lib/cmake/snt/snt-config.cmake"
+          expected=
+          case "${{ runner.os }}" in
+            Linux) expected=x86_64-unknown-linux-gnu ;;
+            macOS) expected=aarch64-apple-darwin ;;
+            Windows) expected=x86_64-pc-windows-msvc ;;
+          esac
+          python - "$prefix/SDK_MANIFEST.json" "$expected" "${{ inputs.tag }}" <<'PY'
+          import json
+          import sys
 
-          echo "CMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake" >> "$GITHUB_ENV"
-          echo "VCPKG_TARGET_TRIPLET=x64-windows" >> "$GITHUB_ENV"
-          echo "HDF5_ROOT=C:/vcpkg/installed/x64-windows" >> "$GITHUB_ENV"
-
-      # -----------------------------------------------------------------------
-      # Build wheels
-      # -----------------------------------------------------------------------
+          manifest = json.load(open(sys.argv[1], encoding="utf-8"))
+          if manifest["target"] != sys.argv[2]:
+              raise SystemExit(f"SDK target {manifest['target']} != {sys.argv[2]}")
+          if manifest["release"] != sys.argv[3]:
+              raise SystemExit(f"SDK release {manifest['release']} != {sys.argv[3]}")
+          PY
 
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.3.5
@@ -80,40 +126,27 @@ jobs:
           CIBW_BUILD: ${{ matrix.python }}-*
           CIBW_BUILD_VERBOSITY: 1
 
-          # -------------------------------------------------------------------
-          # Architectures
-          # -------------------------------------------------------------------
-
           CIBW_ARCHS_LINUX: auto64
           CIBW_ARCHS_WINDOWS: AMD64
           CIBW_ARCHS_MACOS: auto64
           CIBW_SKIP: "*-musllinux_*"
 
-          # -------------------------------------------------------------------
-          # Linux
-          #
-          # Linux wheels are built INSIDE the manylinux container.
-          # Therefore HDF5 must be installed inside that container.
-          # -------------------------------------------------------------------
-
           CIBW_MANYLINUX_X86_64_IMAGE: manylinux_2_28
-          
+
           CIBW_BEFORE_ALL_LINUX: >-
             dnf install -y hdf5 hdf5-devel
-          
+
           CIBW_ENVIRONMENT_LINUX: >-
             HDF5_ROOT=/usr
             CMAKE_PREFIX_PATH=/usr
-          
-          # -------------------------------------------------------------------
-          # macOS
-          # -------------------------------------------------------------------
+            SNT3_PREBUILT_PREFIX=/project/sdk-prefix
 
           CIBW_ENVIRONMENT_MACOS: >-
             HDF5_ROOT=${{ steps.macos_deps.outputs.hdf5_root }}
             CMAKE_PREFIX_PATH=${{ steps.macos_deps.outputs.hdf5_root }}
             DYLD_FALLBACK_LIBRARY_PATH=${{ steps.macos_deps.outputs.hdf5_root }}/lib
             MACOSX_DEPLOYMENT_TARGET=15.0
+            SNT3_PREBUILT_PREFIX=${{ github.workspace }}/sdk-prefix
 
           CIBW_REPAIR_WHEEL_COMMAND_MACOS: >-
             MACOSX_DEPLOYMENT_TARGET=15.0
@@ -124,15 +157,12 @@ jobs:
             -v
             {wheel}
 
-          # -------------------------------------------------------------------
-          # Windows
-          # -------------------------------------------------------------------
-
           CIBW_ENVIRONMENT_WINDOWS: >-
             CMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake
             VCPKG_TARGET_TRIPLET=x64-windows
             CMAKE_PREFIX_PATH=C:/vcpkg/installed/x64-windows
             HDF5_ROOT=C:/vcpkg/installed/x64-windows
+            SNT3_PREBUILT_PREFIX=${{ github.workspace }}/sdk-prefix
 
           CIBW_BEFORE_BUILD_WINDOWS: >-
             pip install delvewheel
@@ -142,10 +172,6 @@ jobs:
             --add-path C:/vcpkg/installed/x64-windows/bin
             -w {dest_dir}
             {wheel}
-
-          # -------------------------------------------------------------------
-          # CMake
-          # -------------------------------------------------------------------
 
           CMAKE_ARGS: >-
             -DHDF5_USE_STATIC_LIBRARIES=OFF
@@ -159,33 +185,25 @@ jobs:
             -DENABLE_EXEC_EXAMPLES=OFF
             -DENABLE_EXEC_BENCHMARKS=OFF
 
-          # -------------------------------------------------------------------
-          # Test installed wheel
-          # -------------------------------------------------------------------
-
           CIBW_TEST_COMMAND: >-
             python -c "import scinumtools3; from importlib.resources import files; assert files('scinumtools3').joinpath('resources').joinpath('dipl-cheatsheet.pdf').is_file(); print('Success!')"
-
-      # -----------------------------------------------------------------------
-      # Upload
-      # -----------------------------------------------------------------------
 
       - name: Upload wheels
         uses: actions/upload-artifact@v4
         with:
           name: wheels-${{ matrix.os }}-${{ matrix.python }}
           path: wheelhouse/*.whl
-
-  # ===========================================================================
-  # Source distribution
-  # ===========================================================================
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
 
   build_sdist:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.tag }}
           submodules: recursive
 
       - uses: actions/setup-python@v5
@@ -205,37 +223,6 @@ jobs:
         with:
           name: sdist
           path: dist/*.tar.gz
-
-  # ===========================================================================
-  # Publish
-  # ===========================================================================
-
-  publish:
-    needs:
-      - build_wheels
-      - build_sdist
-
-    runs-on: ubuntu-latest
-
-    permissions:
-      id-token: write
-
-    environment:
-      name: pypi
-
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-
-      - name: Flatten artifact directories
-        run: |
-          mkdir upload
-          find dist -type f \( -name "*.whl" -o -name "*.tar.gz" \) \
-            -exec cp {} upload/ \;
-
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: upload
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true

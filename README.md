@@ -1,4 +1,4 @@
-[![Build](https://github.com/scinumtools/snt3/actions/workflows/c-cpp-build.yml/badge.svg)](https://github.com/scinumtools/snt3/actions/workflows/c-cpp-build.yml)
+[![Build](https://github.com/scinumtools/snt3/actions/workflows/ci-build.yml/badge.svg)](https://github.com/scinumtools/snt3/actions/workflows/ci-build.yml)
 [![GitHub release](https://img.shields.io/github/v/release/scinumtools/snt3?include_prereleases)](https://github.com/scinumtools/snt3/releases)
 [![Codecov](https://img.shields.io/codecov/c/github/scinumtools/snt3?color=7B61A8)](https://codecov.io/github/scinumtools/snt3)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

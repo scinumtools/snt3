@@ -2,7 +2,7 @@ name: Coverage
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
     paths:
       - 'src/**'
       - 'include/**'
@@ -11,9 +11,16 @@ on:
       - 'examples/**'
       - 'apps/**'
       - 'tests/**'
-      - '.github/workflows/coverage.yml'
+      - 'external/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'settings.env'
+      - 'setup.sh'
+      - 'pyproject.toml'
+      - 'packaging/**'
+      - '.github/workflows/**'
   pull_request:
-    branches: [ "main" ]
+    branches: [main]
     paths:
       - 'src/**'
       - 'include/**'
@@ -22,11 +29,27 @@ on:
       - 'examples/**'
       - 'apps/**'
       - 'tests/**'
-      - '.github/workflows/coverage.yml'
+      - 'external/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'settings.env'
+      - 'setup.sh'
+      - 'pyproject.toml'
+      - 'packaging/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-coverage-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   coverage:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
 
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +73,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install numpy pytest pytest-cmake pytest-benchmark
-          #python -m pip install .[test]
 
       - name: Configure
         run: |
@@ -62,14 +84,10 @@ jobs:
             -DENABLE_COVERAGE=ON
 
       - name: Build
-        run: |
-          cmake --build build --parallel
+        run: cmake --build build --parallel
 
       - name: Run tests
-        run: |
-          ctest \
-            --test-dir build \
-            --output-on-failure
+        run: ctest --test-dir build --output-on-failure
 
       - name: Generate coverage report
         run: |
@@ -89,13 +107,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: coverage-report
-          path: coverage/            
+          path: coverage/
+          retention-days: 14
 
       - name: Upload to Codecov
         uses: codecov/codecov-action@v5
         with:
           files: coverage/coverage.info
-          #disable_search: true
           token: ${{ secrets.CODECOV_TOKEN }}
-
-          
