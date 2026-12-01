@@ -138,16 +138,6 @@ namespace snt::view {
             return ImVec4(0.39f, 0.46f, 0.53f, 1.0f);
         }
 
-        bool matches(const ViewerModel& model, const ObjectInfo& object, const std::string& query) {
-            if (query.empty() || object.path.find(query) != std::string::npos ||
-                object.label.find(query) != std::string::npos)
-                return true;
-            for (const auto& child : object.children)
-                if (const auto* item = model.object(child); item && matches(model, *item, query))
-                    return true;
-            return false;
-        }
-
         void draw_kind_icon(const ObjectInfo& object, ImVec2 pos, float size) {
             ImDrawList* draw = ImGui::GetWindowDrawList();
             const ImU32 color = ImGui::ColorConvertFloat4ToU32(object_icon_color(object));
@@ -376,7 +366,7 @@ namespace snt::view {
             std::optional<int> previous_root_group;
             for (const auto& path : object.children) {
                 const auto* item = model.object(path);
-                if (!item || !matches(model, *item, query))
+                if (!item || !model.matches_search(item->path, query))
                     continue;
                 if (object.path.empty()) {
                     const int group = root_section_group(item->role);
@@ -463,7 +453,7 @@ namespace snt::view {
         const float button_size = ImGui::GetFrameHeight();
         const float spacing = ImGui::GetStyle().ItemSpacing.x;
         ImGui::SetNextItemWidth(std::max(1.0f, ImGui::GetContentRegionAvail().x - 4.0f * (button_size + spacing)));
-        if (ImGui::InputTextWithHint("##search", "Search paths", search, sizeof(search)))
+        if (ImGui::InputTextWithHint("##search", "Search browser", search, sizeof(search)))
             model.set_search(search);
         ImGui::SameLine();
         if (draw_history_button("##history_back", false, model.can_back()))

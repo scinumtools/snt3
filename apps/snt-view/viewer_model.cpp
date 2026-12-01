@@ -1,6 +1,7 @@
 #include "viewer_model.h"
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <functional>
 #include <set>
@@ -26,6 +27,16 @@
 
 namespace snt::view {
     namespace {
+        bool contains_case_insensitive(std::string_view value, std::string_view query) {
+            if (query.empty())
+                return true;
+            const auto equal = [](char left, char right) {
+                return std::tolower(static_cast<unsigned char>(left)) ==
+                       std::tolower(static_cast<unsigned char>(right));
+            };
+            return std::search(value.begin(), value.end(), query.begin(), query.end(), equal) != value.end();
+        }
+
         void read_file_metadata(ProjectFile& file, const std::filesystem::path& path) {
             std::error_code error;
             const auto size = std::filesystem::file_size(path, error);
@@ -890,6 +901,31 @@ namespace snt::view {
     const ObjectInfo* ViewerModel::object(const std::string& path) const {
         const auto it = objects_.find(path);
         return it == objects_.end() ? nullptr : &it->second;
+    }
+
+    bool ViewerModel::matches_search(const std::string& path, std::string_view query) const {
+        const auto* entry = object(path);
+        if (!entry)
+            return false;
+        if (query.empty() || contains_case_insensitive(entry->path, query) ||
+            contains_case_insensitive(entry->label, query) ||
+            contains_case_insensitive(entry->node_path, query) ||
+            contains_case_insensitive(entry->source_name, query) ||
+            contains_case_insensitive(entry->source_kind, query))
+            return true;
+        if (entry->role == ObjectRole::ManifestEntry && entry->manifest_index &&
+            *entry->manifest_index < environment_.project_entries().size()) {
+            const auto& project_entry = environment_.project_entries()[*entry->manifest_index];
+            if (contains_case_insensitive(project_entry.name, query) ||
+                contains_case_insensitive(project_entry.value, query) ||
+                contains_case_insensitive(project_entry.resolved_path, query) ||
+                contains_case_insensitive(project_entry.source_name, query))
+                return true;
+        }
+        for (const auto& child : entry->children)
+            if (matches_search(child, query))
+                return true;
+        return false;
     }
 
     dip::ValueNode::PointerType ViewerModel::value_node(const ObjectInfo& object) const {

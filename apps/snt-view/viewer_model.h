@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <ctime>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -296,6 +297,13 @@ namespace snt::view {
          * Return the current browser search query.
          */
         const std::string& search() const { return search_; }
+        /**
+         * Test whether an entry or any descendant matches the browser search query.
+         *
+         * Matching is case-insensitive and includes entry names, source names,
+         * DIPfile metadata, node paths, and section labels.
+         */
+        bool matches_search(const std::string& path, std::string_view query) const;
         /**
          * Replace the browser search query.
          */

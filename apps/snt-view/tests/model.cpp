@@ -456,6 +456,17 @@ int main() {
                 project.environment().units.at(unit->node_path).definition == "0.25*s",
             "Registered custom unit is missing from its branch"
         );
+        check(
+            project.matches_search("@schema?probe", "PROBE") &&
+                project.matches_search("@schemas", "probe") &&
+                project.matches_search("@sources", "reference") &&
+                project.matches_search("@units", "sample_tick") &&
+                project.matches_search("@dipfile", "probe.dip") &&
+                project.matches_search("@project", "EXPERIMENT.GEOMETRY") &&
+                project.matches_search("", "Schemas") &&
+                !project.matches_search("@schemas", "sample_tick"),
+            "Browser search must cover sections, schemas, sources, units, and project entries"
+        );
         const auto unit_target = project.source_targets(*unit);
         check(
             unit_target.size() == 1 && std::filesystem::equivalent(unit_target.front().file, example) &&

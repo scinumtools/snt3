@@ -78,7 +78,8 @@ units, **Local sources**, **Block value sources**, **Named sources**, and
 **Raw named sources**. A live ``DIPfile`` also has a top
 branch, grouping its registered inputs by type with their order preserved
 within each group. Use
-**Search paths** to filter the tree,
+**Search browser** to filter nodes and sections, including schema names,
+source names, units, project files, and DIPfile entries,
 or the adjacent controls to expand and collapse its branches. Double-click a
 tree node to expand or collapse it, or single-click to select it. Select a
 parameter to inspect its value, units, metadata, source locations, and
