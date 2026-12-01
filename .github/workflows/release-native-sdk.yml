@@ -1,0 +1,340 @@
+name: Release native SDK
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published release tag, for example v0.11.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-native-sdk-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+    steps:
+      - name: Check selected release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          test -n "$TAG"
+          draft=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)
+          test "$draft" = false || { echo "Release $TAG is still a draft" >&2; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            compiler: gcc
+            hdf5: system
+          - runner: macos-15
+            target: aarch64-apple-darwin
+            compiler: apple-clang
+            hdf5: homebrew
+          - runner: windows-2022
+            target: x86_64-pc-windows-msvc
+            compiler: msvc
+            hdf5: vcpkg
+    runs-on: ${{ matrix.runner }}
+    env:
+      RELEASE_TAG: ${{ needs.release.outputs.tag }}
+      SDK_TARGET: ${{ matrix.target }}
+      SDK_COMPILER: ${{ matrix.compiler }}
+      HDF5_PROVIDER: ${{ matrix.hdf5 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          submodules: recursive
+
+      - name: Check release version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^CODE_VERSION=//p' settings.env | tr -d '\r')
+          test "$RELEASE_TAG" = "v$version" || {
+            echo "Release tag $RELEASE_TAG does not match settings.env ($version)" >&2
+            exit 1
+          }
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libhdf5-dev pkg-config
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install hdf5 ninja
+          echo "HDF5_ROOT=$(brew --prefix hdf5)" >> "$GITHUB_ENV"
+
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Windows dependencies
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          vcpkg install hdf5:x64-windows
+          'CMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake' >> $env:GITHUB_ENV
+          'VCPKG_TARGET_TRIPLET=x64-windows' >> $env:GITHUB_ENV
+          'HDF5_ROOT=C:/vcpkg/installed/x64-windows' >> $env:GITHUB_ENV
+          'C:/vcpkg/installed/x64-windows/bin' >> $env:GITHUB_PATH
+
+      - name: Build and install SDK
+        shell: bash
+        run: |
+          sdk_root="$RUNNER_TEMP/snt3-sdk"
+          cmake -S . -B build-sdk -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$sdk_root" \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DENABLE_BINDING_C=ON \
+            -DENABLE_BINDING_PYTHON=OFF \
+            -DENABLE_UNIT_TESTS=OFF \
+            -DENABLE_EXEC_APPS=OFF \
+            -DENABLE_EXEC_EXAMPLES=OFF \
+            -DENABLE_EXEC_BENCHMARKS=OFF \
+            -DENABLE_SNT_REPORT=OFF \
+            -DENABLE_MAT=ON \
+            -DENABLE_API=ON
+          cmake --build build-sdk --target snt-c --parallel 4
+          cmake --install build-sdk
+          echo "SNT3_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+
+      - name: Verify CMake package
+        shell: bash
+        run: |
+          smoke="$RUNNER_TEMP/snt3-sdk-smoke"
+          mkdir -p "$smoke"
+          cat > "$smoke/CMakeLists.txt" <<'EOF'
+          cmake_minimum_required(VERSION 3.22)
+          project(snt3_sdk_smoke LANGUAGES C CXX)
+          find_package(snt CONFIG REQUIRED)
+          add_executable(snt3_sdk_smoke main.c)
+          target_link_libraries(snt3_sdk_smoke PRIVATE snt-c)
+          EOF
+          cat > "$smoke/main.c" <<'EOF'
+          #include <snt/c/dip.h>
+          int main(void) {
+              snt_dip *dip = 0;
+              snt_dip_error error = {0, 0};
+              if (snt_dip_parser_create(&dip, &error) != 0) return 1;
+              snt_dip_parser_free(dip);
+              return 0;
+          }
+          EOF
+          extra=()
+          if test "${{ runner.os }}" = Windows; then
+            extra+=(-DCMAKE_TOOLCHAIN_FILE=C:/vcpkg/scripts/buildsystems/vcpkg.cmake)
+            extra+=(-DVCPKG_TARGET_TRIPLET=x64-windows)
+          fi
+          cmake -S "$smoke" -B "$smoke/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$SNT3_SDK_ROOT" \
+            "${extra[@]}"
+          cmake --build "$smoke/build"
+          "$smoke/build/snt3_sdk_smoke"
+
+      - name: Verify Rust SDK consumption
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        shell: bash
+        run: |
+          smoke="$RUNNER_TEMP/snt3-sdk-rust-smoke"
+          mkdir -p "$smoke/src"
+          cat > "$smoke/Cargo.toml" <<EOF
+          [package]
+          name = "snt3-sdk-rust-smoke"
+          version = "0.0.0"
+          edition = "2021"
+
+          [dependencies]
+          scinumtools3-sys = { path = "$GITHUB_WORKSPACE/bindings/rust/scinumtools3-sys" }
+          EOF
+          cat > "$smoke/src/main.rs" <<'EOF'
+          use scinumtools3_sys::{snt_dip, snt_dip_error, snt_dip_parser_create, snt_dip_parser_free};
+
+          fn main() {
+              let mut dip: *mut snt_dip = std::ptr::null_mut();
+              let mut error = snt_dip_error::default();
+              let status = unsafe { snt_dip_parser_create(&mut dip, &mut error) };
+              assert_eq!(status, 0);
+              unsafe { snt_dip_parser_free(dip) };
+          }
+          EOF
+          cd "$smoke"
+          SNT3_PREFIX="$SNT3_SDK_ROOT" CARGO_TARGET_DIR="$smoke/target" cargo run --quiet
+
+      - name: Package SDK
+        shell: bash
+        run: |
+          mkdir -p dist
+          bash packaging/native-sdk/package.sh \
+            "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
+            "$PWD/dist" "$PWD/LICENSE"
+          check="$RUNNER_TEMP/snt3-sdk-archive-check"
+          rm -rf "$check"
+          mkdir -p "$check"
+          tar -xzf dist/*.tar.gz -C "$check"
+          root=$(find "$check" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          test -f "$root/SDK_MANIFEST.json"
+          test -f "$root/include/snt/c/dip.h"
+          test -f "$root/lib/cmake/snt/snt-config.cmake"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-sdk-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  build-windows-gnu:
+    needs: release
+    runs-on: windows-2022
+    env:
+      RELEASE_TAG: ${{ needs.release.outputs.tag }}
+      SDK_TARGET: x86_64-pc-windows-gnu
+      SDK_COMPILER: mingw-ucrt64
+      HDF5_PROVIDER: msys2-ucrt64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+          submodules: recursive
+
+      - name: Check release version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^CODE_VERSION=//p' settings.env | tr -d '\r')
+          test "$RELEASE_TAG" = "v$version" || {
+            echo "Release tag $RELEASE_TAG does not match settings.env ($version)" >&2
+            exit 1
+          }
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-hdf5
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+
+      - name: Build and install SDK
+        shell: msys2 {0}
+        run: |
+          export HDF5_ROOT="$(cygpath -m /ucrt64)"
+          export CMAKE_PREFIX_PATH="$HDF5_ROOT"
+          export PKG_CONFIG_PATH=/ucrt64/lib/pkgconfig
+          export CMAKE_GENERATOR=Ninja
+          export CC="$(cygpath -m /ucrt64/bin/gcc.exe)"
+          export CXX="$(cygpath -m /ucrt64/bin/g++.exe)"
+          sdk_root="$(cygpath -m "$RUNNER_TEMP/snt3-sdk")"
+          cmake -S . -B build-sdk -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$sdk_root" \
+            -DCMAKE_INSTALL_LIBDIR=lib \
+            -DENABLE_BINDING_C=ON \
+            -DENABLE_BINDING_PYTHON=OFF \
+            -DENABLE_UNIT_TESTS=OFF \
+            -DENABLE_EXEC_APPS=OFF \
+            -DENABLE_EXEC_EXAMPLES=OFF \
+            -DENABLE_EXEC_BENCHMARKS=OFF \
+            -DENABLE_SNT_REPORT=OFF \
+            -DENABLE_MAT=ON \
+            -DENABLE_API=ON
+          cmake --build build-sdk --target snt-c --parallel 4
+          cmake --install build-sdk
+          echo "SNT3_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+
+      - name: Verify CMake package
+        shell: msys2 {0}
+        run: |
+          smoke="$(cygpath -m "$RUNNER_TEMP/snt3-sdk-smoke")"
+          mkdir -p "$smoke"
+          cat > "$smoke/CMakeLists.txt" <<'EOF'
+          cmake_minimum_required(VERSION 3.22)
+          project(snt3_sdk_smoke LANGUAGES C CXX)
+          find_package(snt CONFIG REQUIRED)
+          add_executable(snt3_sdk_smoke main.c)
+          target_link_libraries(snt3_sdk_smoke PRIVATE snt-c)
+          EOF
+          cat > "$smoke/main.c" <<'EOF'
+          #include <snt/c/dip.h>
+          int main(void) {
+              snt_dip *dip = 0;
+              snt_dip_error error = {0, 0};
+              if (snt_dip_parser_create(&dip, &error) != 0) return 1;
+              snt_dip_parser_free(dip);
+              return 0;
+          }
+          EOF
+          cmake -S "$smoke" -B "$smoke/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$SNT3_SDK_ROOT"
+          cmake --build "$smoke/build"
+          "$smoke/build/snt3_sdk_smoke.exe"
+
+      - name: Package SDK
+        shell: msys2 {0}
+        run: |
+          mkdir -p dist
+          bash packaging/native-sdk/package.sh \
+            "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
+            "$(cygpath -m "$PWD/dist")" "$(cygpath -m "$PWD/LICENSE")"
+          check="$(cygpath -m "$RUNNER_TEMP/snt3-sdk-archive-check")"
+          rm -rf "$check"
+          mkdir -p "$check"
+          tar -xzf dist/*.tar.gz -C "$check"
+          root=$(find "$check" -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          test -f "$root/SDK_MANIFEST.json"
+          test -f "$root/include/snt/c/dip.h"
+          test -f "$root/lib/cmake/snt/snt-config.cmake"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-sdk-x86_64-pc-windows-gnu
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [release, build, build-windows-gnu]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-sdk-*
+          path: dist
+          merge-multiple: true
+
+      - name: Verify and attach SDK archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          test "$(find dist -maxdepth 1 -name '*.tar.gz' | wc -l)" -eq 4
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS)
+          (cd dist && sha256sum --check SHA256SUMS)
+          gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"

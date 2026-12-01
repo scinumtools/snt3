@@ -13,6 +13,9 @@ To reuse an existing native installation, set `SNT3_PREFIX` to its install
 prefix. For a source checkout, `SNT3_BUILD_DIR` can point to a CMake
 build directory containing `lib/libsnt-*.a` and
 `bindings/c/libsnt-c.a`. These settings skip the bundled build.
+Prebuilt native SDK archives are attached to SNT3 GitHub releases as
+`snt3-sdk-<tag>-<target>.tar.gz`; unpack one and set `SNT3_PREFIX` to the
+unpacked directory.
 On Linux, the CMake build records whether the native libraries use
 `libstdc++` or `libc++` and where the compiler finds that runtime. Cargo
 uses the same linker settings. For an older installation without this
