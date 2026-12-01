@@ -140,7 +140,7 @@ jobs:
             -DENABLE_BINDING_C=OFF \
             -DENABLE_EXEC_EXAMPLES=OFF \
             -DENABLE_EXEC_BENCHMARKS=OFF \
-            -DENABLE_MAT=OFF \
+            -DENABLE_MAT=ON \
             -DENABLE_SNT_VIEW=ON \
             -DENABLE_SNT_REPORT=ON \
             -DENABLE_SNT_SERVER=ON \
@@ -173,6 +173,7 @@ jobs:
           fi
           test "$("$executable" --version)" = "${RELEASE_TAG#v}"
           "$executable" puq convert '35*eV' J
+          "$executable" mat -h | grep -F 'Module: Materials (MAT)'
           "$executable" view --help | grep -F 'Module: Parameter viewer'
 
       - name: Verify Linux CLI on openSUSE Leap 16.0

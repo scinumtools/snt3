@@ -15,8 +15,11 @@ $schema vehicle
 
 # Strings and scalar values.
 name str = "escaped quote: \"DIPL\""
+format_pattern str = "[0-9]{2}"
+  !format "[0-9]{2}"
 multiline str = """triple quoted
 value without interpolation and # text"""
+literal_template_braces str = """literal {{?not_a_reference}} braces"""
 formatted str = f"Length: {{?length}}"
 formatted_slice str = f"Surname: {{?name}[9:]}"
 formatted_multiline str = f"""Length: {{?length}}

@@ -18,15 +18,37 @@
 
 ;; Syntax highlighter for DIP serialization language
 
-(defun dip-match-outside-comment (regexp limit)
-  "Match REGEXP before LIMIT, ignoring matches in line comments."
+(defun dip-match-outside-comment-or-string (regexp limit)
+  "Match REGEXP before LIMIT, ignoring matches in comments and strings."
   (catch 'match
     (while (re-search-forward regexp limit t)
-      (unless (save-excursion
-                (let ((start (match-beginning 0)))
-                  (save-match-data
-                    (nth 4 (parse-partial-sexp (line-beginning-position) start)))))
-        (throw 'match t)))
+      (let ((start (match-beginning 0)))
+        (save-excursion
+          (let ((state (syntax-ppss start)))
+            (unless (or (nth 3 state) (nth 4 state))
+              (throw 'match t))))))
+    nil))
+
+(defun dip-formatted-string-p (string-start)
+  "Return non-nil when STRING-START is an f-prefixed DIPL string."
+  (save-excursion
+    (goto-char string-start)
+    (while (and (> (point) (point-min))
+                (memq (char-before) (list ?\" ?')))
+      (backward-char))
+    (and (> (point) (point-min))
+         (memq (char-before) '(?f ?F)))))
+
+(defun dip-match-template-reference (regexp limit)
+  "Match REGEXP before LIMIT only inside f-prefixed DIPL strings."
+  (catch 'match
+    (while (re-search-forward regexp limit t)
+      (let ((start (match-beginning 0)))
+        (save-excursion
+          (let ((state (syntax-ppss start)))
+            (when (and (nth 3 state)
+                       (dip-formatted-string-p (nth 8 state)))
+              (throw 'match t))))))
     nil))
 
 (setq dip-font-lock-keywords
@@ -59,14 +81,17 @@
           (,x-functions-regexp . 'font-lock-function-name-face)
           (,x-keywords-regexp . 'font-lock-keyword-face)
           ((lambda (limit)
-             (dip-match-outside-comment "{{[^}\n]*}\\(?:\\[[^]\n]*\\]\\)?}" limit))
+             (dip-match-outside-comment-or-string "{{[^}\n]*}\\(?:\\[[^]\n]*\\]\\)?}" limit))
            (0 'dip-reference-face prepend))
           ((lambda (limit)
-             (dip-match-outside-comment "{[^{}\n]*}\\[\\([0-9:., ]*\\)\\]" limit))
+             (dip-match-outside-comment-or-string "{[^{}\n]*}\\[\\([0-9:., ]*\\)\\]" limit))
            (0 'dip-reference-face prepend)
            (1 'dip-slice-face prepend))
           ((lambda (limit)
-             (dip-match-outside-comment "{[^{}\n]*}\\(?:\\[[^]\n]*\\)?" limit))
+             (dip-match-outside-comment-or-string "{[^{}\n]*}\\(?:\\[[^]\n]*\\)?" limit))
+           (0 'dip-reference-face prepend))
+          ((lambda (limit)
+             (dip-match-template-reference "{{[^}\n]*}\\(?:\\[[^]\n]*\\]\\)?\\(?::[^}\n]*\\)?}" limit))
            (0 'dip-reference-face prepend))
           (dip-match-number . 'my-number-face)
           ;; note: order above matters, because once colored, that part won't change.
@@ -120,21 +145,22 @@ Selectors in array values, dimensions, references, and comments are excluded."
     nil))
 
 (defun dip-match-number (limit)
-  "Match a DIPL number before LIMIT, excluding line comments.
-Skip numbers after `#` so comment text keeps the comment face."
+  "Match a DIPL number before LIMIT, excluding comments and strings."
   (catch 'match
     (while (re-search-forward dip-number-regexp limit t)
-      (unless (save-excursion
-                (let ((number-start (match-beginning 0)))
-                  (beginning-of-line)
-                  (search-forward "#" number-start t)))
-        (throw 'match t)))
+      (let ((start (match-beginning 0)))
+        (save-excursion
+          (let ((state (syntax-ppss start)))
+            (unless (or (nth 3 state) (nth 4 state))
+              (throw 'match t))))))
     nil))
 
 (defvar dip-mode-syntax-table
   (let ((st (make-syntax-table)))
     (modify-syntax-entry ?# "<" st)
     (modify-syntax-entry ?\n ">" st)
+    (modify-syntax-entry ?\" "\"" st)
+    (modify-syntax-entry ?\' "\"" st)
     (modify-syntax-entry ?{ "." st)
     (modify-syntax-entry ?} "." st)
     st)

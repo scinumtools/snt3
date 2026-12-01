@@ -77,7 +77,7 @@
         <RegExpr
             attribute="Normal Text"
             String="f(?=&quot;&quot;&quot;)"
-            context="#stay"/>
+            context="TemplateTripleStart"/>
         <RegExpr
             attribute="Normal Text"
             String="f(?=&quot;(?!&quot;&quot;))"
@@ -85,7 +85,11 @@
         <RegExpr
             attribute="String"
             String="&quot;&quot;&quot;"
-            context="Template"/>
+            context="StringTriple"/>
+        <DetectChar
+            char="'"
+            attribute="String"
+            context="StringSingle"/>
         <DetectChar
             char="&quot;"
             attribute="String"
@@ -113,6 +117,13 @@
             context="TemplateDouble"/>
       </context>
 
+      <context name="TemplateTripleStart" attribute="Normal Text" lineEndContext="#pop">
+        <RegExpr
+            attribute="String"
+            String="&quot;&quot;&quot;"
+            context="Template"/>
+      </context>
+
       <context name="TemplateDouble" attribute="String" lineEndContext="#pop">
         <!-- Escaped quotes remain part of the string. -->
         <RegExpr String="\\&quot;" attribute="String" context="#stay"/>
@@ -130,6 +141,11 @@
         <!-- escaped quotes remain inside the string -->
         <RegExpr String="\\&quot;" attribute="String" context="#stay"/>
         <DetectChar char="&quot;" attribute="String" context="#pop"/>
+      </context>
+
+      <context name="StringTriple" attribute="String" lineEndContext="#stay">
+        <RegExpr String="\\&quot;" attribute="String" context="#stay"/>
+        <RegExpr String="&quot;&quot;&quot;" attribute="String" context="#pop"/>
       </context>
 
       <context name="StringSingle" attribute="String" lineEndContext="#pop">

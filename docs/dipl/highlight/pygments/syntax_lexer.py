@@ -68,11 +68,17 @@ class SyntaxLexer(RegexLexer):
             # strings
             (r"([ ]*)(')",
              bygroups(Token.DIP.Text, Token.DIP.String),   'str_single'),
-            (r'([ ]*)(f?)(""")',
+            (r'([ ]*)(f)(""")',
              bygroups(Token.DIP.Text, Token.DIP.String, Token.DIP.String),
+             'fstr_triple'),
+            (r'([ ]*)(f)(")',
+             bygroups(Token.DIP.Text, Token.DIP.String, Token.DIP.String),
+             'fstr_double'),
+            (r'([ ]*)(""")',
+             bygroups(Token.DIP.Text, Token.DIP.String),
              'str_triple'),
-            (r'([ ]*)(f?)(")',
-             bygroups(Token.DIP.Text, Token.DIP.String, Token.DIP.String),
+            (r'([ ]*)(")',
+             bygroups(Token.DIP.Text, Token.DIP.String),
              'str_double'),
             # function
             (r"([ ]*\()([a-zA-Z0-9_-]+)(\))",
@@ -114,6 +120,28 @@ class SyntaxLexer(RegexLexer):
             (r"(')", Token.DIP.String, "unit"),
         ],
         'str_double' : [
+            (r'[^"\\]+',               Token.DIP.String),
+            (r'\\"',                   Token.DIP.String),
+            (r'\\[^"]',                Token.DIP.String),
+            (r'(")(,)',
+             bygroups(Token.DIP.String, Token.DIP.Text), "#pop"),
+            (r'(")(\])',
+             bygroups(Token.DIP.String, Token.DIP.Text), "#pop:2"),  # pop if in array
+            (r'"', Token.DIP.String, "unit"),
+        ],
+        'str_triple' : [
+            (r'[^"\\]+',               Token.DIP.String),
+            (r'\\"',                   Token.DIP.String),
+            (r'\\[^"]',                Token.DIP.String),
+            (r'"[^"]',                 Token.DIP.String),
+            (r'""[^"]',                Token.DIP.String),
+            (r'(""")(,)',
+             bygroups(Token.DIP.String, Token.DIP.Text), "#pop"),
+            (r'(""")(\])',
+             bygroups(Token.DIP.String, Token.DIP.Text), "#pop:2"),  # pop if in array
+            (r'"""', Token.DIP.String, "unit"),
+        ],
+        'fstr_double' : [
             (r'\{\{[^{}]*\}(?:\[[^]]*\])?\}', Token.DIP.Reference),
             (r'[^"\\{]+',              Token.DIP.String),
             (r'\{',                     Token.DIP.String),
@@ -125,7 +153,7 @@ class SyntaxLexer(RegexLexer):
              bygroups(Token.DIP.String, Token.DIP.Text), "#pop:2"),  # pop if in array
             (r'"', Token.DIP.String, "unit"),
         ],
-        'str_triple' : [
+        'fstr_triple' : [
             (r'\{\{[^{}]*\}(?:\[[^]]*\])?\}', Token.DIP.Reference),
             (r'[^"\\{]+',              Token.DIP.String),
             (r'\{',                     Token.DIP.String),
