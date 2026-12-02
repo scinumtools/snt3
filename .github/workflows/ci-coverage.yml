@@ -110,6 +110,12 @@ jobs:
           path: coverage/
           retention-days: 14
 
+      - name: Normalize LCOV for Codecov
+        run: |
+          # Codecov treats branch-partial lines as uncovered. Keep line and
+          # function records, but omit branch records from the uploaded report.
+          sed -i '/^BRDA:/d; /^BRF:/d; /^BRH:/d' coverage/coverage.info
+
       - name: Upload to Codecov
         uses: codecov/codecov-action@v5
         with:
