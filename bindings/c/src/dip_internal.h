@@ -4,6 +4,7 @@
 #include "snt/c/dip.h"
 
 #include <cstring>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -20,6 +21,7 @@ struct snt_dip {
 struct snt_dip_node {
     const snt_dip* owner;
     std::string path;
+    std::shared_ptr<const snt::dip::Environment> snapshot;
 };
 
 namespace snt::c::dip_detail {
@@ -43,9 +45,20 @@ namespace snt::c::dip_detail {
     }
 
     inline snt::dip::Cursor cursor(const snt_dip_node* node) {
+        if (node && node->snapshot)
+            return snt::dip::Cursor(node->snapshot.get(), "value");
         if (!node || !node->owner || !node->owner->parsed)
             throw std::invalid_argument("valid node and parsed environment are required");
         return snt::dip::Cursor(&node->owner->env, node->path);
+    }
+
+    inline std::unique_ptr<snt_dip_node> snapshot_node(const snt::dip::ValueNode::PointerType& value) {
+        auto environment = std::make_shared<snt::dip::Environment>();
+        auto copy = std::dynamic_pointer_cast<snt::dip::ValueNode>(value->clone(snt::dip::Path("value"), 0));
+        copy->value_dtype = value->value_dtype;
+        environment->hierarchy.record(copy, {});
+        environment->nodes.push_back(copy);
+        return std::make_unique<snt_dip_node>(snt_dip_node{nullptr, value->path.name, std::move(environment)});
     }
 
     inline int copy_string(

@@ -1,11 +1,148 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <memory>
+#include <limits>
 #include <gtest/gtest.h>
 #include <snt/c/dip.h>
 #include <sstream>
 #include <string>
 #include <vector>
+
+namespace {
+using OwnedNode = std::unique_ptr<snt_dip_node, decltype(&snt_dip_node_free)>;
+struct CallbackTestState {
+    int calls = 0;
+    int releases = 0;
+    snt_dip_node* retained = nullptr;
+};
+int multiply_callback(const snt_dip_function_context* ctx, snt_dip_function_result* out, void* data) {
+    auto& state = *static_cast<CallbackTestState*>(data);
+    ++state.calls;
+    EXPECT_EQ(snt_dip_function_argument_count(ctx), 4);
+    snt_dip_error error{};
+    snt_dip_node* raw = nullptr;
+    if (snt_dip_function_argument(ctx, 0, &raw, &error)) return 1;
+    OwnedNode scale(raw, snt_dip_node_free);
+    if (snt_dip_function_argument(ctx, 1, &raw, &error)) return 1;
+    OwnedNode factor(raw, snt_dip_node_free);
+    if (snt_dip_function_argument(ctx, 2, &raw, &error)) return 1;
+    OwnedNode enabled(raw, snt_dip_node_free);
+    int flag = 0;
+    if (snt_dip_node_get_bool(enabled.get(), &flag, &error)) return 1;
+    EXPECT_EQ(flag, 1);
+    if (snt_dip_function_argument(ctx, 3, &state.retained, &error)) return 1;
+    if (snt_dip_function_get_node(ctx, "scale", &raw, &error)) return 1;
+    OwnedNode implicit(raw, snt_dip_node_free);
+    double value = 0;
+    int64_t multiplier = 0;
+    if (snt_dip_node_get_double(scale.get(), &value, &error) ||
+        snt_dip_node_get_int64(factor.get(), &multiplier, &error)) return 1;
+    value *= multiplier;
+    return snt_dip_function_result_set_value(out, SNT_DIP_VALUE_FLOAT64, &value, 1, nullptr, 0, "cm", &error);
+}
+void release_callback(void* data) { ++static_cast<CallbackTestState*>(data)->releases; }
+}
+
+TEST(DIPCallbacks, ValuesSnapshotsAndRegistrationOwnership) {
+    snt_dip* dip = nullptr;
+    snt_dip_error error{};
+    CallbackTestState state;
+    ASSERT_EQ(snt_dip_parser_create(&dip, &error), 0);
+    ASSERT_EQ(snt_dip_parser_add_function_value(dip, "multiply", multiply_callback, &state, release_callback, &error), 0);
+    EXPECT_NE(snt_dip_parser_add_function_value(dip, "multiply", multiply_callback, &state, release_callback, &error), 0);
+    EXPECT_EQ(state.releases, 0);
+    ASSERT_EQ(snt_dip_parser_add_string(dip,
+        "scale float = 10 cm\nresult float = multiply({?scale}, 2, true, \"μ, quote \\\"\") m\n", &error), 0);
+    ASSERT_EQ(snt_dip_parser_parse_with_graph(dip, 1, &error), 0) << error.message;
+    snt_dip_node* raw = nullptr;
+    ASSERT_EQ(snt_dip_environment_get_node(dip, "result", &raw, &error), 0);
+    OwnedNode result(raw, snt_dip_node_free);
+    double number = 0;
+    ASSERT_EQ(snt_dip_node_get_double(result.get(), &number, &error), 0);
+    EXPECT_DOUBLE_EQ(number, 0.2);
+    EXPECT_EQ(state.calls, 1);
+    result.reset();
+    snt_dip_parser_free(dip);
+    EXPECT_EQ(state.releases, 1);
+    OwnedNode retained(state.retained, snt_dip_node_free);
+    std::array<char, 100> value{};
+    size_t required = 0;
+    ASSERT_EQ(snt_dip_node_get_string(retained.get(), value.data(), value.size(), &required, &error), 0);
+    EXPECT_STREQ(value.data(), "μ, quote \"");
+    ASSERT_EQ(snt_dip_node_get_path(retained.get(), value.data(), value.size(), &required, &error), 0);
+    EXPECT_STREQ(value.data(), "");
+}
+
+TEST(DIPCallbacks, NodeImportsArraysAndMetadata) {
+    snt_dip* dip = nullptr;
+    snt_dip_error error{};
+    ASSERT_EQ(snt_dip_parser_create(&dip, &error), 0);
+    auto callback = [](const snt_dip_function_context* ctx, snt_dip_function_result* out, void*) -> int {
+        snt_dip_error error{};
+        snt_dip_node* raw = nullptr;
+        if (snt_dip_function_argument(ctx, 0, &raw, &error)) return 1;
+        OwnedNode matrix(raw, snt_dip_node_free);
+        if (snt_dip_function_result_add_node_from_node(out, "matrix", matrix.get(), &error)) return 1;
+        if (snt_dip_function_argument(ctx, 1, &raw, &error)) return 1;
+        OwnedNode absent(raw, snt_dip_node_free);
+        int present = 1;
+        if (snt_dip_node_has_value(absent.get(), &present, &error)) return 1;
+        EXPECT_EQ(present, 0);
+        const size_t shape = 0;
+        return snt_dip_function_result_add_node(out, "empty", SNT_DIP_VALUE_FLOAT64, nullptr, 0, &shape, 1, nullptr, &error);
+    };
+    ASSERT_EQ(snt_dip_parser_add_function_nodes(dip, "generated", callback, nullptr, nullptr, &error), 0);
+    ASSERT_EQ(snt_dip_parser_add_string(dip,
+        "matrix int[2,2] = [[1,2],[3,4]] cm\n  ?descr \"original\"\n"
+        "absent str[2] = none\nrecord generated({?matrix}, {?absent})\n", &error), 0);
+    ASSERT_EQ(snt_dip_parser_parse(dip, &error), 0) << error.message;
+    snt_dip_node* raw = nullptr;
+    ASSERT_EQ(snt_dip_environment_get_node(dip, "record.matrix", &raw, &error), 0);
+    OwnedNode node(raw, snt_dip_node_free);
+    std::array<char, 80> metadata{};
+    size_t required = 0;
+    ASSERT_EQ(snt_dip_node_get_metadata(node.get(), "description", metadata.data(), metadata.size(), &required, &error), 0);
+    EXPECT_STREQ(metadata.data(), "original");
+    int64_t values[4];
+    ASSERT_EQ(snt_dip_node_copy_int64_array(node.get(), values, 4, &required, &error), 0);
+    EXPECT_EQ(values[3], 4);
+    node.reset();
+    ASSERT_EQ(snt_dip_environment_get_node(dip, "record.empty", &raw, &error), 0);
+    node.reset(raw);
+    int is_array = 0;
+    ASSERT_EQ(snt_dip_node_is_array(node.get(), &is_array, &error), 0);
+    EXPECT_EQ(is_array, 1);
+    ASSERT_EQ(snt_dip_node_get_value_size(node.get(), &required, &error), 0);
+    EXPECT_EQ(required, 0);
+    node.reset();
+    snt_dip_parser_free(dip);
+}
+
+TEST(DIPCallbacks, ErrorsAndInvalidResults) {
+    for (int scenario : {0, 1, 2}) {
+        snt_dip* dip = nullptr;
+        snt_dip_error error{};
+        ASSERT_EQ(snt_dip_parser_create(&dip, &error), 0);
+        auto callback = [](const snt_dip_function_context*, snt_dip_function_result* out, void* data) -> int {
+            const int scenario = *static_cast<int*>(data);
+            snt_dip_error error{};
+            if (scenario == 0) {
+                snt_dip_function_result_set_error(out, "deliberate callback failure", &error);
+                return 1;
+            }
+            if (scenario == 1) return 0; // A value callback must assign its result.
+            const size_t shape[] = {std::numeric_limits<size_t>::max(), 2};
+            const double value = 1;
+            return snt_dip_function_result_set_value(out, SNT_DIP_VALUE_FLOAT64, &value, 1, shape, 2, nullptr, &error);
+        };
+        ASSERT_EQ(snt_dip_parser_add_function_value(dip, "fail", callback, &scenario, nullptr, &error), 0);
+        ASSERT_EQ(snt_dip_parser_add_string(dip, "value float = fail()\n", &error), 0);
+        EXPECT_NE(snt_dip_parser_parse(dip, &error), 0);
+        EXPECT_NE(error.message, nullptr);
+        snt_dip_parser_free(dip);
+    }
+}
 
 class Environment : public testing::Test {
   protected:

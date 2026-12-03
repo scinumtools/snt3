@@ -4,11 +4,29 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <stdexcept>
 #include <string>
 
 #include <snt/dip/report/report.h>
 #include <snt/dip/tools/formatter.h>
+#include <snt/dip/nodes/node_boolean.h>
+#include <snt/dip/nodes/node_integer.h>
+#include <snt/dip/nodes/node_float.h>
+#include <snt/dip/nodes/node_string.h>
+
+struct snt_dip_function_context {
+    const snt::dip::Environment& environment;
+    const snt::dip::FunctionArguments& arguments;
+};
+
+struct snt_dip_function_result {
+    bool nodes_function;
+    bool assigned = false;
+    snt::dip::ValueNodeData value;
+    snt::dip::ValueNode::ListType nodes;
+    std::string message;
+};
 
 namespace snt::c::dip_detail {
 thread_local std::string last_error;
@@ -16,6 +34,115 @@ thread_local std::string last_error;
 
 namespace {
 using namespace snt::c::dip_detail;
+
+struct CallbackState {
+    snt_dip_function_callback callback;
+    void* user_data;
+    snt_dip_function_destroy destroy = nullptr;
+    ~CallbackState() { if (destroy) destroy(user_data); }
+};
+
+snt_dip_function_result invoke_callback(
+    const CallbackState& callback, const std::string& name, bool nodes,
+    const snt::dip::Environment& environment, const snt::dip::FunctionArguments& arguments
+) {
+    const snt_dip_function_context context{environment, arguments};
+    snt_dip_function_result result{nodes};
+    last_error.clear();
+    const int status = callback.callback(&context, &result, callback.user_data);
+    if (status != 0 || !result.message.empty()) {
+        const auto message = !result.message.empty() ? result.message :
+            (!last_error.empty() ? last_error : "callback returned a nonzero status");
+        throw snt::dip::EnvironmentException(
+            "Function callback failed", "The function `" + name + "` failed: " + message,
+            "Check the callback arguments and implementation.", __FILE__, __LINE__
+        );
+    }
+    if (!nodes && !result.assigned)
+        throw std::invalid_argument("value function `" + name + "` did not set a result");
+    return result;
+}
+
+template <typename T> std::vector<T> callback_values(const void* values, size_t count) {
+    if (!count) return {};
+    const auto* typed = static_cast<const T*>(values);
+    return {typed, typed + count};
+}
+
+snt::dip::ValueNodeData callback_value(
+    snt_dip_value_type type, const void* values, size_t count, const size_t* shape, size_t rank, const char* units
+) {
+    if ((count && !values) || (rank && !shape))
+        throw std::invalid_argument("value and shape buffers are required for nonzero sizes");
+    size_t expected = 1;
+    snt::val::Array::ShapeType dimensions;
+    for (size_t i = 0; i < rank; ++i) {
+        if (shape[i] && expected > std::numeric_limits<size_t>::max() / shape[i])
+            throw std::invalid_argument("array shape overflows size_t");
+        expected *= shape[i];
+        dimensions.push_back(shape[i]);
+    }
+    if (expected != count)
+        throw std::invalid_argument("value count does not match the result shape");
+    if (!rank) dimensions = {1};
+    snt::dip::ValueNodeData result;
+    switch (type) {
+    case SNT_DIP_VALUE_BOOL: {
+        std::vector<bool> booleans;
+        for (auto value : callback_values<int>(values, count)) booleans.push_back(value != 0);
+        result.value = std::make_unique<snt::val::ArrayValueBool>(booleans, dimensions);
+        break;
+    }
+    case SNT_DIP_VALUE_INT64:
+        result.value = std::make_unique<snt::val::ArrayValueInt64>(callback_values<int64_t>(values, count), dimensions);
+        break;
+    case SNT_DIP_VALUE_UINT64:
+        result.value = std::make_unique<snt::val::ArrayValueUint64>(callback_values<uint64_t>(values, count), dimensions);
+        break;
+    case SNT_DIP_VALUE_FLOAT64:
+        result.value = std::make_unique<snt::val::ArrayValueFloat64>(callback_values<double>(values, count), dimensions);
+        break;
+    case SNT_DIP_VALUE_STRING: {
+        std::vector<std::string> strings;
+        for (auto value : callback_values<const char*>(values, count)) {
+            if (!value) throw std::invalid_argument("string elements must not be NULL");
+            strings.emplace_back(value);
+        }
+        result.value = std::make_unique<snt::val::ArrayValueStr>(strings, dimensions);
+        break;
+    }
+    default: throw std::invalid_argument("unsupported callback result type");
+    }
+    if (units && *units) {
+        if (type == SNT_DIP_VALUE_BOOL || type == SNT_DIP_VALUE_STRING)
+            throw std::invalid_argument("only numerical callback results support units");
+        result.units = snt::puq::Quantity(units);
+    }
+    return result;
+}
+
+snt::dip::ValueNode::PointerType callback_node(const char* path, snt::dip::ValueNodeData data, size_t rank) {
+    if (!path || !*path) throw std::invalid_argument("a nonempty result node path is required");
+    const snt::dip::Path name(path);
+    snt::dip::ValueNode::PointerType node;
+    switch (data.value->get_dtype()) {
+    case snt::core::DataType::Boolean:
+        node = std::make_shared<snt::dip::BooleanNode>(name, std::move(data.value)); break;
+    case snt::core::DataType::String:
+        node = std::make_shared<snt::dip::StringNode>(name, std::move(data.value)); break;
+    case snt::core::DataType::Float64:
+        node = std::make_shared<snt::dip::FloatNode>(name, std::move(data.value), data.units); break;
+    default:
+        node = std::make_shared<snt::dip::IntegerNode>(name, std::move(data.value), data.units); break;
+    }
+    if (rank) {
+        node->value_shape = node->value->get_shape();
+        node->dimension.clear();
+        for (auto size : node->value_shape) node->dimension.push_back({size, size});
+    }
+    return node;
+}
+
 snt::dip::ExportFormat export_format(snt_dip_export_format format) {
     switch (format) {
     case SNT_DIP_EXPORT_CPP:
@@ -85,6 +212,121 @@ extern "C" int snt_dip_parser_create(snt_dip** result, snt_dip_error* error) {
     } catch (const std::exception& exception) {
         return fail(error, exception);
     }
+}
+
+extern "C" int snt_dip_parser_add_function_value(
+    snt_dip* dip, const char* name, snt_dip_function_callback callback,
+    void* user_data, snt_dip_function_destroy destroy, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!dip || dip->parsed || !name || !*name || !callback)
+            throw std::invalid_argument("unparsed DIP, nonempty name, and callback are required");
+        auto state = std::make_shared<CallbackState>();
+        state->callback = callback;
+        state->user_data = user_data;
+        dip->parser.add_function_value(name, [state, name = std::string(name)](
+            const snt::dip::Environment& env, const snt::dip::FunctionArguments& args
+        ) { return invoke_callback(*state, name, false, env, args).value; });
+        state->destroy = destroy;
+    });
+}
+
+extern "C" int snt_dip_parser_add_function_nodes(
+    snt_dip* dip, const char* name, snt_dip_function_callback callback,
+    void* user_data, snt_dip_function_destroy destroy, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!dip || dip->parsed || !name || !*name || !callback)
+            throw std::invalid_argument("unparsed DIP, nonempty name, and callback are required");
+        auto state = std::make_shared<CallbackState>();
+        state->callback = callback;
+        state->user_data = user_data;
+        dip->parser.add_function_nodes(name, [state, name = std::string(name)](
+            const snt::dip::Environment& env, const snt::dip::FunctionArguments& args
+        ) { return invoke_callback(*state, name, true, env, args).nodes; });
+        state->destroy = destroy;
+    });
+}
+
+extern "C" size_t snt_dip_function_argument_count(const snt_dip_function_context* context) {
+    return context ? context->arguments.size() : 0;
+}
+
+extern "C" int snt_dip_function_argument(
+    const snt_dip_function_context* context, size_t index, snt_dip_node** result, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!context || !result) throw std::invalid_argument("context and node output are required");
+        *result = nullptr;
+        *result = snapshot_node(context->arguments.at(index)).release();
+    });
+}
+
+extern "C" int snt_dip_function_get_node(
+    const snt_dip_function_context* context, const char* path, snt_dip_node** result, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!context || !path || !result) throw std::invalid_argument("context, path and node output are required");
+        *result = nullptr;
+        const auto node = context->environment.get_node(path);
+        node->validate_definition();
+        (void)context->environment.request_node_data("?" + std::string(path));
+        *result = snapshot_node(node).release();
+    });
+}
+
+extern "C" int snt_dip_function_result_set_value(
+    snt_dip_function_result* result, snt_dip_value_type type, const void* values, size_t count,
+    const size_t* shape, size_t rank, const char* units, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!result || result->nodes_function) throw std::invalid_argument("a value-function result is required");
+        result->value = callback_value(type, values, count, shape, rank, units);
+        result->assigned = true;
+    });
+}
+
+extern "C" int snt_dip_function_result_set_value_from_node(
+    snt_dip_function_result* result, const snt_dip_node* node, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!result || result->nodes_function) throw std::invalid_argument("a value-function result is required");
+        const auto current = cursor(node);
+        result->value = {current.get_value(), current.get_units()};
+        result->assigned = true;
+    });
+}
+
+extern "C" int snt_dip_function_result_add_node(
+    snt_dip_function_result* result, const char* path, snt_dip_value_type type, const void* values, size_t count,
+    const size_t* shape, size_t rank, const char* units, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!result || !result->nodes_function) throw std::invalid_argument("a node-function result is required");
+        result->nodes.push_back(callback_node(path, callback_value(type, values, count, shape, rank, units), rank));
+    });
+}
+
+extern "C" int snt_dip_function_result_add_node_from_node(
+    snt_dip_function_result* result, const char* path, const snt_dip_node* node, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!result || !result->nodes_function || !path || !*path)
+            throw std::invalid_argument("node-function result and nonempty path are required");
+        const auto original = cursor(node).get_node();
+        auto copy = std::dynamic_pointer_cast<snt::dip::ValueNode>(original->clone(snt::dip::Path(path), 0));
+        copy->value_dtype = original->value_dtype;
+        result->nodes.push_back(std::move(copy));
+    });
+}
+
+extern "C" int snt_dip_function_result_set_error(
+    snt_dip_function_result* result, const char* message, snt_dip_error* error
+) {
+    return node_call(error, [&] {
+        if (!result || !message) throw std::invalid_argument("result and error message are required");
+        result->message = message;
+    });
 }
 
 extern "C" int snt_dip_parser_add_string(snt_dip* dip, const char* source, snt_dip_error* error) {

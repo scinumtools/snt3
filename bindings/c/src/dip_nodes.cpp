@@ -108,7 +108,10 @@ extern "C" int snt_dip_node_get_link_target(
 extern "C" int snt_dip_node_get_path(
     const snt_dip_node* node, char* buffer, size_t capacity, size_t* required, snt_dip_error* error
 ) {
-    return node_call(error, [&] { copy_string(cursor(node).get_path(), buffer, capacity, required, error); });
+    return node_call(error, [&] {
+        (void)cursor(node);
+        copy_string(node->path, buffer, capacity, required, error);
+    });
 }
 
 extern "C" int snt_dip_node_get_child(
@@ -212,6 +215,20 @@ extern "C" int snt_dip_node_get_value_size(const snt_dip_node* node, size_t* res
         const auto value = cursor(node).get_value();
         if (!value) throw std::invalid_argument("node has no scalar or array value");
         *result = value->get_size();
+    });
+}
+
+extern "C" int snt_dip_node_has_value(const snt_dip_node* node, int* result, snt_dip_error* error) {
+    return node_call(error, [&] {
+        if (!result) throw std::invalid_argument("value-presence output is required");
+        *result = cursor(node).get_node()->value ? 1 : 0;
+    });
+}
+
+extern "C" int snt_dip_node_is_array(const snt_dip_node* node, int* result, snt_dip_error* error) {
+    return node_call(error, [&] {
+        if (!result) throw std::invalid_argument("array-kind output is required");
+        *result = cursor(node).get_node()->dimension.empty() ? 0 : 1;
     });
 }
 

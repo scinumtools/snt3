@@ -1,7 +1,7 @@
 //! Raw declarations for the supported part of the SNT3 C ABI.
 #![allow(non_camel_case_types)]
 
-use std::ffi::{c_char, c_int};
+use std::ffi::{c_char, c_int, c_void};
 
 #[repr(C)]
 pub struct snt_dip {
@@ -11,6 +11,22 @@ pub struct snt_dip {
 pub struct snt_dip_node {
     _private: [u8; 0],
 }
+#[repr(C)]
+pub struct snt_dip_function_context {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_dip_function_result {
+    _private: [u8; 0],
+}
+pub type snt_dip_function_callback = Option<
+    unsafe extern "C" fn(
+        *const snt_dip_function_context,
+        *mut snt_dip_function_result,
+        *mut c_void,
+    ) -> c_int,
+>;
+pub type snt_dip_function_destroy = Option<unsafe extern "C" fn(*mut c_void)>;
 #[repr(C)]
 pub struct snt_dip_comparison {
     _private: [u8; 0],
@@ -77,6 +93,82 @@ impl Default for snt_dip_difference {
 }
 
 extern "C" {
+    pub fn snt_dip_node_is_array(
+        node: *const snt_dip_node,
+        result: *mut c_int,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_parser_add_function_value(
+        dip: *mut snt_dip,
+        name: *const c_char,
+        callback: snt_dip_function_callback,
+        user_data: *mut c_void,
+        destroy: snt_dip_function_destroy,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_parser_add_function_nodes(
+        dip: *mut snt_dip,
+        name: *const c_char,
+        callback: snt_dip_function_callback,
+        user_data: *mut c_void,
+        destroy: snt_dip_function_destroy,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_function_argument_count(context: *const snt_dip_function_context) -> usize;
+    pub fn snt_dip_function_argument(
+        context: *const snt_dip_function_context,
+        index: usize,
+        node: *mut *mut snt_dip_node,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_function_get_node(
+        context: *const snt_dip_function_context,
+        path: *const c_char,
+        node: *mut *mut snt_dip_node,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_function_result_set_value(
+        result: *mut snt_dip_function_result,
+        value_type: c_int,
+        values: *const c_void,
+        count: usize,
+        shape: *const usize,
+        rank: usize,
+        units: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_function_result_set_value_from_node(
+        result: *mut snt_dip_function_result,
+        node: *const snt_dip_node,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_function_result_add_node(
+        result: *mut snt_dip_function_result,
+        path: *const c_char,
+        value_type: c_int,
+        values: *const c_void,
+        count: usize,
+        shape: *const usize,
+        rank: usize,
+        units: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_function_result_add_node_from_node(
+        result: *mut snt_dip_function_result,
+        path: *const c_char,
+        node: *const snt_dip_node,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_function_result_set_error(
+        result: *mut snt_dip_function_result,
+        message: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_node_has_value(
+        node: *const snt_dip_node,
+        result: *mut c_int,
+        error: *mut snt_dip_error,
+    ) -> c_int;
     pub fn snt_dip_parser_create(out: *mut *mut snt_dip, error: *mut snt_dip_error) -> c_int;
     pub fn snt_dip_parser_free(dip: *mut snt_dip);
     pub fn snt_dip_parser_add_string(

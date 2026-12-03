@@ -12,6 +12,16 @@ extern "C" {
 typedef struct snt_dip snt_dip;
 /** Opaque read-only node view. It is owned by the caller and borrows its parser. */
 typedef struct snt_dip_node snt_dip_node;
+/** Borrowed callback context/result, valid only during the callback. */
+typedef struct snt_dip_function_context snt_dip_function_context;
+typedef struct snt_dip_function_result snt_dip_function_result;
+/** Return zero on success. Use result_set_error to supply a copied diagnostic.
+ * Callbacks and destroy functions must not throw or unwind across the C ABI.
+ */
+typedef int (*snt_dip_function_callback)(
+    const snt_dip_function_context*, snt_dip_function_result*, void* user_data
+);
+typedef void (*snt_dip_function_destroy)(void* user_data);
 /** Opaque, owned result of comparing two DIPH5 files. */
 typedef struct snt_dip_comparison snt_dip_comparison;
 /** Error code and diagnostic message returned by a DIP ABI function. */
@@ -126,6 +136,54 @@ typedef struct {
 
 /** Create a DIPL parser. */
 int snt_dip_parser_create(snt_dip** result, snt_dip_error* error);
+/** Register before parsing. On success, user_data is owned by the registration
+ * and destroy (if non-NULL) runs once when its last native owner is released.
+ * On failure, ownership remains with the caller. Executable callbacks are not persisted.
+ */
+int snt_dip_parser_add_function_value(
+    snt_dip* dip, const char* name, snt_dip_function_callback callback,
+    void* user_data, snt_dip_function_destroy destroy, snt_dip_error* error
+);
+int snt_dip_parser_add_function_nodes(
+    snt_dip* dip, const char* name, snt_dip_function_callback callback,
+    void* user_data, snt_dip_function_destroy destroy, snt_dip_error* error
+);
+size_t snt_dip_function_argument_count(const snt_dip_function_context* context);
+/** Return an owned independent snapshot; use the standard node getters and node_free.
+ * Snapshots remain valid after the callback and parser are released.
+ */
+int snt_dip_function_argument(
+    const snt_dip_function_context* context, size_t index, snt_dip_node** result, snt_dip_error* error
+);
+/** Snapshot an already-evaluated local value node by path. */
+int snt_dip_function_get_node(
+    const snt_dip_function_context* context, const char* path, snt_dip_node** result, snt_dip_error* error
+);
+/** Copy result data. Supported types: BOOL (int[]), INT64, UINT64, FLOAT64,
+ * STRING (const char*[]). Rank zero requires count=1; otherwise shape must
+ * contain rank dimensions whose product is count. Empty arrays allow NULL values.
+ * Units may be NULL; they apply only to numerical values. All input buffers are copied.
+ */
+int snt_dip_function_result_set_value(
+    snt_dip_function_result* result, snt_dip_value_type type, const void* values, size_t count,
+    const size_t* shape, size_t rank, const char* units, snt_dip_error* error
+);
+int snt_dip_function_result_set_value_from_node(
+    snt_dip_function_result* result, const snt_dip_node* node, snt_dip_error* error
+);
+/** Append a named node to a node-function result, copying its value and units. */
+int snt_dip_function_result_add_node(
+    snt_dip_function_result* result, const char* path, snt_dip_value_type type,
+    const void* values, size_t count, const size_t* shape, size_t rank,
+    const char* units, snt_dip_error* error
+);
+/** Copy a complete value node, including metadata, under the given result path. */
+int snt_dip_function_result_add_node_from_node(
+    snt_dip_function_result* result, const char* path, const snt_dip_node* node, snt_dip_error* error
+);
+int snt_dip_function_result_set_error(
+    snt_dip_function_result* result, const char* message, snt_dip_error* error
+);
 /** Register a named schema body from a string. */
 int snt_dip_parser_add_schema_string(snt_dip* dip, const char* name, const char* source, snt_dip_error* error);
 /** Register a named schema body from a file. */
@@ -199,6 +257,10 @@ int snt_dip_node_get_type(const snt_dip_node* node, snt_dip_value_type* result, 
 int snt_dip_node_get_shape(const snt_dip_node* node, size_t* dimensions, size_t capacity, size_t* rank, snt_dip_error* error);
 /** Return the flattened scalar/array element count. */
 int snt_dip_node_get_value_size(const snt_dip_node* node, size_t* result, snt_dip_error* error);
+/** Distinguish an explicit none value from a present scalar or empty array. */
+int snt_dip_node_has_value(const snt_dip_node* node, int* result, snt_dip_error* error);
+/** Distinguish array declarations (including singleton/empty arrays) from scalars. */
+int snt_dip_node_is_array(const snt_dip_node* node, int* result, snt_dip_error* error);
 int snt_dip_node_get_bool_at(const snt_dip_node* node, size_t index, int* result, snt_dip_error* error);
 int snt_dip_node_get_int64_at(const snt_dip_node* node, size_t index, int64_t* result, snt_dip_error* error);
 int snt_dip_node_get_uint64_at(const snt_dip_node* node, size_t index, uint64_t* result, snt_dip_error* error);

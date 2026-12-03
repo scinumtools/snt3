@@ -20,6 +20,18 @@ after parsing or loading DIPH5. All three use the usual status/error contract.
 `snt_dip_format_file` reads the nearest DIPfile's format settings. Both use the
 usual required-buffer query and return UTF-8 text.
 
+Register DIPL host callbacks with `snt_dip_parser_add_function_value` or
+`snt_dip_parser_add_function_nodes` before parsing. Callbacks receive a scoped
+context and result builder. Use `snt_dip_function_argument` or
+`snt_dip_function_get_node` to obtain owned snapshots, readable with the same
+node getters below. These snapshots may outlive the parser. Build values or
+named nodes with `snt_dip_function_result_*`; all buffers are copied. The
+`*_from_node` helpers preserve native data and, for node copies, metadata.
+Return nonzero on failure and use `snt_dip_function_result_set_error` for a
+copied diagnostic. User-data ownership transfers only on successful
+registration; the optional destroy function runs once when the last native
+owner is released. Never throw or unwind across the C ABI.
+
 ## Typed DIPL reads
 
 After parsing or loading an environment, `snt_dip_environment_get_node`

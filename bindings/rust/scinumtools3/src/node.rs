@@ -62,6 +62,18 @@ impl Drop for Node<'_> {
     }
 }
 impl Node<'_> {
+    pub fn is_array(&self) -> Result<bool> {
+        let mut array = 0;
+        self.scalar(|e| unsafe { ffi::snt_dip_node_is_array(self.raw.as_ptr(), &mut array, e) })?;
+        Ok(array != 0)
+    }
+    pub fn has_value(&self) -> Result<bool> {
+        let mut present = 0;
+        self.scalar(|e| unsafe {
+            ffi::snt_dip_node_has_value(self.raw.as_ptr(), &mut present, e)
+        })?;
+        Ok(present != 0)
+    }
     pub fn path(&self) -> Result<String> {
         read_string(|b, n, r, e| unsafe {
             ffi::snt_dip_node_get_path(self.raw.as_ptr(), b, n, r, e)

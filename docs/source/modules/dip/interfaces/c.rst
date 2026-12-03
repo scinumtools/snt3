@@ -73,6 +73,10 @@ Common workflows
    * - Read typed values or arrays
      - ``snt_dip_node_get_*`` and ``snt_dip_node_copy_*_array``
      - C scalar or caller-owned array
+   * - Register host functions
+     - ``snt_dip_parser_add_function_value`` or ``add_function_nodes``;
+       read argument nodes; fill the callback result
+     - Computed value or generated nodes during parsing
    * - Persist, export, or report
      - ``snt_dip_environment_save``; ``generate``; ``generate_report``
      - DIPH5, generated source, or report file
@@ -106,6 +110,64 @@ Common workflows
    }
    snt_dip_parser_free(dip);
 
+Host functions
+~~~~~~~~~~~~~~
+
+Register value or node callbacks before parsing. The core applies the same
+argument rules, reference resolution, units, and target validation as C++.
+Callbacks run synchronously. Read arguments using the standard node getters:
+
+.. code-block:: c
+
+   static int twice(const snt_dip_function_context* context,
+                    snt_dip_function_result* result, void* user_data) {
+       snt_dip_error error = {0};
+       snt_dip_node* argument = NULL;
+       int64_t value = 0;
+       if (snt_dip_function_argument_count(context) != 1) {
+           snt_dip_function_result_set_error(result, "twice expects one argument", &error);
+           return 1;
+       }
+       int status = snt_dip_function_argument(context, 0, &argument, &error);
+       if (!status) status = snt_dip_node_get_int64(argument, &value, &error);
+       snt_dip_node_free(argument);
+       if (status) return status;
+       if (value > INT64_MAX / 2 || value < INT64_MIN / 2) {
+           snt_dip_function_result_set_error(result, "integer overflow", &error);
+           return 1;
+       }
+       value *= 2;
+       return snt_dip_function_result_set_value(
+           result, SNT_DIP_VALUE_INT64, &value, 1, NULL, 0, NULL, &error);
+   }
+
+Register ``twice`` with
+``snt_dip_parser_add_function_value(dip, "twice", twice, NULL, NULL, &error)``
+and evaluate ``answer int = twice(21)`` to obtain ``42``.
+
+The callback context and result builder are borrowed for the invocation.
+``snt_dip_function_argument`` and ``snt_dip_function_get_node`` return owned,
+independent value-node snapshots. Free them with ``snt_dip_node_free``; these
+snapshots may outlive both callback and parser. References retain units, shape,
+type, and metadata; literals produce unnamed nodes. ``get_node`` reads an
+already-evaluated local value and participates in dependency recording.
+
+Return zero after setting a value result or appending generated nodes.
+Result builders copy all buffers. Rank zero means a scalar with one value;
+array dimensions must multiply to the supplied element count. Supported
+primitive buffers are ``int`` booleans, ``int64_t``, ``uint64_t``, ``double``,
+or an array of UTF-8 string pointers. Empty arrays allow a null value buffer.
+The ``*_from_node`` builders preserve existing native data; copying a complete
+node also preserves its metadata. Explicit ``none`` nodes may be read as
+arguments with ``snt_dip_node_has_value``.
+
+On failure, return nonzero; ``snt_dip_function_result_set_error`` copies a
+custom diagnostic. Callback code must not throw or unwind across C, and must
+not reenter parsing on the same parser. Registration takes ownership of
+``user_data`` only on success. Its optional destroy function runs once after
+all native owners of the registration are released. Functions are executable
+host state and are not restored from DIPH5.
+
 Every node returned by ``snt_dip_node_get_child``, ``get_item``, ``get_element``,
 or ``get_entry`` is independently owned. Free it with ``snt_dip_node_free``
 before the parser. Comparison strings and index pointers borrow the comparison
@@ -125,8 +187,8 @@ Current limitations and differences
 Compared with the canonical C++ implementation:
 
 - The ABI exposes opaque parser and node handles, typed scalar/array getters,
-  metadata, persistence, export, reports, and snapshot comparison. It does not
-  expose host callbacks, adapters, semantic descriptions/previews, or the
+  metadata, host callbacks, persistence, export, reports, and snapshot comparison. It does not
+  expose adapters, semantic descriptions/previews, or the
   C++ editing, guided-setup, and experiment classes.
 - Dependency graphs can be recorded for persistence and reports, but the ABI
   has no graph-traversal interface.
@@ -156,6 +218,21 @@ Parser and input registration
 - ``snt_dip_parser_get(dip, path, buffer, capacity, &error)`` and
   ``snt_dip_environment_get_node(dip, path, &node, &error)``.
 
+Host function callbacks
+~~~~~~~~~~~~~~~~~~~~~~~
+
+- ``snt_dip_parser_add_function_value`` and ``snt_dip_parser_add_function_nodes``
+  register a ``snt_dip_function_callback`` with optional
+  ``snt_dip_function_destroy`` and user data.
+- ``snt_dip_function_argument_count`` returns the positional argument count.
+- ``snt_dip_function_argument`` and ``snt_dip_function_get_node`` return owned
+  snapshots readable with the standard node API.
+- ``snt_dip_function_result_set_value`` and
+  ``snt_dip_function_result_set_value_from_node`` supply value results.
+- ``snt_dip_function_result_add_node`` and
+  ``snt_dip_function_result_add_node_from_node`` append named node results.
+- ``snt_dip_function_result_set_error`` copies a callback diagnostic.
+
 Node hierarchy and values
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -166,6 +243,8 @@ Node hierarchy and values
   ``snt_dip_node_get_entry``.
 - ``snt_dip_node_get_size``, ``snt_dip_node_get_type``,
   ``snt_dip_node_get_shape``, and ``snt_dip_node_get_value_size``.
+- ``snt_dip_node_has_value`` distinguishes ``none`` from a present value;
+  ``snt_dip_node_is_array`` distinguishes array declarations from scalars.
 - ``snt_dip_node_get_bool``, ``snt_dip_node_get_int64``,
   ``snt_dip_node_get_uint64``, ``snt_dip_node_get_double``, and
   ``snt_dip_node_get_string``.

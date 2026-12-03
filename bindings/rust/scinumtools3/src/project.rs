@@ -87,6 +87,24 @@ impl Project {
         )?;
         Ok(())
     }
+    /// Register a value-producing closure before parsing. Arguments are standard node snapshots.
+    pub fn add_function_value<F>(&mut self, name: &str, callback: F) -> Result<()>
+    where
+        F: Fn(&crate::FunctionContext<'_>, &[Node<'_>]) -> Result<crate::ValueNodeData> + 'static,
+    {
+        self.ensure_unparsed()?;
+        crate::functions::register_value(self.raw.as_ptr(), name, callback)
+    }
+
+    /// Register a closure producing named value nodes before parsing.
+    pub fn add_function_nodes<F>(&mut self, name: &str, callback: F) -> Result<()>
+    where
+        F: Fn(&crate::FunctionContext<'_>, &[Node<'_>]) -> Result<Vec<crate::FunctionNode>>
+            + 'static,
+    {
+        self.ensure_unparsed()?;
+        crate::functions::register_nodes(self.raw.as_ptr(), name, callback)
+    }
     pub fn add_file(&mut self, path: impl AsRef<Path>) -> Result<()> {
         self.ensure_unparsed()?;
         let path = path_text(path.as_ref())?;
