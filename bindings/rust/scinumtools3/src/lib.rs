@@ -1,9 +1,11 @@
-//! Safe, owned access to SNT3 DIPL projects and DIPH5 archives.
+//! Safe native bindings organized as `puq`, `mat`, and `dip`, following C++.
 
 mod comparison;
 mod format;
 mod functions;
+pub mod dip;
 pub mod mat;
+pub mod puq;
 mod node;
 mod project;
 mod shared;

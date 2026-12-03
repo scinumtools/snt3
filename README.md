@@ -152,7 +152,7 @@ length = Quantity(3.048, "m").convert("US_ft")
 print(length.to_string())
 
 water = Substance("H2O")
-print(water.data_composite().sum.mass.to_string())
+print(water.component_mass.to_string())
 
 env = DIP.load("parameters.dip")
 
@@ -164,44 +164,32 @@ The one-line loader also accepts `.dipl` files, a `DIPfile` project manifest,
 and `.diph5` archives. Use a `DIP` parser when combining inputs or adding
 custom units, schemas, and overrides before evaluation.
 
-Read the same file through the C ABI (link against `snt-c`):
-
-```c
-#include <snt/c/dip.h>
-#include <inttypes.h>
-#include <stdio.h>
-
-int main(void) {
-  snt_dip* parser = NULL;
-  snt_dip_node* node = NULL;
-  snt_dip_error error = {0};
-  int64_t steps = 0;
-  int status = snt_dip_parser_create(&parser, &error) ||
-      snt_dip_parser_add_file(parser, "parameters.dip", &error) ||
-      snt_dip_parser_parse(parser, &error) ||
-      snt_dip_environment_get_node(parser, "simulation.time.steps", &node, &error) ||
-      snt_dip_node_get_int64(node, &steps, &error);
-  if (status) fprintf(stderr, "%s\n", error.message);
-  else printf("%" PRId64 "\n", steps);
-  snt_dip_node_free(node);
-  snt_dip_parser_free(parser);
-  return status;
-}
-```
+The C ABI exposes the same modules through `snt_puq_*`, `snt_mat_*`, and
+`snt_dip_*` functions. See the [complete C example](https://scinumtools.github.io/snt3/integrations/c.html#same-operations-across-interfaces)
+for the corresponding calls and explicit handle cleanup.
 
 Use the safe Rust crate after `cargo add scinumtools3`:
 
 ```rust
-use scinumtools3::{mat, Project};
+use scinumtools3 as snt;
 
-fn main() -> scinumtools3::Result<()> {
-    let project = Project::load("parameters.dip")?;
-    println!("{}", project.node("simulation.fluid.density")?.as_f64()?);
-    println!("{}", project.node("simulation.time.steps")?.as_i64()?);
-    println!("{}", mat::substance("H2O")?.json()?);
+fn main() -> snt::Result<()> {
+    let length = snt::puq::Quantity::new("3.048*m")?;
+    println!("{}", length.convert("US_ft")?.to_string()?);
+
+    let water = snt::mat::Substance::new("H2O")?;
+    println!("{}", water.get_component_mass()?.to_string()?);
+
+    let env = snt::dip::DIP::load("parameters.dip")?;
+    println!("{}", env.cursor("simulation.fluid.density")?.as_value::<f64>()?);
+    println!("{}", env.cursor("simulation.time.steps")?.as_value::<i64>()?);
     Ok(())
 }
 ```
+
+The same modules and object names carry across the APIs. Rust uses `new`,
+`Result`/`?`, and fallible cursors; C uses module/type prefixes and explicit
+handle cleanup.
 
 See the [C guide](https://scinumtools.github.io/snt3/modules/dip/interfaces/c.html)
 and [Rust guide](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html)

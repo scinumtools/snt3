@@ -196,6 +196,9 @@ int snt_dip_parser_add_override_file(snt_dip* dip, const char* path, snt_dip_err
 int snt_dip_parser_add_string(snt_dip* dip, const char* source, snt_dip_error* error);
 /** Add a DIPL source file to a parser. */
 int snt_dip_parser_add_file(snt_dip* dip, const char* path, snt_dip_error* error);
+/** Register a named source or custom unit, with the native DIP calling convention. */
+int snt_dip_parser_add_source(snt_dip* dip, const char* name, const char* path, snt_dip_error* error);
+int snt_dip_parser_add_unit(snt_dip* dip, const char* name, const char* expression, snt_dip_error* error);
 /** Add a DIPfile project manifest to a parser. */
 int snt_dip_parser_add_project(snt_dip* dip, const char* path, snt_dip_error* error);
 /** Format DIPL source text. Pass NULL options to use the defaults.

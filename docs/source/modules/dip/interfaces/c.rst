@@ -210,6 +210,8 @@ Parser and input registration
 
 - ``snt_dip_parser_create(&dip, &error)`` and ``snt_dip_parser_free(dip)``.
 - ``snt_dip_parser_add_string`` and ``snt_dip_parser_add_file``.
+- ``snt_dip_parser_add_source(dip, name, path, &error)`` registers a named
+  source; ``snt_dip_parser_add_unit`` registers a named unit.
 - ``snt_dip_parser_add_schema_string``, ``snt_dip_parser_add_schema_file``,
   ``snt_dip_parser_add_override_string``, and
   ``snt_dip_parser_add_override_file``.

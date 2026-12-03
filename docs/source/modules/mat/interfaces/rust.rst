@@ -3,40 +3,46 @@
 Rust
 ====
 
-The ``mat`` module returns canonical JSON records for dependency-free access
-to every typed field.
+The ``scinumtools3::mat`` module exposes ``Element``, ``Substance``,
+``Material``, ``MatterSpec``, and ``Norm`` with the same roles as C++.
+Objects own native C++ instances, and physical getters return the shared
+``puq::Quantity`` type.
 
 Basic examples
 --------------
 
-Evaluate a formula using the ``scinumtools3`` crate:
+Add ``scinumtools3`` to the Cargo dependencies and configure its native SDK
+and HDF5 prerequisites as described in the
+:doc:`Rust binding setup <../../../integrations/rust>`.
 
 .. code-block:: rust
 
-   use scinumtools3::mat;
+   use scinumtools3::mat::Substance;
 
-   fn main() -> Result<(), Box<dyn std::error::Error>> {
-       let water = mat::substance("H2O")?;
-       println!("{}", water.json()?);
+   fn main() -> scinumtools3::Result<()> {
+       let water = Substance::new("H2O")?;
+       println!("{}", water.get_component_mass()?.to_string()?);
        Ok(())
    }
 
-Add density and volume inputs for a mixture:
+Use typed matter inputs for a mixture:
 
 .. code-block:: rust
 
-   use scinumtools3::mat::{self, MatterInput};
+   use scinumtools3::{mat::{Material, MatterSpec, Norm}, puq::Quantity};
 
-   fn main() -> Result<(), Box<dyn std::error::Error>> {
-       let matter = MatterInput {
-           mass_density: Some("1.02*g/cm3".into()),
-           volume: Some("1*L".into()),
-           ..Default::default()
-       };
-       let brine = mat::material_with(
-           "0.965 <H2O> 0.035 <NaCl>", "mass_fraction", true, &matter,
+   fn main() -> scinumtools3::Result<()> {
+       let mut brine = Material::with_norm(
+           "0.965 <H2O> 0.035 <NaCl>", Norm::MassFraction,
        )?;
-       println!("{}", brine.json()?);
+       brine.set_matter(&MatterSpec {
+           mass_density: Some(Quantity::new("1.02*g/cm3")?),
+           volume: Some(Quantity::new("1*L")?),
+           ..Default::default()
+       })?;
+       if let Some(mass) = brine.get_mass()? {
+           println!("{}", mass.to_string()?);
+       }
        Ok(())
    }
 
@@ -47,73 +53,79 @@ Common workflows
    :header-rows: 1
 
    * - Task
-     - Call chain
+     - Calls
      - Result
-   * - Evaluate a substance
-     - ``mat::substance``; ``MatResult::json``
-     - ``MatResult``; ``String``
-   * - Add matter inputs
-     - ``MatterInput``; ``mat::substance_with``
-     - ``MatResult``
-   * - Normalize a mixture
-     - ``mat::material_with(expression, normalization, natural, &matter)``
-     - ``MatResult``
-   * - Read individual fields
-     - Parse the JSON returned by ``json()``
-     - Application-defined data structure
-   * - Handle failure
-     - Propagate the crate ``Result``
-     - ``Err`` containing the native message
+   * - Construct a native object
+     - ``Element::new``, ``Substance::new``, ``Material::new``
+     - Owned object with native defaults
+   * - Read atomic or formula mass
+     - ``get_component_mass()`` on Element or Substance
+     - ``Result<Quantity>``
+   * - Read aggregate composition mass
+     - ``get_composite_mass()`` on Substance or Material
+     - ``Result<Quantity>``
+   * - Supply density, volume, or mass
+     - ``set_matter(&MatterSpec)``
+     - Validated native matter state
+   * - Extend composition
+     - ``Substance::add(element, count)`` or ``Material::add(formula, amount)``
+     - Native object recomputed in place
+   * - Read complete canonical records
+     - Compatibility ``element``, ``substance``, ``material`` functions; ``json``
+     - ``MatResult`` and JSON text
 
-.. code-block:: rust
+Matter getters return ``Result<Option<Quantity>>``; ``None`` means the inputs
+do not determine that value. Returned quantities are independent owned values.
+Native objects are released by ``Drop``. Matter updates preserve the previous
+state if validation fails. Errors use ``Result`` and native messages.
 
-   use scinumtools3::mat::{self, MatterInput};
-
-   let matter = MatterInput {
-       mass_density: Some("1.02*g/cm3".into()),
-       volume: Some("1*L".into()),
-       ..Default::default()
-   };
-   let brine = mat::material_with(
-       "0.965 <H2O> 0.035 <NaCl>", "mass_fraction", true, &matter,
-   )?;                                                   // MatResult
-   let json = brine.json()?;                             // String
-
-See the :doc:`Rust binding guide <../../../integrations/rust>` for isotope and
-matter options.
+**DIPL developer tools.** MAT objects are independent of DIPL source tooling.
+The ``dip`` module provides formatting. Use the CLI for standalone DIPL
+validation and linting.
 
 Current limitations and differences
 -----------------------------------
 
-Compared with the canonical C++ implementation:
-
-- The safe wrapper owns a native result and frees it on drop, but
-  ``MatResult::json()`` returns a String rather than typed Rust composition
-  and matter structures. Parse that JSON to access individual fields.
-- Matter inputs and normalization modes are strings. There are no mutable
-  native composition objects, incremental ``add()`` calls, or configurable
-  command objects; each evaluation receives all its inputs at once.
-- Errors use ``Result``. Isotope selection, normalization, and physical
-  assumptions are inherited from C++.
+- The module and type names follow C++; Rust uses ``new``, ``Result``/``?``,
+  and explicit borrowing. Constructors use native default isotope selection.
+- The safe object surface covers construction, mass and matter accessors,
+  particle counts, formatting, and incremental composition updates.
+  Full typed composition-row records, all constructor overloads, and MAT
+  arithmetic operators are not yet wrapped.
+- Existing evaluation functions and ``MatResult::json`` remain available for
+  canonical records and isotope options without changing existing callers.
 
 Binding reference
 -----------------
 
-This is a lookup index, not a sequence to read from top to bottom. Use
-`Common workflows` above to choose a task, then find the exact Rust name
-below. ``Result<T>`` means the call can fail. The Rust API returns canonical
-JSON rather than generated MAT records, so field access happens after parsing
-that JSON.
+Use the workflows above to choose an operation; the following is the complete
+lookup inventory of the current safe MAT surface.
 
-- ``mat::element(expression)`` and ``mat::element_with(expression, natural,
-  &matter)``.
-- ``mat::substance(expression)`` and ``mat::substance_with(expression, natural,
-  &matter)``.
-- ``mat::material(expression)`` and ``mat::material_with(expression,
-  normalization, natural, &matter)``.
-- ``mat::MatterInput`` string fields ``number_density``, ``mass_density``,
-  ``volume``, and ``mass``.
-- ``MatResult::json()`` returns the complete result record as UTF-8 JSON.
+Native objects
+~~~~~~~~~~~~~~
 
-Normalization names are ``number``, ``number_fraction``, and
-``mass_fraction``.
+- ``Element::new(expression)``, ``Substance::new(expression)``,
+  ``Material::new(expression)``.
+- ``Material::with_norm(expression, Norm)``; variants are ``Number``,
+  ``NumberFraction``, and ``MassFraction``.
+- All three objects expose ``to_string``, ``set_matter``, ``get_mass``,
+  ``get_mass_density``, ``get_number_density``, ``get_total_number_density``,
+  ``get_volume``, ``protons``, ``neutrons``, and ``electrons``.
+- ``Element::get_component_mass`` and ``Substance::get_component_mass``.
+- ``Substance::get_composite_mass`` and ``Material::get_composite_mass``.
+- ``Substance::add(expression, proportion: i32)`` and
+  ``Material::add(expression, proportion: f64)``.
+- ``MatterSpec`` owns optional ``Quantity`` fields ``number_density``,
+  ``mass_density``, ``volume``, and ``mass``.
+
+Compatibility evaluation functions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- ``mat::element(expression)`` and ``element_with(expression, natural, &matter)``.
+- ``mat::substance(expression)`` and ``substance_with(expression, natural, &matter)``.
+- ``mat::material(expression)`` and
+  ``material_with(expression, normalization, natural, &matter)``.
+- ``MatterInput`` has optional string fields ``number_density``, ``mass_density``,
+  ``volume``, and ``mass``. Normalization strings are ``number``,
+  ``number_fraction``, and ``mass_fraction``.
+- ``MatResult::json()`` returns the complete canonical record.

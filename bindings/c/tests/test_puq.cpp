@@ -48,3 +48,19 @@ TEST(PUQ, ReportsErrors) {
 
     snt_puq_quantity_free(nullptr);
 }
+
+TEST(PUQ, NativeConstructionAndSizedFormatting) {
+    snt_puq_error error{};
+    snt_puq_quantity* quantity = nullptr;
+    ASSERT_EQ(snt_puq_quantity_create_value(3.048, "m", &quantity, &error), 0);
+    size_t required = 0;
+    ASSERT_EQ(snt_puq_quantity_to_string(quantity, nullptr, 0, &required, &error), 0);
+    EXPECT_GT(required, 1);
+    std::string text(required, '\0');
+    ASSERT_EQ(snt_puq_quantity_to_string(quantity, text.data(), text.size(), &required, &error), 0);
+    EXPECT_STREQ(text.c_str(), "3.048*m");
+    char small[1];
+    EXPECT_NE(snt_puq_quantity_to_string(quantity, small, sizeof(small), &required, &error), 0);
+    EXPECT_NE(snt_puq_quantity_to_string(quantity, nullptr, 0, nullptr, &error), 0);
+    snt_puq_quantity_free(quantity);
+}

@@ -341,6 +341,20 @@ extern "C" int snt_dip_parser_add_string(snt_dip* dip, const char* source, snt_d
     }
 }
 
+extern "C" int snt_dip_parser_add_source(snt_dip* dip, const char* name, const char* path, snt_dip_error* error) {
+    return node_call(error, [&] {
+        if (!dip || dip->parsed || !name || !path) throw std::invalid_argument("unparsed DIP, name, and source path are required");
+        dip->parser.add_source(name, path);
+    });
+}
+
+extern "C" int snt_dip_parser_add_unit(snt_dip* dip, const char* name, const char* expression, snt_dip_error* error) {
+    return node_call(error, [&] {
+        if (!dip || dip->parsed || !name || !expression) throw std::invalid_argument("unparsed DIP, name, and unit expression are required");
+        dip->parser.add_unit(name, expression);
+    });
+}
+
 extern "C" int snt_dip_parser_add_file(snt_dip* dip, const char* path, snt_dip_error* error) {
     try {
         if (!dip || !path)

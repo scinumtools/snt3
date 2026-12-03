@@ -3,7 +3,11 @@
 Rust
 ====
 
-``Project`` wraps the C ABI and returns ``Result`` values.
+The ``dip`` module mirrors the C++ object model: ``DIP`` registers and parses
+input, ``Environment`` owns evaluated data, ``Cursor`` selects paths, and
+``ValueNode`` exposes typed values, units, and metadata. Rust operations return
+``Result`` values; ``DIP::parse(self)`` consumes the parser so the returned
+environment can own its native handles independently.
 
 Basic examples
 --------------
@@ -12,13 +16,13 @@ Parse text with the ``scinumtools3`` crate and read a typed value:
 
 .. code-block:: rust
 
-   use scinumtools3::Project;
+   use scinumtools3::dip::DIP;
 
    fn main() -> Result<(), Box<dyn std::error::Error>> {
-       let mut project = Project::new()?;
-       project.add_source("simulation.steps int = 100")?;
-       project.parse()?;
-       println!("{}", project.node("simulation.steps")?.as_i64()?);  // 100
+       let mut parser = DIP::new()?;
+       parser.add_string("simulation.steps int = 100")?;
+       let env = parser.parse()?;
+       println!("{}", env.get_node("simulation.steps")?.as_i64()?);  // 100
        Ok(())
    }
 
@@ -26,14 +30,14 @@ Apply an override before evaluating a new project:
 
 .. code-block:: rust
 
-   use scinumtools3::Project;
+   use scinumtools3::dip::DIP;
 
    fn main() -> Result<(), Box<dyn std::error::Error>> {
-       let mut project = Project::new()?;
-       project.add_source("simulation.steps int = 100")?;
-       project.add_override("simulation.steps = 200")?;
-       project.parse()?;
-       println!("{}", project.node("simulation.steps")?.as_i64()?);  // 200
+       let mut parser = DIP::new()?;
+       parser.add_string("simulation.steps int = 100")?;
+       parser.add_override_string("simulation.steps = 200")?;
+       let env = parser.parse()?;
+       println!("{}", env.get_node("simulation.steps")?.as_i64()?);  // 200
        Ok(())
    }
 
@@ -47,27 +51,27 @@ Common workflows
      - Call chain
      - Result
    * - Create an empty project
-     - ``Project::new()``
-     - ``Result<Project>``
+     - ``DIP::new()``
+     - ``Result<DIP>``
    * - Load an artifact
-     - ``Project::load(path)``
-     - ``Result<Project>``
+     - ``DIP::load(path)``
+     - ``Result<Environment>``
    * - Compose a project
-     - ``add_source``, ``add_file``, ``add_project``, ``add_schema``,
-       ``add_override``
+     - ``add_string``, ``add_file``, ``add_project``, ``add_schema_string``,
+       ``add_override_string``
      - ``Result<()>``
    * - Evaluate
      - ``parse()``
-     - ``Result<()>``
+     - ``Result<Environment>``
    * - Register host functions
      - ``add_function_value(name, closure)`` or
        ``add_function_nodes(name, closure)`` before ``parse()``
      - Value data or named generated nodes
    * - Read a known value
-     - ``node(path)``; ``as_i64``, ``as_f64``, ``as_string``, ...
-     - ``Node<'_>``; typed ``Result<T>``
+     - ``get_node(path)``; ``as_i64``, ``as_f64``, ``as_string``, ...
+     - ``ValueNode<'_>``; typed ``Result<T>``
    * - Read a collection
-     - ``as_i64_array`` and the other ``as_*_array`` methods; ``entries``
+     - ``cursor(path)``; ``entries`` or the ``as_*_array`` methods
      - ``Vec<T>``; child nodes
    * - Persist or compare
      - ``save(path)``; ``compare_diph5(before, after)``
@@ -78,21 +82,21 @@ Common workflows
 
 .. code-block:: rust
 
-   use scinumtools3::{compare_diph5, Project};
+   use scinumtools3::dip::{compare_diph5, DIP};
 
    fn main() -> Result<(), Box<dyn std::error::Error>> {
-       let mut project = Project::new()?;                 // Project
-       project.add_source(
+       let mut parser = DIP::new()?;                 // DIP
+       parser.add_string(
            "simulation.steps int = 100\nsimulation.samples int[3] = [1, 2, 3]",
        )?;                                                // ()
-       project.add_override("simulation.steps = 200")?;
-       project.parse()?;                                  // ()
+       parser.add_override_string("simulation.steps = 200")?;
+       let env = parser.parse()?;                          // Environment
 
-       let steps = project.node("simulation.steps")?;     // Node<'_>
+       let steps = env.get_node("simulation.steps")?;     // ValueNode<'_>
        println!("{}", steps.as_i64()?);                   // i64
-       println!("{:?}", project.node("simulation.samples")?.as_i64_array()?);
+       println!("{:?}", env.get_node("simulation.samples")?.as_i64_array()?);
 
-       project.save("run.diph5")?;
+       env.save("run.diph5")?;
        let changes = compare_diph5("before.diph5", "run.diph5")?;
        println!("{} changed", changes.changed);
        Ok(())
@@ -101,7 +105,7 @@ Common workflows
 Host functions
 ~~~~~~~~~~~~~~
 
-Callbacks receive a ``FunctionContext`` and a slice of ordinary ``Node``
+Callbacks receive a ``FunctionContext`` and a slice of ordinary ``ValueNode``
 arguments. Literals and references use the canonical C++ argument rules.
 The nodes expose the existing typed getters, units, metadata, provenance, and
 array shape. Use ``context.node(path)`` to read another already-evaluated local
@@ -109,11 +113,11 @@ value. These reads participate in native dependency recording.
 
 .. code-block:: rust
 
-   use scinumtools3::{Error, Project, ValueNodeData};
+   use scinumtools3::{dip::{DIP, ValueNodeData}, Error};
 
    fn main() -> scinumtools3::Result<()> {
-       let mut project = Project::new()?;
-       project.add_function_value("calculate", |_context, arguments| {
+       let mut parser = DIP::new()?;
+       parser.add_function_value("calculate", |_context, arguments| {
            if arguments.len() != 2 {
                return Err(Error("calculate expects two arguments".into()));
            }
@@ -121,11 +125,11 @@ value. These reads participate in native dependency recording.
                arguments[0].as_f64()? * arguments[1].as_f64()?
            ).with_units("cm"))
        })?;
-       project.add_source(
+       parser.add_string(
            "scale float = 10 cm\nresult float = calculate({?scale}, 2) m\n"
        )?;
-       project.parse()?;
-       assert_eq!(project.node("result")?.as_f64()?, 0.2);
+       let env = parser.parse()?;
+       assert_eq!(env.get_node("result")?.as_f64()?, 0.2);
        Ok(())
    }
 
@@ -144,9 +148,9 @@ nodes are scoped to the invocation by Rust lifetimes. Closure errors and
 unwinding panics become parse errors; builds using ``panic=abort`` retain
 Rust's abort behavior. Executable callbacks are not persisted in DIPH5.
 
-Register sources, schemas, overrides, and callbacks before ``parse()``. A project cannot
-be reconfigured after evaluation; create a new ``Project`` instead. Nodes
-borrow their project and must not outlive it. Native handles are released by
+Register strings, named sources, schemas, overrides, and callbacks on ``DIP``
+before ``parse()``. Parsing consumes that builder and returns ``Environment``.
+Nodes and cursors borrow the environment and must not outlive it. Native handles are released by
 Rust's ``Drop`` implementation, including on error.
 
 See the :doc:`Rust binding guide <../../../integrations/rust>` for overrides,
@@ -172,9 +176,11 @@ Compared with the canonical C++ implementation:
   arrays. Use the raw C result-copy helpers for exact native ``float128``
   storage or metadata on generated nodes. Absent values may be inspected as
   arguments; primitive Rust result builders require a present value.
-- A Project is evaluated once. Register sources and overrides before
-  ``parse()`` and create a new Project to evaluate a different configuration.
-  Node handles borrow that project.
+- A ``DIP`` is consumed by ``parse()``. Register inputs first; use a new
+  parser to evaluate another configuration. Nodes borrow the resulting environment.
+- ``Environment::cursor(path)`` is fallible; ``Cursor::as_value::<T>()`` is
+  the Rust counterpart of C++ ``env[path].as<T>()``. Indexing is kept fallible
+  rather than hiding native errors in an indexing operator.
 - The standalone validator and linter are not wrapped. Parsing validates the
   input; use ``snt dip validate`` and ``snt dip lint`` for those checks.
 
@@ -186,19 +192,34 @@ This is a lookup index, not a sequence to read from top to bottom. Use
 below. ``Result<T>`` means the call can fail; properties are shown without
 parentheses and callable names include their arguments.
 
-Project lifecycle
-~~~~~~~~~~~~~~~~~
+DIPL objects and lifecycle
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-- ``Project::new()`` and ``Project::load(path)``.
-- ``add_source(source)``, ``add_file(path)``, and ``add_project(path)``.
-- ``add_schema(name, body)`` and ``add_override(body)``.
+- ``dip::DIP::new()`` creates a parser; ``DIP::load(path)`` and
+  ``Environment::load(path)`` return evaluated environments.
+- ``DIP::add_string(text)``, ``add_file(path)``, ``add_project(path)``,
+  ``add_source(name, path)``, and ``add_unit(name, expression)``.
+- ``add_schema_string(name, body)`` and ``add_override_string(body)``.
 - ``add_function_value(name, closure)`` and ``add_function_nodes(name, closure)``.
-- ``parse()``, ``node(path)``, ``save(path)``, and ``source_files()``.
+- ``parse(self)`` returns ``Environment`` and consumes the parser.
+- ``Environment::get_node(path)``, ``cursor(path)``, ``save(path)``, and
+  ``source_files()``.
+- ``Cursor::get_node()`` and ``as_value::<T>()``; cursor methods also expose
+  the value-node reads listed below.
+- ``FromValueNode`` implements scalar and vector conversions for ``bool``,
+  ``i64``, ``u64``, ``f64``, and ``String``.
+
+The original root-level ``Project`` remains available for compatibility. Its
+``add_source(text)``, ``add_schema``, ``add_override``, and in-place ``parse``
+retain their previous behavior; new code should use the module API above.
+Root-level ``Node`` remains a compatibility name for ``dip::ValueNode``.
 
 Node access
 ~~~~~~~~~~~
 
 - ``path()``, ``kind()``, ``value_type()``, and ``shape()``.
+- ``get_value()`` returns ``ValueNodeData``; ``get_units()`` returns
+  ``Option<puq::Quantity>``. The original ``units()`` string getter remains available.
 - ``has_value()`` and ``is_array()`` distinguish absent values and array declarations.
 - ``as_bool()``, ``as_i64()``, ``as_u64()``, ``as_f64()``, and ``as_string()``.
 - ``as_bool_array()``, ``as_i64_array()``, ``as_u64_array()``,

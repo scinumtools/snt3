@@ -3,12 +3,38 @@
 C ABI
 =====
 
-Evaluate an element, substance, or material into an owned MAT record.
+The C ABI exposes native ``Element``, ``Substance``, and ``Material`` objects
+through corresponding opaque handles, plus compatibility JSON record functions.
 
 Basic examples
 --------------
 
-Evaluate water and print its JSON record. Link against ``snt-c``:
+Create a native Substance and read its component mass as an owned PUQ quantity.
+Link against ``snt-c``:
+
+.. code-block:: c
+
+   #include <snt/c/mat.h>
+   #include <snt/c/puq.h>
+   #include <stdio.h>
+
+   int main(void) {
+       snt_mat_substance* water = NULL;
+       snt_puq_quantity* mass = NULL;
+       snt_mat_error error = {0};
+       snt_puq_error quantity_error = {0};
+       char text[128];
+       int failed = snt_mat_substance_create("H2O", &water, &error) ||
+                    snt_mat_substance_get_component_mass(water, &mass, &error);
+       if (!failed) failed = snt_puq_quantity_format(mass, text, sizeof(text), &quantity_error);
+       if (!failed) puts(text);
+       snt_puq_quantity_free(mass);
+       snt_mat_substance_free(water);
+       return failed;
+   }
+
+Compatibility evaluation functions also expose complete canonical JSON records:
+
 
 .. code-block:: c
 
@@ -66,6 +92,9 @@ Common workflows
    * - Task
      - Call chain
      - Result
+   * - Construct and read native objects
+     - ``snt_mat_*_create``; typed mass/matter getters; matching ``*_free``
+     - Native object and independently owned PUQ quantities
    * - Evaluate a record
      - ``snt_mat_*_eval``
      - Owned ``snt_mat_result*``
@@ -82,7 +111,11 @@ Common workflows
      - Check the integer return value and ``snt_mat_error``
      - ``code`` and borrowed ``message``
 
-The normal chain is evaluate, query the JSON size, allocate the caller-owned
+Native objects expose typed getters and incremental ``add``/``set_matter``
+operations with C++ semantics. Returned quantities are independent of their
+object. Missing derived matter quantities return NULL on success.
+
+For the compatibility JSON API, the normal chain is evaluate, query the JSON size, allocate the caller-owned
 buffer, copy the JSON, then free the result handle. Use
 ``snt_mat_element_eval``, ``snt_mat_substance_eval``, or
 ``snt_mat_material_eval`` at the first step.
@@ -95,11 +128,12 @@ Current limitations and differences
 
 Compared with the canonical C++ implementation:
 
-- Results are opaque handles serialized as JSON. There are no native typed
-  composition getters, mutable Element/Substance/Material objects, or
-  incremental ``add()`` operations.
-- Matter inputs are PUQ expression strings. Optional outputs are JSON
-  ``null``, and quantities contain a scalar ``value``, ``units``, and ``text``.
+- Native objects expose mass and matter getters, particle counts, formatting,
+  ``set_matter``, and incremental composition ``add`` calls. Full composition-row
+  structures and all constructor overloads are not yet exposed as typed C data.
+- Native matter inputs borrow PUQ quantities; absent derived matter outputs
+  are NULL on success. The compatibility evaluation API uses quantity strings
+  and JSON records, where absent values are JSON ``null``.
 - Callers own the serialization buffer and must free every result. Return
   codes and ``snt_mat_error`` replace C++ exceptions. The calculation rules
   and physical limits remain those of the native implementation.
@@ -129,3 +163,56 @@ empty string omits an input. ``normalization`` accepts ``number``,
 Element, Substance, or Material records directly.
 
 Failures report ``code`` and ``message`` through ``snt_mat_error``.
+
+Native object API
+~~~~~~~~~~~~~~~~~
+
+Owned types are ``snt_mat_element``, ``snt_mat_substance``, and
+``snt_mat_material``. ``snt_mat_matter_spec`` borrows optional quantity fields
+``number_density``, ``mass_density``, ``volume``, and ``mass``. Normalization
+constants are ``SNT_MAT_NUMBER``, ``SNT_MAT_NUMBER_FRACTION``, and
+``SNT_MAT_MASS_FRACTION``. The complete native-object function inventory is:
+
+- ``snt_mat_element_create``.
+- ``snt_mat_element_free``.
+- ``snt_mat_element_to_string``.
+- ``snt_mat_element_set_matter``.
+- ``snt_mat_element_get_mass``.
+- ``snt_mat_element_get_mass_density``.
+- ``snt_mat_element_get_number_density``.
+- ``snt_mat_element_get_total_number_density``.
+- ``snt_mat_element_get_volume``.
+- ``snt_mat_element_get_component_mass``.
+- ``snt_mat_element_protons``.
+- ``snt_mat_element_neutrons``.
+- ``snt_mat_element_electrons``.
+- ``snt_mat_substance_create``.
+- ``snt_mat_substance_free``.
+- ``snt_mat_substance_to_string``.
+- ``snt_mat_substance_set_matter``.
+- ``snt_mat_substance_get_mass``.
+- ``snt_mat_substance_get_mass_density``.
+- ``snt_mat_substance_get_number_density``.
+- ``snt_mat_substance_get_total_number_density``.
+- ``snt_mat_substance_get_volume``.
+- ``snt_mat_substance_get_component_mass``.
+- ``snt_mat_substance_get_composite_mass``.
+- ``snt_mat_substance_protons``.
+- ``snt_mat_substance_neutrons``.
+- ``snt_mat_substance_electrons``.
+- ``snt_mat_material_create``.
+- ``snt_mat_material_free``.
+- ``snt_mat_material_to_string``.
+- ``snt_mat_material_set_matter``.
+- ``snt_mat_material_get_mass``.
+- ``snt_mat_material_get_mass_density``.
+- ``snt_mat_material_get_number_density``.
+- ``snt_mat_material_get_total_number_density``.
+- ``snt_mat_material_get_volume``.
+- ``snt_mat_material_get_composite_mass``.
+- ``snt_mat_material_protons``.
+- ``snt_mat_material_neutrons``.
+- ``snt_mat_material_electrons``.
+- ``snt_mat_substance_add``.
+- ``snt_mat_material_add``.
+- ``snt_mat_material_create_with_norm``.

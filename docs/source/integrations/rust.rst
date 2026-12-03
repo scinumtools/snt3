@@ -15,9 +15,9 @@ remain in the C++ core. The
 ``scinumtools3-sys`` crate contains raw declarations; ``scinumtools3`` owns
 the native handles and exposes ``Result``-returning methods.
 
-The Rust crate builds the bundled SNT3 C++ source automatically. Users need a
-C++17 compiler, CMake, and HDF5 development libraries, but do not need a
-separate SNT3 installation. To reuse a native installation, set
+The Rust crate first uses a matching precompiled SDK, with bundled source as
+the fallback. HDF5 development libraries are always required; CMake and a
+C++17 compiler are needed only for a source build. To reuse a native installation, set
 ``SNT3_PREFIX`` to its prefix. In a source checkout, set
 ``SNT3_BUILD_DIR`` to an existing CMake build directory. HDF5 is linked
 through ``pkg-config`` or the environment variables described in
@@ -32,26 +32,28 @@ through ``pkg-config`` or the environment variables described in
    cmake --build build-rust --target snt-c
    SNT3_BUILD_DIR="$PWD/build-rust" cargo test --manifest-path bindings/rust/Cargo.toml
 
-``Project::load`` accepts a ``DIPfile``, a directory containing one, a
+``dip::DIP::load`` returns an ``Environment`` and accepts a ``DIPfile``, a directory containing one, a
 standalone ``.dip`` or ``.dipl`` source, or a ``.diph5`` archive:
 
 .. code-block:: rust
 
-   use scinumtools3::Project;
+   use scinumtools3::dip::DIP;
 
-   let project = Project::load("DIPfile")?;
-   let steps = project.node("simulation.steps")?.as_i64()?;
-   let samples = project.node("simulation.samples")?.as_i64_array()?;
+   let env = DIP::load("DIPfile")?;
+   let steps = env.get_node("simulation.steps")?.as_i64()?;
+   let samples = env.get_node("simulation.samples")?.as_i64_array()?;
    println!("{steps}: {samples:?}");
 
 The binding also provides read-only hierarchy traversal, units, metadata,
-provenance, overrides, DIPH5 saving, and comparison. Register sources and
-overrides before calling ``parse``; create a new ``Project`` for a different
-configuration. The underlying C ABI is currently experimental, so the Rust
+provenance, overrides, DIPH5 saving, and comparison. Register inputs on ``DIP`` before ``parse(self)``, which consumes the parser
+and returns an owning ``Environment``. The original ``Project`` API remains
+available for compatibility. The underlying C ABI is currently experimental, so the Rust
 binding retains 0.x compatibility expectations.
 
-The ``mat`` module evaluates the same typed MAT records as the CLI and REST
-server. Results expose their canonical JSON through ``MatResult::json``, which
+The canonical modules expose ``puq::Quantity``, ``mat::Element``,
+``mat::Substance``, ``mat::Material``, and ``dip::DIP``/``Environment``. MAT
+objects have typed mass and matter getters, while the compatibility evaluation
+functions below produce the same records as the CLI and REST server. Results expose their canonical JSON through ``MatResult::json``, which
 keeps every native field while avoiding an additional serialization dependency:
 
 .. code-block:: rust

@@ -2,11 +2,20 @@
 
 The C binding provides opaque handles over the public SNT C++ classes. Include
 ``snt/c/puq.h`` for PUQ operations, ``snt/c/dip.h`` for DIPL parsing, and
-``snt/c/mat.h`` for typed MAT records.
+``snt/c/mat.h`` for native MAT objects and typed records.
 The interface supports expression evaluation, unit conversion, formatted
 output, explicit destruction, and C-compatible error reporting.
 
-MAT evaluation functions return owned records containing the canonical typed
+Native MAT constructors `snt_mat_element_create`, `snt_mat_substance_create`,
+and `snt_mat_material_create` correspond to C++ `Element`, `Substance`, and
+`Material`. Their mass getters return owned `snt_puq_quantity` handles, shared
+with PUQ conversion and formatting. `snt_mat_matter_spec` borrows optional
+quantities for `*_set_matter`; inputs are copied and validated by the native
+object. Unknown derived matter quantities return NULL on success. Free MAT
+objects with the matching `*_free` function and quantities with
+`snt_puq_quantity_free`.
+
+The existing MAT evaluation functions return owned records containing the canonical typed
 JSON representation. Query the required buffer with `snt_mat_result_json` and
 a null buffer, copy the record into a sufficient buffer, and release it with
 `snt_mat_result_free`. Optional matter arguments are PUQ quantity expressions.

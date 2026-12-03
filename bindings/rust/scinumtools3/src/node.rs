@@ -10,7 +10,7 @@ use std::{
 };
 
 /// A read-only node. Its project remains borrowed for the node's lifetime.
-pub struct Node<'a> {
+pub struct ValueNode<'a> {
     pub(crate) raw: NonNull<ffi::snt_dip_node>,
     pub(crate) _project: PhantomData<&'a Project>,
 }
@@ -56,12 +56,23 @@ impl ValueType {
     pub const FLOAT32: Self = Self(1024);
     pub const FLOAT64: Self = Self(2048);
 }
-impl Drop for Node<'_> {
+impl Drop for ValueNode<'_> {
     fn drop(&mut self) {
         unsafe { ffi::snt_dip_node_free(self.raw.as_ptr()) }
     }
 }
-impl Node<'_> {
+impl ValueNode<'_> {
+    /// Typed value data, including shape and units.
+    pub fn get_value(&self) -> Result<crate::functions::ValueNodeData> {
+        crate::functions::ValueNodeData::from_node(self)
+    }
+    /// Physical units represented by the same Quantity type used by PUQ and MAT.
+    pub fn get_units(&self) -> Result<Option<crate::puq::Quantity>> {
+        self.units()?
+            .as_deref()
+            .map(crate::puq::Quantity::new)
+            .transpose()
+    }
     pub fn is_array(&self) -> Result<bool> {
         let mut array = 0;
         self.scalar(|e| unsafe { ffi::snt_dip_node_is_array(self.raw.as_ptr(), &mut array, e) })?;
@@ -254,7 +265,7 @@ impl Node<'_> {
         })?;
         Ok(count)
     }
-    pub fn entries(&self) -> Result<Vec<(String, Node<'_>)>> {
+    pub fn entries(&self) -> Result<Vec<(String, ValueNode<'_>)>> {
         let mut entries = Vec::new();
         for index in 0..self.len()? {
             let mut required = 0;
@@ -289,7 +300,7 @@ impl Node<'_> {
                 .map_err(|_| Error("C ABI returned invalid UTF-8".into()))?;
             entries.push((
                 name,
-                Node {
+                ValueNode {
                     raw: NonNull::new(raw)
                         .ok_or_else(|| Error("C ABI returned a null child".into()))?,
                     _project: PhantomData,
@@ -392,3 +403,6 @@ impl Node<'_> {
         Ok(values)
     }
 }
+
+/// Compatibility name retained for the original flat Rust API.
+pub use ValueNode as Node;

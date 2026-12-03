@@ -5,6 +5,12 @@ and the safe `scinumtools3` API. The Rust layer owns native handles and
 translates errors; SNT3's C++ core parses and evaluates DIPL and reads/writes
 DIPH5.
 
+The safe crate mirrors native modules and core type names:
+`scinumtools3::puq::Quantity`, `mat::{Element, Substance, Material}`,
+and `dip::{DIP, Environment, Cursor, ValueNode}`. Rust uses `new`,
+`Result`/`?`, and ownership. `DIP::parse(self)` returns an `Environment`;
+the previous flat `Project` API is retained for compatibility.
+
 For a local source build:
 
 ```sh

@@ -75,3 +75,31 @@ TEST(MAT, ReportsErrorsAndSmallBuffers) {
     snt_mat_result_free(result);
     snt_mat_result_free(nullptr);
 }
+
+TEST(MAT, NativeObjectsReturnOwnedQuantities) {
+    snt_mat_error error{};
+    snt_puq_error quantity_error{};
+    snt_mat_substance* water = nullptr;
+    ASSERT_EQ(snt_mat_substance_create("H2O", &water, &error), 0);
+    snt_puq_quantity* volume = nullptr;
+    ASSERT_EQ(snt_mat_substance_get_volume(water, &volume, &error), 0);
+    EXPECT_EQ(volume, nullptr);
+    snt_puq_quantity* mass = nullptr;
+    ASSERT_EQ(snt_mat_substance_get_component_mass(water, &mass, &error), 0);
+    ASSERT_NE(mass, nullptr);
+    snt_mat_substance_free(water);
+    snt_puq_quantity* converted = nullptr;
+    ASSERT_EQ(snt_puq_quantity_convert(mass, "u", &converted, &quantity_error), 0);
+    double value = 0;
+    ASSERT_EQ(snt_puq_quantity_get_value(converted, &value, &quantity_error), 0);
+    EXPECT_NEAR(value, 18.015286, 1e-5);
+    snt_puq_quantity_free(converted);
+    snt_puq_quantity_free(mass);
+    EXPECT_NE(snt_mat_element_create(nullptr, nullptr, &error), 0);
+    snt_mat_material* material = nullptr;
+    EXPECT_NE(snt_mat_material_create_with_norm("H2O", static_cast<snt_mat_norm>(-1), &material, &error), 0);
+    EXPECT_EQ(material, nullptr);
+    snt_mat_element_free(nullptr);
+    snt_mat_substance_free(nullptr);
+    snt_mat_material_free(nullptr);
+}

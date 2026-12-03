@@ -16,7 +16,7 @@ retains shared setup details and additional examples for existing links.
    releases.
 
 The C binding exposes PUQ quantities through ``<snt/c/puq.h>``, DIPL parsing
-through ``<snt/c/dip.h>``, and typed MAT records through ``<snt/c/mat.h>``.
+through ``<snt/c/dip.h>``, and native MAT objects and records through ``<snt/c/mat.h>``.
 It uses opaque handles: C applications hold pointers to SNT objects and
 operate on them through functions, while the implementation remains in C++.
 
@@ -248,3 +248,61 @@ accept null pointers.
 Output buffers belong to the caller. Their capacity must include space for
 the terminating null character; insufficient capacity is reported as an
 error.
+
+Same operations across interfaces
+---------------------------------
+
+This complete C example performs the same PUQ conversion, MAT calculation,
+and DIPL reads as the C++, Python, and Rust examples in the main README.
+Use the README's ``parameters.dip`` and link against ``snt-c``.
+
+.. code-block:: c
+
+   #include <snt/c/puq.h>
+   #include <snt/c/mat.h>
+   #include <snt/c/dip.h>
+   #include <inttypes.h>
+   #include <stdio.h>
+
+   static int print_quantity(const snt_puq_quantity* quantity, snt_puq_error* error) {
+     char text[128];
+     int status = snt_puq_quantity_format(quantity, text, sizeof(text), error);
+     if (!status) puts(text);
+     return status;
+   }
+
+   int main(void) {
+     snt_puq_quantity *length = NULL, *feet = NULL, *molecular_mass = NULL;
+     snt_mat_substance* water = NULL;
+     snt_dip* parser = NULL;
+     snt_dip_node *density = NULL, *steps = NULL;
+     snt_puq_error puq_error = {0};
+     snt_mat_error mat_error = {0};
+     snt_dip_error dip_error = {0};
+     double density_value = 0;
+     int64_t step_count = 0;
+     int status = snt_puq_quantity_create("3.048*m", &length, &puq_error) ||
+         snt_puq_quantity_convert(length, "US_ft", &feet, &puq_error) ||
+         print_quantity(feet, &puq_error) ||
+         snt_mat_substance_create("H2O", &water, &mat_error) ||
+         snt_mat_substance_get_component_mass(water, &molecular_mass, &mat_error) ||
+         print_quantity(molecular_mass, &puq_error) ||
+         snt_dip_parser_create(&parser, &dip_error) ||
+         snt_dip_parser_add_file(parser, "parameters.dip", &dip_error) ||
+         snt_dip_parser_parse(parser, &dip_error) ||
+         snt_dip_environment_get_node(parser, "simulation.fluid.density", &density, &dip_error) ||
+         snt_dip_node_get_double(density, &density_value, &dip_error) ||
+         snt_dip_environment_get_node(parser, "simulation.time.steps", &steps, &dip_error) ||
+         snt_dip_node_get_int64(steps, &step_count, &dip_error);
+     if (status) fprintf(stderr, "%s\n", puq_error.message ? puq_error.message :
+                         mat_error.message ? mat_error.message : dip_error.message);
+     else printf("%g\n%" PRId64 "\n", density_value, step_count);
+     snt_dip_node_free(steps);
+     snt_dip_node_free(density);
+     snt_dip_parser_free(parser);
+     snt_mat_substance_free(water);
+     snt_puq_quantity_free(molecular_mass);
+     snt_puq_quantity_free(feet);
+     snt_puq_quantity_free(length);
+     return status;
+   }

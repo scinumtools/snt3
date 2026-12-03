@@ -471,3 +471,310 @@ extern "C" {
     ) -> c_int;
     pub fn snt_mat_result_free(result: *mut snt_mat_result);
 }
+
+#[repr(C)]
+pub struct snt_puq_quantity {
+    _private: [u8; 0],
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct snt_puq_error {
+    pub code: c_int,
+    pub message: *const c_char,
+}
+impl Default for snt_puq_error {
+    fn default() -> Self {
+        Self {
+            code: 0,
+            message: std::ptr::null(),
+        }
+    }
+}
+#[repr(C)]
+pub struct snt_mat_element {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_mat_substance {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_mat_material {
+    _private: [u8; 0],
+}
+#[repr(C)]
+#[derive(Default)]
+pub struct snt_mat_matter_spec {
+    pub number_density: *const snt_puq_quantity,
+    pub mass_density: *const snt_puq_quantity,
+    pub volume: *const snt_puq_quantity,
+    pub mass: *const snt_puq_quantity,
+}
+
+extern "C" {
+    pub fn snt_puq_quantity_create(
+        expression: *const c_char,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_create_value(
+        value: f64,
+        units: *const c_char,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_to_string(
+        quantity: *const snt_puq_quantity,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_get_value(
+        quantity: *const snt_puq_quantity,
+        result: *mut f64,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_eval(
+        expression: *const c_char,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_convert(
+        quantity: *const snt_puq_quantity,
+        units: *const c_char,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_format(
+        quantity: *const snt_puq_quantity,
+        buffer: *mut c_char,
+        capacity: usize,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_free(quantity: *mut snt_puq_quantity);
+    pub fn snt_mat_element_create(
+        expression: *const c_char,
+        result: *mut *mut snt_mat_element,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_free(object: *mut snt_mat_element);
+    pub fn snt_mat_element_to_string(
+        object: *const snt_mat_element,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_set_matter(
+        object: *mut snt_mat_element,
+        inputs: *const snt_mat_matter_spec,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_get_mass(
+        object: *const snt_mat_element,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_get_mass_density(
+        object: *const snt_mat_element,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_get_number_density(
+        object: *const snt_mat_element,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_get_total_number_density(
+        object: *const snt_mat_element,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_get_volume(
+        object: *const snt_mat_element,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_get_component_mass(
+        object: *const snt_mat_element,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_protons(
+        object: *const snt_mat_element,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_neutrons(
+        object: *const snt_mat_element,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_element_electrons(
+        object: *const snt_mat_element,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_create(
+        expression: *const c_char,
+        result: *mut *mut snt_mat_substance,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_free(object: *mut snt_mat_substance);
+    pub fn snt_mat_substance_to_string(
+        object: *const snt_mat_substance,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_set_matter(
+        object: *mut snt_mat_substance,
+        inputs: *const snt_mat_matter_spec,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_get_mass(
+        object: *const snt_mat_substance,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_get_mass_density(
+        object: *const snt_mat_substance,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_get_number_density(
+        object: *const snt_mat_substance,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_get_total_number_density(
+        object: *const snt_mat_substance,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_get_volume(
+        object: *const snt_mat_substance,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_get_component_mass(
+        object: *const snt_mat_substance,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_get_composite_mass(
+        object: *const snt_mat_substance,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_protons(
+        object: *const snt_mat_substance,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_neutrons(
+        object: *const snt_mat_substance,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_electrons(
+        object: *const snt_mat_substance,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_create(
+        expression: *const c_char,
+        result: *mut *mut snt_mat_material,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_free(object: *mut snt_mat_material);
+    pub fn snt_mat_material_to_string(
+        object: *const snt_mat_material,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_set_matter(
+        object: *mut snt_mat_material,
+        inputs: *const snt_mat_matter_spec,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_get_mass(
+        object: *const snt_mat_material,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_get_mass_density(
+        object: *const snt_mat_material,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_get_number_density(
+        object: *const snt_mat_material,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_get_total_number_density(
+        object: *const snt_mat_material,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_get_volume(
+        object: *const snt_mat_material,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_get_composite_mass(
+        object: *const snt_mat_material,
+        result: *mut *mut snt_puq_quantity,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_protons(
+        object: *const snt_mat_material,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_neutrons(
+        object: *const snt_mat_material,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_electrons(
+        object: *const snt_mat_material,
+        result: *mut f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_substance_add(
+        object: *mut snt_mat_substance,
+        expression: *const c_char,
+        proportion: c_int,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_add(
+        object: *mut snt_mat_material,
+        expression: *const c_char,
+        proportion: f64,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_mat_material_create_with_norm(
+        expression: *const c_char,
+        normalization: c_int,
+        result: *mut *mut snt_mat_material,
+        error: *mut snt_mat_error,
+    ) -> c_int;
+    pub fn snt_dip_parser_add_source(
+        dip: *mut snt_dip,
+        name: *const c_char,
+        path: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_parser_add_unit(
+        dip: *mut snt_dip,
+        name: *const c_char,
+        expression: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+}

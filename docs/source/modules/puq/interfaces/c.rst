@@ -4,7 +4,7 @@ C ABI
 =====
 
 The experimental C ABI represents a parsed PUQ quantity as an opaque handle.
-Evaluate an expression, convert it to target units, format the result, and
+Construct a native quantity or evaluate a PUEL expression, convert units, format, and
 release every owned handle.
 
 Basic examples
@@ -41,7 +41,7 @@ Convert a quantity and release both owned handles:
        snt_puq_quantity* converted = NULL;
        snt_puq_error error = {0};
        char text[128];
-       int failed = snt_puq_quantity_eval("2.5*m", &length, &error) ||
+       int failed = snt_puq_quantity_create("2.5*m", &length, &error) ||
                     snt_puq_quantity_convert(length, "cm", &converted, &error) ||
                     snt_puq_quantity_format(converted, text, sizeof(text), &error);
        if (failed) fprintf(stderr, "%s\n", error.message);
@@ -91,7 +91,8 @@ Compared with the canonical C++ implementation:
   handles. It has no typed arithmetic, array access, correlation, Monte Carlo,
   unit-listing, or custom unit-system registration entry points.
 - PUEL input can carry uncertainties, which conversion retains. Returned
-  values are accessed as formatted text rather than native Quantity records.
+  scalar estimates are available through ``snt_puq_quantity_get_value`` and
+  full quantities can be formatted as text.
 - Callers allocate output buffers and free each handle explicitly. C++ RAII
   and exceptions are replaced by return codes and ``snt_puq_error``.
 
@@ -111,3 +112,11 @@ See the linked C API reference for complete argument details.
   textual form into a caller-owned buffer.
 - ``snt_puq_quantity_free(quantity)`` releases a quantity and accepts ``NULL``.
 - ``snt_puq_error`` carries ``code`` and a library-owned ``message``.
+
+- ``snt_puq_quantity_create(expression, &quantity, &error)`` constructs the
+  native Quantity object; ``snt_puq_quantity_create_value(value, units, ...)``
+  constructs it from a scalar and units.
+- ``snt_puq_quantity_to_string(quantity, buffer, capacity, &required, &error)``
+  supports NULL/0 to query the required bytes including NUL.
+- ``snt_puq_quantity_get_value(quantity, &value, &error)`` reads a scalar estimate
+  in the quantity's current units.

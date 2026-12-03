@@ -11,7 +11,7 @@ use std::{
 
 /// An evaluated DIPL project or a loaded DIPH5 environment.
 pub struct Project {
-    raw: NonNull<ffi::snt_dip>,
+    pub(crate) raw: NonNull<ffi::snt_dip>,
     ready: bool,
 }
 impl Drop for Project {
