@@ -331,6 +331,8 @@ namespace snt::dip {
             else
                 value = value_input->cast_as(value_dtype);
         }
+        // `none` has no array shape. Keep the declaration's dimension ranges
+        // for validation when an actual array value is assigned.
         if (value != nullptr) {
             validate_type_range(value.get(), line);
             if (!value_slice.empty()) {
@@ -350,8 +352,6 @@ namespace snt::dip {
             } else {
                 validate_dimensions(); // check if value shape corresponds with dimension ranges
             }
-        } else if (value_origin == ValueOrigin::None && !dimension.empty()) {
-            validate_dimensions(); // check if value shape corresponds allows none
         }
     }
 

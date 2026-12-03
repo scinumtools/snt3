@@ -6,9 +6,22 @@ Similarly, as in Python, DIPL parameters can also be set empty using a special k
 Operations with empty parameters conform to basic Python rules and may lead to corresponding warnings, or errors.
 DIPL parameters with ``none`` values are considered to be fully defined, rather than only declared.
 
+An explicit ``none`` MUST be accepted for scalar and array nodes, including
+arrays with fixed dimensions or positive minimum dimension sizes. It denotes
+the absence of a value and has no array shape. The node's declared type,
+dimension ranges, and units MUST be preserved; dimension constraints apply
+when an actual array value is assigned. These rules also apply to schema
+defaults and override replacements.
+
+``none`` is distinct from ``[]``, which is an array containing zero elements
+and MUST satisfy the declared dimension ranges. This does not introduce
+support for missing individual array elements.
+
 ```DIPL
 john
   car str = none
+matrix float[2,3] = none
+samples int[3:] = none
 ```
 
 ## Scalars

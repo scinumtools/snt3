@@ -71,23 +71,68 @@ TEST(ParseNone, Arrays) {
         EXPECT_EQ(vnode->value, nullptr);
         EXPECT_EQ(vnode->to_string(), "none");
     }
+}
 
-    // cannot be none if nonzero values are expected
-    try {
-        dip::DIP d;
-        d.add_string("jerk bool[1,2] = none");
-        d.parse();
-        FAIL() << "Expected dip::SyntaxException";
-    } catch (const dip::SyntaxException& e) {
-        EXPECT_EQ(e.info().message, "Dimension range mismatch");
-        EXPECT_EQ(
-            e.info().details, "The value dimensions `[0,0]` do not correspond to the node dimension ranges `[1,2]`."
-        );
-        EXPECT_EQ(
-            e.info().suggestion,
-            "Ensure that each value dimension falls within the corresponding dimension range of the node."
-        );
-    } catch (...) {
-        FAIL() << "Expected dip::SyntaxException";
+TEST(ParseNone, ConstrainedArrays) {
+    for (const std::string type : {"bool", "int", "uint8", "float32", "str"}) {
+        for (const std::string shape : {"[3]", "[1,2]", "[3:]", "[2:4,3]"}) {
+            SCOPED_TRACE(type + shape);
+            dip::DIP parser;
+            parser.add_string("value " + type + shape + " = none\n");
+            const auto env = parser.parse();
+            const auto node = env.get_node("value");
+            EXPECT_EQ(node->value, nullptr);
+            EXPECT_EQ(node->value_origin, dip::ValueOrigin::None);
+            EXPECT_TRUE(node->value_raw.empty());
+            EXPECT_TRUE(node->value_shape.empty());
+            EXPECT_FALSE(node->dimension.empty());
+            EXPECT_EQ(node->to_string(), "none");
+        }
     }
+}
+
+TEST(ParseNone, ShapeConstraintsApplyWhenAssigningAnArray) {
+    dip::DIP valid;
+    valid.add_string("value int[2,3] = none\nvalue = [[1,2,3],[4,5,6]]\n");
+    const auto env = valid.parse();
+    EXPECT_EQ(env.get_node("value")->value->to_string(), "[[1, 2, 3], [4, 5, 6]]");
+    EXPECT_EQ(env.get_node("value")->dimension, val::Array::RangeType({{2, 2}, {3, 3}}));
+
+    for (const std::string value : {"[]", "[1,2,3]", "[[1,2,3]]", "[[1,2],[3,4]]"}) {
+        SCOPED_TRACE(value);
+        dip::DIP invalid;
+        invalid.add_string("value int[2,3] = none\nvalue = " + value + "\n");
+        EXPECT_THROW(invalid.parse(), dip::SyntaxException);
+    }
+}
+
+TEST(ParseNone, EmptyArrayStillHasToSatisfyShapeConstraints) {
+    for (const std::string type : {"bool", "int", "float", "str"}) {
+        SCOPED_TRACE(type);
+        dip::DIP parser;
+        parser.add_string("value " + type + "[1,2] = []\n");
+        EXPECT_THROW(parser.parse(), dip::SyntaxException);
+    }
+}
+
+TEST(ParseNone, ConstrainedArrayOverride) {
+    dip::DIP parser;
+    parser.add_string("$override\n  value = none\nvalue float[2,3] = [[1,2,3],[4,5,6]] m\n");
+    const auto env = parser.parse();
+    const auto node = env.get_node("value");
+    EXPECT_EQ(node->value, nullptr);
+    EXPECT_TRUE(node->override);
+    EXPECT_EQ(node->dimension, val::Array::RangeType({{2, 2}, {3, 3}}));
+    ASSERT_TRUE(node->units);
+    EXPECT_EQ(node->units->to_string(), "m");
+}
+
+TEST(ParseNone, ConstrainedArraySchema) {
+    dip::DIP parser;
+    parser.add_schema_string("settings", "value int[2,3] = none\n");
+    parser.add_string("record : settings\n");
+    const auto env = parser.parse();
+    const auto node = env.get_node("record.value");
+    EXPECT_EQ(node->value, nullptr);
+    EXPECT_EQ(node->dimension, val::Array::RangeType({{2, 2}, {3, 3}}));
 }
