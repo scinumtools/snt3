@@ -24,6 +24,40 @@
 
 namespace snt::dip {
 
+    [[noreturn]] void throw_invalid_function_argument(const Line& line) {
+        throw SyntaxException(
+            "Invalid function argument",
+            "A function argument must be a value-node reference or a string, number, or boolean literal.",
+            "Use a reference such as `{?scale}` or a literal such as `2`, `3.5 cm`, `true`, or `\"text\"`.",
+            __FILE__,
+            __LINE__,
+            line
+        );
+    }
+
+    ValueNode::PointerType parse_literal_node(const Line& line) {
+        Parser parser(line);
+        if (!parser.parse_literal_value())
+            throw_invalid_function_argument(parser.line);
+        // Preserve the full signed integer literal range without implicit narrowing.
+        if (parser.dtype_raw[1] == "int")
+            parser.dtype_raw[2] = "64";
+        for (auto& raw : parser.value_raw)
+            Parser::decode_escape_symbols(raw);
+        ValueNode::PointerType node = BooleanNode::is_node(parser);
+        if (!node)
+            node = IntegerNode::is_node(parser);
+        if (!node)
+            node = FloatNode::is_node(parser);
+        if (!node)
+            node = StringNode::is_node(parser);
+        if (!node)
+            throw_invalid_function_argument(parser.line);
+        node->set_value();
+        node->set_units();
+        return node;
+    }
+
     void check_indent(const BaseNode::PointerType& previous_node, const BaseNode::PointerType& current_node) {
         // We make sure that the indent spacing is always set by INDENT_STEP
         if ((current_node->indent % INDENT_STEP) != 0) {
@@ -332,8 +366,11 @@ namespace snt::dip {
                     );
 
                 // convert escape symbols to original characterss
-                for (auto& rval : node->value_raw)
-                    Parser::decode_escape_symbols(rval);
+                // Function arguments are parsed as literals at invocation time.
+                // Keep escaped quotes encoded until their literal boundaries are known.
+                if (node->value_origin != ValueOrigin::Function)
+                    for (auto& rval : node->value_raw)
+                        Parser::decode_escape_symbols(rval);
                 Parser::decode_escape_symbols(node->line.code);
 
                 // put node into the list

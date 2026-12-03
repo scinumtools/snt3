@@ -4,6 +4,95 @@ import numpy as np
 from scinumtools3.puq import Quantity
 from scinumtools3.dip import DIP, Environment, ValueNode, ValueNodeData, Cursor, PathKind
 
+
+def test_function_arguments_are_value_nodes():
+    retained = []
+
+    def calculate(env, scale, factor, label, enabled):
+        assert all(isinstance(arg, ValueNode) for arg in (scale, factor, label, enabled))
+        assert scale.name == "scale"
+        assert scale.metadata.description == "scale parameter"
+        assert factor.value == 2
+        assert label.value == 'comma, parenthesis ) and quote "'
+        assert enabled.value is True
+        retained.extend((scale, factor, label))
+        return ValueNodeData(scale.value * factor.value)
+
+    dip = DIP()
+    dip.add_function_value("calculate", calculate)
+    dip.add_string(
+        'scale int = 10\n'
+        '  ?descr "scale parameter"\n'
+        'result int = calculate({?scale}, 2, "comma, parenthesis ) and quote \\\"", true)\n'
+    )
+    env = dip.parse()
+    assert env["result"].value == 20
+    # Python may keep either form of argument after the callback returns.
+    del env, dip
+    assert retained[0].value == 10
+    assert retained[1].value == 2
+    assert retained[2].value.endswith('"')
+
+
+def test_function_reference_array_units_source_and_relative(tmp_path):
+    remote = tmp_path / "remote.dipl"
+    remote.write_text('data float[2,2] = [[1,2],[3,4]] cm\n')
+
+    def echo(env, node):
+        assert node.shape == [2, 2]
+        assert node.units == Quantity("cm")
+        return ValueNodeData(node.to_numpy(), "cm")
+
+    dip = DIP()
+    dip.add_source("remote", str(remote))
+    dip.add_function_value("echo", echo)
+    dip.add_string(
+        'group\n'
+        '  local float[2,2] = [[1,2],[3,4]] cm\n'
+        '  relative float[2,2] = echo({.local}) m\n'
+        '  external float[2,2] = echo({remote?data}) m\n'
+    )
+    env = dip.parse(record_dependency_graph=True)
+    np.testing.assert_array_equal(env["group.relative"].to_numpy(), [[.01, .02], [.03, .04]])
+    np.testing.assert_array_equal(env["group.external"].to_numpy(), [[.01, .02], [.03, .04]])
+
+
+def test_node_function_arguments():
+    def generated(env, count, label):
+        return [ValueNode("count", count.value), ValueNode("label", label.value)]
+
+    dip = DIP()
+    dip.add_function_nodes("generated", generated)
+    dip.add_string('group generated(3, "sample")\n')
+    env = dip.parse()
+    assert env["group.count"].value == 3
+    assert env["group.label"].value == "sample"
+
+
+@pytest.mark.parametrize("arguments", ["1,", "1,,2", "word", "1 + 2", "[1,2]", "nested()", "{?missing}"])
+def test_invalid_function_arguments_do_not_invoke_callback(arguments):
+    called = []
+
+    def callback(env, *args):
+        called.append(True)
+        return ValueNodeData(1)
+
+    dip = DIP()
+    dip.add_function_value("callback", callback)
+    dip.add_string(f"result int = callback({arguments})\n")
+    with pytest.raises(RuntimeError):
+        dip.parse()
+    assert called == []
+
+
+def test_function_callback_arity_errors_are_reported():
+    dip = DIP()
+    dip.add_function_value("legacy", lambda env: ValueNodeData(1))
+    dip.add_string("value int = legacy(2)\n")
+    with pytest.raises(TypeError):
+        dip.parse()
+
+
 def test_function_scalar_value():
 
     def jerk(env: Environment):

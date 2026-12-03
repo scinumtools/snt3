@@ -22,7 +22,9 @@ namespace snt::dip {
         ValueNode::ListType vnodes;
         switch (value_origin) {
         case ValueOrigin::Function: {
-            vnodes = env.request_group(value_raw.at(0), RequestType::Function);
+            vnodes = env.request_group(
+                value_raw.at(0), RequestType::Function, {}, {}, env.hierarchy.get_current_path(indent, path.name)
+            );
             break;
         }
         case ValueOrigin::Reference: {

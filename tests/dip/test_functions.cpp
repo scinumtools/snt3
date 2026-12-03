@@ -3,10 +3,135 @@
 
 #include <snt/dip/dip.h>
 #include <snt/dip/exceptions.h>
+#include <snt/dip/inspect/inspector.h>
 
 using namespace snt;
 
 class Functions : public FixtureFunctions {};
+
+TEST_F(Functions, LiteralArgumentsAreValueNodes) {
+    dip::DIP parser;
+    parser.add_function_value(
+        "inspect", [](const dip::Environment&, const dip::FunctionArguments& args) -> dip::ValueNodeData {
+            EXPECT_EQ(args.size(), 7);
+            EXPECT_EQ(args.at(0)->dtype, dip::NodeDtype::String);
+            EXPECT_EQ(args.at(0)->value_raw.front(), "comma, close ) and quote \"");
+            EXPECT_EQ(args.at(1)->value->to_string(), "-9223372036854775808");
+            EXPECT_EQ(args.at(2)->value->to_string(), "0.025");
+            EXPECT_EQ(args.at(3)->value->to_string(), "true");
+            EXPECT_EQ(args.at(4)->value->to_string(), "false");
+            EXPECT_EQ(args.at(5)->value->to_string(), "\"\"");
+            EXPECT_EQ(args.at(6)->units->to_string(), "cm");
+            EXPECT_TRUE(args.at(0)->path.name.empty());
+            return {args.at(6)->value->clone(), args.at(6)->units};
+        }
+    );
+    parser.add_string(
+        "value float = inspect(\"comma, close ) and quote \\\"\", -9223372036854775808, 2.5e-2, true, false, \"\", 3 "
+        "cm) m\n"
+    );
+    EXPECT_EQ(parser.parse().get_node("value")->value->to_string(), "0.03");
+}
+
+TEST_F(Functions, ReferenceArgumentsRetainNodeDataAndAreIndependent) {
+    dip::DIP parser;
+    parser.add_function_value(
+        "inspect", [](const dip::Environment&, const dip::FunctionArguments& args) -> dip::ValueNodeData {
+            EXPECT_EQ(args.at(0)->path.name, "matrix");
+            EXPECT_EQ(args.at(0)->dimension, val::Array::RangeType({{2, 2}, {2, 2}}));
+            EXPECT_EQ(args.at(0)->metadata.description, "original matrix");
+            EXPECT_EQ(args.at(0)->units->to_string(), "cm");
+            EXPECT_EQ(args.at(1)->value, nullptr);
+            args.at(0)->metadata.description = "changed snapshot";
+            args.at(0)->value = std::make_unique<val::ArrayValueInt64>(9);
+            return {std::make_unique<val::ArrayValueInt64>(1), std::nullopt};
+        }
+    );
+    parser.add_string(
+        "matrix int[2,2] = [[1,2],[3,4]] cm\n"
+        "  ?descr \"original matrix\"\n"
+        "absent str[2] = none\n"
+        "result int = inspect({?matrix}, {?absent})\n"
+    );
+    const auto env = parser.parse(true);
+    EXPECT_EQ(env.get_node("matrix")->value->to_string(), "[[1, 2], [3, 4]]");
+    EXPECT_EQ(env.get_node("matrix")->metadata.description, "original matrix");
+    bool recorded = false;
+    for (const auto& event : dip::Inspector(env).graph().events)
+        for (const auto& input : event.reads)
+            recorded |= input.target == "?matrix";
+    EXPECT_TRUE(recorded);
+}
+
+TEST_F(Functions, RelativeArgumentsInDefinitionsModificationsAndOverrides) {
+    dip::DIP parser;
+    parser.add_function_value(
+        "echo", [](const dip::Environment&, const dip::FunctionArguments& args) -> dip::ValueNodeData {
+            return {args.at(0)->value->clone(), args.at(0)->units};
+        }
+    );
+    parser.add_string(
+        "$override\n  group.overridden = echo({.scale})\n"
+        "group\n"
+        "  scale float = 2 cm\n"
+        "  initial float = echo({.scale}) m\n"
+        "  modified float = 0 m\n"
+        "  modified = echo({.scale}) m\n"
+        "  overridden float = 0 m\n"
+    );
+    const auto env = parser.parse();
+    for (const auto name : {"initial", "modified", "overridden"})
+        EXPECT_EQ(env.get_node(std::string("group.") + name)->value->to_string(), "0.02");
+}
+
+TEST_F(Functions, NodeImportsAndTablesAcceptArguments) {
+    dip::DIP parser;
+    parser.add_function_nodes("make_nodes", [](const dip::Environment&, const dip::FunctionArguments& args) {
+        auto node = std::dynamic_pointer_cast<dip::ValueNode>(args.at(0)->clone(dip::Path("value")));
+        return dip::ValueNode::ListType{node};
+    });
+    parser.add_string("source int = 7\nimported make_nodes({?source})\ntabulated table = make_nodes(9)\n");
+    const auto env = parser.parse();
+    EXPECT_EQ(env.get_node("imported.value")->value->to_string(), "7");
+    EXPECT_EQ(env.get_node("tabulated.value")->value->to_string(), "9");
+}
+
+TEST_F(Functions, InvalidArgumentsFailBeforeCallbackExecution) {
+    for (const auto* argument :
+         {",",
+          "1,",
+          "1,,2",
+          "\"a\" \"b\"",
+          "word",
+          "1 + 2",
+          "1 cm extra",
+          "[1,2]",
+          "nested()",
+          "{?missing}",
+          "{?group.}",
+          "{?}",
+          "{source}"}) {
+        SCOPED_TRACE(argument);
+        int calls = 0;
+        dip::DIP parser;
+        parser.add_function_value(
+            "check", [&](const dip::Environment&, const dip::FunctionArguments&) -> dip::ValueNodeData {
+                ++calls;
+                return {std::make_unique<val::ArrayValueInt64>(1), std::nullopt};
+            }
+        );
+        parser.add_string(std::string("value int = check(") + argument + ")\n");
+        EXPECT_THROW(parser.parse(), dip::Exception);
+        EXPECT_EQ(calls, 0);
+    }
+}
+
+TEST_F(Functions, LegacyCallbacksRejectExplicitArguments) {
+    dip::DIP parser;
+    parser.add_function_value("legacy", FixtureFunctions::get_scalar_integer);
+    parser.add_string("value int = legacy(1)\n");
+    EXPECT_THROW(parser.parse(), dip::EnvironmentException);
+}
 
 TEST_F(Functions, TraceIdentifiers) {
     dip::FunctionList functions;

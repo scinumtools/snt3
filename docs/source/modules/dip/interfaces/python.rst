@@ -152,7 +152,13 @@ Parser and input registration
   ``add_schema_file(name, source_file)``.
 - ``add_override_string(source_code)`` and ``add_override_file(source_file)``.
 - ``add_function_value(name, callback)`` and ``add_function_nodes(name,
-  callback)``.
+  callback)`` register callbacks called as ``callback(env, *arguments)``.
+  Each explicit DIPL argument is a standard ``ValueNode``: a snapshot of a
+  referenced node or an unnamed node inferred from a scalar literal. Read
+  its ``value``, ``dtype``, ``shape``, ``units``, and ``metadata`` normally.
+  Callbacks return ``ValueNodeData`` or a list of ``ValueNode`` objects,
+  respectively. A callback accepting only ``env`` continues to work for
+  argument-free calls.
 - ``parse(record_dependency_graph=False)``, ``to_string()``, and the context
   manager methods ``enter()`` and ``exit()``.
 

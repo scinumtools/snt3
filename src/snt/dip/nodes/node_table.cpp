@@ -35,7 +35,9 @@ namespace snt::dip {
         ValueMetadata header_metadata;
         switch (value_origin) {
         case ValueOrigin::Function: {
-            ValueNode::ListType vnodes = env.request_group(value_raw.at(0), RequestType::Function);
+            ValueNode::ListType vnodes = env.request_group(
+                value_raw.at(0), RequestType::Function, {}, {}, env.hierarchy.get_current_path(indent, path.name)
+            );
             for (const auto& node : vnodes)
                 nodes.push_back(node);
             break;

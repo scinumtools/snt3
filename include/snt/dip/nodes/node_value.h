@@ -125,7 +125,8 @@ namespace snt::dip {
         );
         ~ValueNode() override = default;
         val::BaseValue::PointerType parse_function(
-            Environment& env, const std::string& name, std::optional<std::string_view> units
+            Environment& env, const std::string& name, std::optional<std::string_view> units,
+            const Path* current_path = nullptr
         ) const;
         val::BaseValue::PointerType parse_reference(
             Environment& env, std::string query, std::optional<std::string_view> units, ValueOrigin origin,

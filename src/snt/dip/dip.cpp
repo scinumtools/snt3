@@ -581,6 +581,14 @@ lint : snt_project_lint
         env.functions.append_nodes(name, std::move(func), source.name);
     }
 
+    void DIP::add_function_value(const std::string& name, FunctionList::ArgumentDataFunctionType func) {
+        env.functions.append_value(name, std::move(func), source.name);
+    }
+
+    void DIP::add_function_nodes(const std::string& name, FunctionList::ArgumentNodesFunctionType func) {
+        env.functions.append_nodes(name, std::move(func), source.name);
+    }
+
     std::string DIP::to_string() {
         return "DIP";
     }

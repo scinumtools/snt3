@@ -169,9 +169,10 @@ namespace snt::dip {
     }
 
     val::BaseValue::PointerType ValueNode::parse_function(
-        Environment& env, const std::string& name, std::optional<std::string_view> units
+        Environment& env, const std::string& name, std::optional<std::string_view> units, const Path* current_path
     ) const {
-        return env.request_value(name, RequestType::Function, units);
+        const Path current = current_path ? *current_path : env.hierarchy.get_current_path(indent, path.name);
+        return env.request_value(name, RequestType::Function, units, current);
     }
 
     val::BaseValue::PointerType ValueNode::parse_reference(
@@ -489,7 +490,7 @@ namespace snt::dip {
         val::BaseValue::PointerType value;
         switch (node->value_origin) {
         case ValueOrigin::Function:
-            value = parse_function(env, node->value_raw.at(0), units);
+            value = parse_function(env, node->value_raw.at(0), units, &path);
             break;
         case ValueOrigin::Reference:
         case ValueOrigin::ReferenceRel:

@@ -1,4 +1,6 @@
 #include "generate/export.h"
+#include "helpers.h"
+#include "parsers.h"
 
 #include <algorithm>
 #include <snt/dip/cursor.h>
@@ -25,7 +27,64 @@ namespace snt::dip {
             };
         }
 
+        FunctionCall parse_function_request(const std::string& text) {
+            const auto call = parse_function_call(text);
+            if (call) {
+                std::string suffix = text.substr(call->length);
+                trim(suffix);
+                if (!suffix.empty())
+                    throw_invalid_function_argument({text, {}});
+                return *call;
+            }
+            // Environment requests historically accept a function name without ().
+            return {text, {}, text.size()};
+        }
+
     } // namespace
+
+    FunctionArguments Environment::evaluate_function_arguments(const FunctionCall& call, const Path& current) const {
+        FunctionArguments result;
+        for (const auto& text : call.arguments) {
+            Parser parser({text, {call.name, 0}});
+            if (!parser.part_reference()) {
+                result.push_back(parse_literal_node({text, {call.name, 0}}));
+                continue;
+            }
+            trim(parser.code);
+            if (!parser.code.empty() || parser.value_origin == ValueOrigin::ReferenceRaw)
+                throw_invalid_function_argument(parser.line);
+            std::string request = parser.value_raw.front();
+            if (parser.value_origin == ValueOrigin::ReferenceRel) {
+                Path context = current;
+                request = "?" + context.resolve(request).name;
+            }
+            const auto separator = request.find(SIGN_QUERY);
+            if (separator == std::string::npos || request.back() == SIGN_QUERY || request.back() == SIGN_SEPARATOR)
+                throw_invalid_function_argument(parser.line);
+            const auto source = request.substr(0, separator);
+            const auto original = get_node(request.substr(separator + 1), source);
+            if (original->dtype != NodeDtype::Boolean && original->dtype != NodeDtype::Integer &&
+                original->dtype != NodeDtype::Float && original->dtype != NodeDtype::String)
+                throw_invalid_function_argument(parser.line);
+            original->validate_definition();
+            // Use the ordinary reference reader for validation and dependency capture.
+            auto data = request_node_data(request, RequestType::Reference, text);
+            auto snapshot = std::dynamic_pointer_cast<ValueNode>(original->clone(original->path));
+            snapshot->value = std::move(data.value);
+            snapshot->value_dtype = original->value_dtype;
+            if (!parser.value_slice.empty()) {
+                if (!snapshot->value)
+                    throw_invalid_function_argument(parser.line);
+                snapshot->value = snapshot->value->slice(parser.value_slice);
+                snapshot->value_shape = snapshot->value->get_shape();
+                snapshot->dimension.clear();
+                for (auto size : snapshot->value_shape)
+                    snapshot->dimension.push_back({size, size});
+            }
+            result.push_back(std::move(snapshot));
+        }
+        return result;
+    }
 
     /**
      * Split request expression into a name and node path
@@ -257,14 +316,15 @@ namespace snt::dip {
     }
 
     ValueNodeData Environment::request_node_data(
-        const std::string& request, const RequestType rtype, std::string_view operand
+        const std::string& request, const RequestType rtype, std::string_view operand, const Path& current
     ) const {
         ValueNodeData new_value;
 
         switch (rtype) {
         case RequestType::Function: {
-            FunctionList::DataFunctionType func = functions.get_value(request);
-            new_value = func(*this);
+            const auto call = parse_function_request(request);
+            const auto func = functions.get_value_with_arguments(call.name);
+            new_value = func(*this, evaluate_function_arguments(call, current));
             break;
         }
         case RequestType::Reference: {
@@ -302,13 +362,12 @@ namespace snt::dip {
     }
 
     val::BaseValue::PointerType Environment::request_value(
-        const std::string& request, const RequestType rtype, std::optional<std::string_view> to_unit
+        const std::string& request, const RequestType rtype, std::optional<std::string_view> to_unit, const Path& current
     ) const {
         val::BaseValue::PointerType new_value = nullptr;
         switch (rtype) {
         case RequestType::Function: {
-            FunctionList::DataFunctionType func = functions.get_value(request);
-            ValueNodeData new_data = func(*this);
+            ValueNodeData new_data = request_node_data(request, rtype, {}, current);
             new_value = std::move(new_data.value);
             if (to_unit && to_unit.value() != core::KEYWORD_NONE) {
                 Line line{"", Source{request, 0}};
@@ -428,17 +487,18 @@ namespace snt::dip {
 
     ValueNode::ListType Environment::request_group(
         const std::string& request, const RequestType rtype, const std::vector<std::string>& tags,
-        const std::string& target_prefix
+        const std::string& target_prefix, const Path& current
     ) const {
         ValueNode::ListType new_nodes;
         switch (rtype) {
         case RequestType::Function: {
-            FunctionList::NodesFunctionType func = functions.get_nodes(request);
-            new_nodes = func(*this);
+            const auto call = parse_function_request(request);
+            const auto func = functions.get_nodes_with_arguments(call.name);
+            new_nodes = func(*this, evaluate_function_arguments(call, current));
             for (auto& vnode : new_nodes) {
                 Line line;
                 line.code = "";
-                line.source = Source{request + "()", 0};
+                line.source = Source{request.find('(') == std::string::npos ? request + "()" : request, 0};
                 vnode->line = line;
                 vnode->value_origin = ValueOrigin::FunctionRes;
             }

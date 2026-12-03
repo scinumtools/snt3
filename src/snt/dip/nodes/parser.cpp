@@ -13,6 +13,13 @@
 
 namespace snt::dip {
 
+    namespace {
+        void skip_space(std::string& text) {
+            const auto first = text.find_first_not_of(" \t\r\n");
+            text.erase(0, first == std::string::npos ? text.size() : first);
+        }
+    } // namespace
+
     // constexpr std::array<std::string, 2> Parser::ESCAPE_SYMBOLS = {"\\\"", "\\n"};
 
     void Parser::strip(const std::string& text) {
@@ -452,6 +459,32 @@ namespace snt::dip {
         return false;
     }
 
+    // part_literal infers the standard scalar type. String boundaries are
+    // parsed first so quoted commas and parentheses stay inside the value.
+    bool Parser::parse_literal_value() {
+        if (code.empty())
+            return false;
+        if (part_string()) {
+            if (value_origin != ValueOrigin::String)
+                return false;
+            dtype_raw = {"", "str", ""};
+            trim(code);
+            return code.empty();
+        }
+        const std::string text = code;
+        if (!part_literal())
+            return false;
+        // A numeric literal's unit must consume its complete suffix.
+        if (!units_raw.empty()) {
+            std::string suffix = text.substr(value_raw.front().size());
+            trim(suffix);
+            if (suffix != units_raw)
+                return false;
+        }
+        code.clear();
+        return true;
+    }
+
     bool Parser::part_dimension() {
         if (code.empty() || code[0] != '[') {
             return false;
@@ -596,19 +629,67 @@ namespace snt::dip {
         return true;
     }
 
-    bool Parser::part_function() {
-        if (code.find('(') == std::string::npos)
-            return false;
-        constexpr auto pstr = ce_concat<50>("^[ ]*(", PATTERN_KEYWORD, "+)[(][)]");
-        static const std::regex pattern(pstr.data());
-        std::smatch matchResult;
-        if (std::regex_search(code, matchResult, pattern)) {
-            value_raw.push_back(matchResult[1].str());
-            value_origin = ValueOrigin::Function;
-            strip(matchResult[0].str());
+    std::optional<FunctionCall> parse_function_call(const std::string& text, const Line& line) {
+        if (text.find('(') == std::string::npos)
+            return std::nullopt;
+        constexpr auto pstr = ce_concat<50>("^[ ]*(", PATTERN_KEYWORD, "+)[ ]*[(]");
+        static const std::regex prefix(pstr.data());
+        std::smatch match;
+        if (!std::regex_search(text, match, prefix))
+            return std::nullopt;
+        FunctionCall call;
+        call.name = match[1].str();
+        Parser rest({text.substr(match.length()), line.source});
+        skip_space(rest.code);
+        // Keep whitespace after ')' for the existing node-unit parser.
+        const auto close = [&rest] {
+            if (rest.code.empty() || rest.code.front() != ')')
+                return false;
+            rest.code.erase(0, 1);
             return true;
+        };
+        if (!close()) {
+            while (true) {
+                const std::string before = rest.code;
+                Parser argument({before, line.source});
+                if (argument.part_reference() || argument.part_string()) {
+                    call.arguments.push_back(before.substr(0, before.size() - argument.code.size()));
+                    rest.code = argument.code;
+                } else {
+                    const auto end = before.find_first_of(",)");
+                    if (end == std::string::npos)
+                        throw_invalid_function_argument(line);
+                    std::string literal = before.substr(0, end);
+                    trim(literal);
+                    Parser candidate({literal, line.source});
+                    if (!candidate.parse_literal_value())
+                        throw_invalid_function_argument(line);
+                    call.arguments.push_back(std::move(literal));
+                    rest.code = before.substr(end);
+                }
+                skip_space(rest.code);
+                if (close())
+                    break;
+                if (!rest.part_delimiter(',', false))
+                    throw_invalid_function_argument(line);
+                skip_space(rest.code);
+                if (rest.code.empty() || rest.code.front() == ')')
+                    throw_invalid_function_argument(line);
+            }
         }
-        return false;
+        call.length = text.size() - rest.code.size();
+        return call;
+    }
+
+    bool Parser::part_function() {
+        const auto call = parse_function_call(code, line);
+        if (!call)
+            return false;
+        // Preserve the existing representation for argument-free functions.
+        value_raw.push_back(call->arguments.empty() ? call->name : code.substr(0, call->length));
+        value_origin = ValueOrigin::Function;
+        strip(code.substr(0, call->length));
+        return true;
     }
 
     bool Parser::part_expression() {

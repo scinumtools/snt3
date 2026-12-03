@@ -6,16 +6,50 @@
 
 namespace snt::dip {
 
-    namespace {
-
-        std::string next_function_id(std::map<std::string, size_t>& counters, const std::string& parent_id) {
-            const std::string scope = parent_id.empty() ? "ENV" : parent_id;
-            return scope + "_FUNCTION" + std::to_string(counters[scope]++);
-        }
-
-    } // namespace
+    std::string FunctionList::next_function_id(const std::string& parent_id) {
+        const std::string scope = parent_id.empty() ? "ENV" : parent_id;
+        return scope + "_FUNCTION" + std::to_string(id_counters[scope]++);
+    }
 
     void FunctionList::append_value(const std::string& name, DataFunctionType func, const std::string& parent_id) {
+        append_value(
+            name,
+            [func = std::move(func), name](const Environment& env, const FunctionArguments& args) {
+                if (!args.empty())
+                    throw dip::EnvironmentException(
+                        "Unexpected function arguments",
+                        "The value function `" + name + "` accepts no explicit arguments.",
+                        "Register a callback accepting FunctionArguments, or call the function with ().",
+                        __FILE__,
+                        __LINE__
+                    );
+                return func(env);
+            },
+            parent_id
+        );
+    }
+
+    void FunctionList::append_nodes(const std::string& name, NodesFunctionType func, const std::string& parent_id) {
+        append_nodes(
+            name,
+            [func = std::move(func), name](const Environment& env, const FunctionArguments& args) {
+                if (!args.empty())
+                    throw dip::EnvironmentException(
+                        "Unexpected function arguments",
+                        "The node function `" + name + "` accepts no explicit arguments.",
+                        "Register a callback accepting FunctionArguments, or call the function with ().",
+                        __FILE__,
+                        __LINE__
+                    );
+                return func(env);
+            },
+            parent_id
+        );
+    }
+
+    void FunctionList::append_value(
+        const std::string& name, ArgumentDataFunctionType func, const std::string& parent_id
+    ) {
         if (data_functions.find(name) != data_functions.end())
             throw dip::EnvironmentException(
                 "Duplicate value function",
@@ -25,10 +59,12 @@ namespace snt::dip {
                 __LINE__
             );
         data_functions.insert({name, std::move(func)});
-        data_function_info.insert({name, {next_function_id(id_counters, parent_id), name, FunctionKind::Value}});
+        data_function_info.insert({name, {next_function_id(parent_id), name, FunctionKind::Value}});
     }
 
-    void FunctionList::append_nodes(const std::string& name, NodesFunctionType func, const std::string& parent_id) {
+    void FunctionList::append_nodes(
+        const std::string& name, ArgumentNodesFunctionType func, const std::string& parent_id
+    ) {
         if (nodes_functions.find(name) != nodes_functions.end())
             throw dip::EnvironmentException(
                 "Duplicate table function",
@@ -38,10 +74,22 @@ namespace snt::dip {
                 __LINE__
             );
         nodes_functions.insert({name, std::move(func)});
-        nodes_function_info.insert({name, {next_function_id(id_counters, parent_id), name, FunctionKind::Nodes}});
+        nodes_function_info.insert({name, {next_function_id(parent_id), name, FunctionKind::Nodes}});
     }
 
     FunctionList::DataFunctionType FunctionList::get_value(const std::string& name) const {
+        return [func = get_value_with_arguments(name)](const Environment& env) {
+            return func(env, {});
+        };
+    }
+
+    FunctionList::NodesFunctionType FunctionList::get_nodes(const std::string& name) const {
+        return [func = get_nodes_with_arguments(name)](const Environment& env) {
+            return func(env, {});
+        };
+    }
+
+    FunctionList::ArgumentDataFunctionType FunctionList::get_value_with_arguments(const std::string& name) const {
         auto it = data_functions.find(name);
         if (it == data_functions.end())
             throw dip::EnvironmentException(
@@ -54,7 +102,7 @@ namespace snt::dip {
         return it->second;
     }
 
-    FunctionList::NodesFunctionType FunctionList::get_nodes(const std::string& name) const {
+    FunctionList::ArgumentNodesFunctionType FunctionList::get_nodes_with_arguments(const std::string& name) const {
         auto it = nodes_functions.find(name);
         if (it == nodes_functions.end())
             throw dip::EnvironmentException(

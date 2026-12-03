@@ -432,10 +432,16 @@ numerical-function
     "(" whitespace numerical-expression whitespace "," whitespace numerical-expression whitespace ")" ;
 
 function-call
-  = function-name "(" [ function-arguments ] ")" ;
+  = function-name "(" optional-whitespace [ function-arguments ] ")" ;
 
 function-arguments
-  = value { optional-whitespace "," optional-whitespace value } ;
+  = optional-whitespace function-argument
+    { optional-whitespace "," optional-whitespace function-argument }
+    optional-whitespace ;
+
+function-argument
+  = node-reference [ slice ] | string | boolean | integer [ whitespace PUEL-unit-expression ]
+  | float [ whitespace PUEL-unit-expression ] ;
 
 (* -------------------------------------------------------------------------- *)
 (* Types, shapes, and lexical syntax                                          *)

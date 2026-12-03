@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <optional>
 #include <queue>
 #include <snt/core/diagnostic.h>
 #include <snt/dip/lists/list_source.h>
@@ -10,6 +11,17 @@
 #include <vector>
 
 namespace snt::dip {
+
+    struct FunctionCall {
+        std::string name;
+        std::vector<std::string> arguments;
+        size_t length = 0;
+    };
+
+    // Parse a call prefix, leaving any unit/comment suffix to the caller.
+    std::optional<FunctionCall> parse_function_call(const std::string& text, const Line& line = {});
+    [[noreturn]] void throw_invalid_function_argument(const Line& line);
+    ValueNode::PointerType parse_literal_node(const Line& line);
 
     void check_indent(const BaseNode::PointerType& previous_node, const BaseNode::PointerType& current_node);
     EnvSource parse_source(

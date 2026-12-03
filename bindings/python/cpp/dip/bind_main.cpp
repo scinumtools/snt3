@@ -158,31 +158,41 @@ Args:
         dip.def(
             "add_function_value",
             [](dip::DIP& self, const std::string& name, const py::function& func) {
-                self.add_function_value(name, [func](const dip::Environment& env) {
+                self.add_function_value(name, [func](const dip::Environment& env, const dip::FunctionArguments& args) {
                     py::gil_scoped_acquire gil;
-                    return func(env).cast<dip::ValueNodeData>();
+                    py::tuple positional(args.size() + 1);
+                    positional[0] = py::cast(env);
+                    for (size_t i = 0; i < args.size(); ++i)
+                        positional[i + 1] = py::cast(args[i]);
+                    return func(*positional).cast<dip::ValueNodeData>();
                 });
             },
             py::arg("name"),
             py::arg("callback"),
             "Register a Python callback that returns value data for a DIPL function.\n\n"
             "Args:\n    name: Function name used in DIPL.\n"
-            "    callback: Callable receiving an Environment and returning ValueNodeData."
+            "    callback: Callable receiving an Environment followed by positional ValueNode arguments, "
+            "and returning ValueNodeData."
         );
 
         dip.def(
             "add_function_nodes",
             [](dip::DIP& self, const std::string& name, const py::function& func) {
-                self.add_function_nodes(name, [func](const dip::Environment& env) {
+                self.add_function_nodes(name, [func](const dip::Environment& env, const dip::FunctionArguments& args) {
                     py::gil_scoped_acquire gil;
-                    return func(env).cast<dip::ValueNode::ListType>();
+                    py::tuple positional(args.size() + 1);
+                    positional[0] = py::cast(env);
+                    for (size_t i = 0; i < args.size(); ++i)
+                        positional[i + 1] = py::cast(args[i]);
+                    return func(*positional).cast<dip::ValueNode::ListType>();
                 });
             },
             py::arg("name"),
             py::arg("callback"),
             "Register a Python callback that returns nodes for a DIPL function.\n\n"
             "Args:\n    name: Function name used in DIPL.\n"
-            "    callback: Callable receiving an Environment and returning value nodes."
+            "    callback: Callable receiving an Environment followed by positional ValueNode arguments, "
+            "and returning value nodes."
         );
 
         dip.def(

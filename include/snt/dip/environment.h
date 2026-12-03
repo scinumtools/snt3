@@ -152,6 +152,7 @@ namespace snt::dip {
     };
 
     class Inspector;
+    struct FunctionCall;
 
     /**
      * * Object of this class holds the whole DIP parsing environment
@@ -181,6 +182,7 @@ namespace snt::dip {
         std::vector<SchemaApplicationEvent> schema_applications_; ///< Live schema applications in evaluation order.
         std::optional<OutputPlan> output_plan_; ///< Resolved adapter mappings loaded from DIPH5.
 
+        FunctionArguments evaluate_function_arguments(const FunctionCall& call, const Path& current) const;
         void record_dependency(
             const std::string& target, const std::string& request, std::string_view operand = {}
         ) const;
@@ -411,7 +413,8 @@ namespace snt::dip {
          * @return Selected value node data
          */
         ValueNodeData request_node_data(
-            const std::string& request, const RequestType rtype = RequestType::Reference, std::string_view operand = {}
+            const std::string& request, const RequestType rtype = RequestType::Reference, std::string_view operand = {},
+            const Path& current = Path()
         ) const;
 
         /**
@@ -425,7 +428,8 @@ namespace snt::dip {
         val::BaseValue::PointerType request_value(
             const std::string& request,
             const RequestType rtype = RequestType::Reference,
-            const std::optional<std::string_view> to_unit = std::nullopt
+            const std::optional<std::string_view> to_unit = std::nullopt,
+            const Path& current = Path()
         ) const;
 
         /**
@@ -443,7 +447,8 @@ namespace snt::dip {
             const std::string& request,
             const RequestType rtype = RequestType::Reference,
             const std::vector<std::string>& tags = {},
-            const std::string& target_prefix = {}
+            const std::string& target_prefix = {},
+            const Path& current = Path()
         ) const;
 
         /**

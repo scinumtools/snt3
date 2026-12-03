@@ -93,6 +93,8 @@ namespace snt::dip {
          * @return True if literal was successfully parsed; otherwise, false.
          */
         bool part_literal();
+        /** Infer and consume one complete scalar literal, without resolving references. */
+        bool parse_literal_value();
 
         bool part_dimension();
         bool part_equal(const bool required = true);

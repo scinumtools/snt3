@@ -132,7 +132,16 @@ Additional APIs
 For custom behavior, DIP also supports registered value- and node-producing
 functions. Those functions are evaluated while parsing and are not part of a
 persisted DIPH5 environment; applications that load DIPH5 should treat the
-file as evaluated data. The complete class and function reference is available
+file as evaluated data. Functions accept positional arguments written as
+value-node references or scalar literals. The C++ callback overload taking
+``(const Environment&, const FunctionArguments&)`` receives standard value-node
+snapshots; ``FunctionArguments`` aliases ``ValueNode::ListType``. Referenced
+nodes retain their type, array shape, units, and metadata. Literal arguments
+use the existing literal parser to infer an unnamed value node. Environment-only
+callbacks remain supported for calls without explicit arguments. See the
+DIPL Functions chapter for syntax and supported argument forms.
+
+The complete class and function reference is available
 in the :doc:`C++ DIP API <../../api/cpp_dip>` documentation.
 
 Registering schemas from host code

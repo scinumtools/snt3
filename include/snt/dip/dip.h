@@ -242,6 +242,11 @@ namespace snt::dip {
          */
         void add_function_nodes(const std::string& name, FunctionList::NodesFunctionType func);
 
+        /** Register a value callback receiving evaluated positional arguments. */
+        void add_function_value(const std::string& name, FunctionList::ArgumentDataFunctionType func);
+        /** Register a node callback receiving evaluated positional arguments. */
+        void add_function_nodes(const std::string& name, FunctionList::ArgumentNodesFunctionType func);
+
         /**
          * Parse DIPL code lines and return an environment with registered schemas.
          * Dependency recording and retention of parsed string blocks are opt-in.

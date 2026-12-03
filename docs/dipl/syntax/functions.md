@@ -33,14 +33,71 @@ Every function invocation receives an implicit `data` argument containing a copy
 
 In the reference implementation, this argument is represented by a `dip::Environment` object.
 
-Explicit arguments may additionally be supplied in the function call. These arguments are evaluated before the function is invoked and are passed to the function together with the implicit `data` argument.
+Explicit positional arguments may additionally be supplied in the function
+call. Each argument MUST be either a reference to one value node or a direct
+string, number, or boolean literal. Arguments MUST be resolved before the
+function is invoked and supplied in source order together with the implicit
+`data` argument.
 
 ```DIPL 
 scale float = 10 cm
 result float = calculate({?scale}, 2)
 ```
 
-The exact representation and calling convention of the implicit `data` argument are implementation-defined.
+A reference supplies an independent snapshot of the value node, preserving
+its type, value, shape, units, and metadata. Absolute, source-qualified, and
+relative value references use the normal reference resolution rules. The
+referenced value MUST already be available at the invocation point. Array
+values and explicitly typed `none` values can be passed by reference.
+Reference reads participate in dependency recording. A sliced reference
+supplies the selected value with its resulting shape.
+
+A direct literal is converted into an unnamed temporary value node using the
+normal literal parser. The reference implementation infers `str`, `bool`,
+`int64`, or `float64`; numeric literals may include units, for example
+`calculate(3 cm, 2)`. Literal and referenced arguments therefore have the same
+callback representation. Changes to an argument snapshot MUST NOT change the
+referenced node.
+
+Arguments can be separated by whitespace and line breaks around commas.
+Empty argument lists remain valid. Missing arguments and trailing commas are
+invalid. Bare names, raw source references, subtree references, array
+literals, untyped `none`, argument expressions, and nested function calls are
+not supported as explicit arguments. Use a typed value-node reference when a
+value needs its own array shape or prior evaluation.
+
+The host function is responsible for checking the number and types of its
+arguments. Incompatible arguments MUST cause evaluation to fail.
+
+### Reference implementation callbacks
+
+C++ functions may accept `(const dip::Environment&, const
+dip::FunctionArguments&)`. `FunctionArguments` is the standard
+`dip::ValueNode::ListType`, containing shared pointers to independent value
+nodes. Existing callbacks taking only the environment remain supported for
+calls without explicit arguments.
+
+```cpp
+parser.add_function_value("echo", [](const dip::Environment&,
+                                      const dip::FunctionArguments& args) -> dip::ValueNodeData {
+    if (args.size() != 1)
+        throw std::invalid_argument("echo requires one argument");
+    return {args[0]->value ? args[0]->value->clone() : nullptr, args[0]->units};
+});
+```
+
+Python callbacks receive the environment followed by positional `ValueNode`
+objects. Existing environment-only callbacks continue to work for `name()`.
+
+```python
+def calculate(data, scale, factor):
+    return ValueNodeData(scale.value * factor.value, "cm")
+
+parser.add_function_value("calculate", calculate)
+```
+
+The examples assume the usual C++ DIP includes (and `<stdexcept>`) or Python
+imports of `DIP` and `ValueNodeData` from `scinumtools3.dip`.
 
 ## Function Results
 
@@ -59,6 +116,7 @@ Function calls are evaluated during parsing, as specified by the implementation.
 Evaluation MUST fail if:
 
 * the function cannot be resolved;
+* an argument cannot be parsed or resolved to a value node;
 * the function execution results in an error; or
 * the returned value is incompatible with the expected DIPL type or result context.
 

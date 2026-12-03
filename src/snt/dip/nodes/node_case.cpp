@@ -55,7 +55,10 @@ namespace snt::dip {
                     );
                 switch (value_origin) {
                 case ValueOrigin::Function:
-                    value = env.request_value(value_raw.at(0), RequestType::Function)->all_of();
+                    value = env.request_value(
+                        value_raw.at(0), RequestType::Function, std::nullopt,
+                        env.hierarchy.get_current_path(indent, path.name)
+                    )->all_of();
                     break;
                 case ValueOrigin::Reference: {
                     value = env.request_value(value_raw.at(0), RequestType::Reference, units_raw)->all_of();
