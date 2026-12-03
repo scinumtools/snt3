@@ -99,6 +99,26 @@ parser.add_function_value("calculate", calculate)
 The examples assume the usual C++ DIP includes (and `<stdexcept>`) or Python
 imports of `DIP` and `ValueNodeData` from `scinumtools3.dip`.
 
+### Native default functions
+
+The SNT reference implementation automatically registers its MAT functions
+when compiled with `ENABLE_MAT=ON`. They use the same function registry and
+argument evaluation as application-defined callbacks, without registration in
+each language binding:
+
+```DIPL
+formula str = "H2O"
+mass float = mat_substance_component_mass({?formula}) u
+water mat_substance({?formula})
+```
+
+The scalar call fills `mass`; the node import generates properties including
+`water.component_mass`, `water.protons`, and `water.electrons`.
+`mat_element` and `mat_material` provide corresponding operations.
+These are reference-implementation extensions rather than requirements for
+other DIPL implementations. The DIP native guide documents their signatures
+and complete property lists. Builds without MAT do not register them.
+
 ## Function Results
 
 A function can be used either as a **value injection** or as a **node import**.

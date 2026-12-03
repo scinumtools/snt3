@@ -6,6 +6,28 @@ use snt::{
 };
 
 #[test]
+fn native_mat_functions_are_available_without_host_registration() {
+    let mut parser = DIP::new().unwrap();
+    parser
+        .add_string(
+            "formula str = \"H2O\"\n\
+             mass float = mat_substance_component_mass({?formula}) u\n\
+             water mat_substance({?formula})\n",
+        )
+        .unwrap();
+    let env = parser.parse().unwrap();
+    let mass = env.cursor("mass").unwrap().as_value::<f64>().unwrap();
+    assert!((mass - 18.015286).abs() < 1e-5);
+    assert_eq!(
+        env.cursor("water.electrons")
+            .unwrap()
+            .as_value::<f64>()
+            .unwrap(),
+        10.0
+    );
+}
+
+#[test]
 fn familiar_quantity_and_material_objects_share_native_quantities() {
     let length = Quantity::new("3.048*m").unwrap();
     let feet = length.convert("US_ft").unwrap();

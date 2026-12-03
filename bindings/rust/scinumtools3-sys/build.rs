@@ -192,7 +192,7 @@ fn main() {
 
     // snt-c is static, so the dependent archives must follow it on the link line.
     for name in [
-        "snt-c", "snt-api", "snt-mat", "snt-dip", "snt-puq", "snt-val", "snt-exs", "snt-core",
+        "snt-c", "snt-api", "snt-dip", "snt-mat", "snt-puq", "snt-val", "snt-exs", "snt-core",
     ] {
         println!("cargo:rustc-link-lib=static={name}");
     }

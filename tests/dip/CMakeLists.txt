@@ -11,6 +11,9 @@ target_include_directories(${EXEC_NAME}
 )
 
 target_link_libraries(${EXEC_NAME} PRIVATE GTest::gtest_main snt-dip HDF5::HDF5)
+if(ENABLE_MAT)
+    target_compile_definitions(${EXEC_NAME} PRIVATE SNT_DIP_ENABLE_MAT)
+endif()
 
 if(NOT ENABLE_CLANG_TIDY)
 target_precompile_headers(${EXEC_NAME} PRIVATE pch_tests.h)

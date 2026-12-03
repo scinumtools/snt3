@@ -144,6 +144,80 @@ DIPL Functions chapter for syntax and supported argument forms.
 The complete class and function reference is available
 in the :doc:`C++ DIP API <../../api/cpp_dip>` documentation.
 
+Default MAT functions
+---------------------
+
+When SNT is built with ``ENABLE_MAT=ON``, every native ``DIP`` parser registers
+the following functions automatically. They are available through C++, Python,
+the C ABI, Rust, and the CLI without host-side callback registration. A build
+with ``ENABLE_MAT=OFF`` omits these functions and the MAT dependency.
+
+Use a scalar function to fill a declared node, or a node-producing function to
+import several properties from one MAT object:
+
+.. code-block:: dipl
+
+   formula str = "H2O"
+   molecular_mass float = mat_substance_component_mass({?formula}) u
+   atomic_number float = mat_element_protons("C")
+
+   water mat_substance({?formula})
+   carbon mat_element("C", false)
+   mixture mat_material("0.2 <H2O> 0.8 <NaCl>", "mass_fraction")
+
+``water.component_mass`` and ``water.composite_mass`` contain quantities that
+can be read or referenced like any other DIP value. Scalar mass functions also
+return physical units; the declared target units, such as ``u`` or ``kg``, use
+normal DIP unit conversion. ``protons``, ``neutrons``, and ``electrons`` are
+dimensionless floating-point values, matching MAT's native getters.
+
+Arguments follow these signatures in both scalar and node-producing calls:
+
+.. list-table:: MAT function arguments
+   :header-rows: 1
+   :widths: 28 72
+
+   * - Function family
+     - Arguments
+   * - ``mat_element``
+     - ``expression[, natural]``
+   * - ``mat_substance``
+     - ``expression[, natural]``
+   * - ``mat_material``
+     - ``expression[, normalization[, natural]]``
+
+``expression`` is a scalar string using native MAT syntax. ``natural`` is a
+scalar boolean and defaults to ``true``. Material normalization defaults to
+``"number_fraction"``; ``"number"`` and ``"mass_fraction"`` use the same
+semantics as :doc:`MAT <../mat/model>`. Each argument can instead be a reference
+to a scalar node of the corresponding type. Arrays, ``none``, incompatible
+types, and incorrect argument counts are rejected.
+
+The node-producing names above export the properties in this table. Append
+``_property`` to the family name for the corresponding scalar function, for
+example ``mat_material_composite_mass(...)`` or
+``mat_element_electrons(...)``:
+
+.. list-table:: Exported properties and scalar function suffixes
+   :header-rows: 1
+   :widths: 28 72
+
+   * - Function family
+     - Properties
+   * - ``mat_element``
+     - ``expression``, ``component_mass``, ``protons``, ``neutrons``, ``electrons``
+   * - ``mat_substance``
+     - ``expression``, ``component_mass``, ``composite_mass``, ``protons``, ``neutrons``, ``electrons``
+   * - ``mat_material``
+     - ``expression``, ``composite_mass``, ``protons``, ``neutrons``, ``electrons``
+
+The adapter calls native MAT constructors and getters; it does not store MAT
+objects in DIP. It currently exposes composition properties, without
+``MatterSpec`` inputs or composition-table exports. Results are evaluated
+during parsing and persist as ordinary DIP values. Built-in names are reserved:
+registering another function with the same name and result kind raises the
+normal duplicate-registration error.
+
 Registering schemas from host code
 ----------------------------------
 

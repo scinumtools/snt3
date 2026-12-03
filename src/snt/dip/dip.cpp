@@ -3,6 +3,7 @@
 #include "nodes/node_schema.h"
 #include "helpers.h"
 #include "parsers.h"
+#include "functions/functions.h"
 
 #include <algorithm>
 #include <map>
@@ -226,6 +227,7 @@ lint : snt_project_lint
 
     DIP::DIP(const Source& src) : instance_number(num_instances++), source(src) {
         env.sources.append(source.name, "", "", {"", 0});
+        register_default_functions(env.functions);
 
         // populate node lists
         nodes_nohierarchy.insert(nodes_nohierarchy.end(), nodes_special.begin(), nodes_special.end());

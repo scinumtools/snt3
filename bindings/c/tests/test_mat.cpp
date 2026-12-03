@@ -1,5 +1,7 @@
 #include <array>
 #include <gtest/gtest.h>
+#include <memory>
+#include <snt/c/dip.h>
 #include <snt/c/mat.h>
 #include <string>
 
@@ -14,6 +16,26 @@ namespace {
         return value;
     }
 } // namespace
+
+TEST(MAT, NativeDipFunctionsNeedNoCRegistration) {
+    snt_dip_error error{};
+    snt_dip* raw = nullptr;
+    ASSERT_EQ(snt_dip_parser_create(&raw, &error), 0);
+    std::unique_ptr<snt_dip, decltype(&snt_dip_parser_free)> parser(raw, snt_dip_parser_free);
+    ASSERT_EQ(snt_dip_parser_add_string(parser.get(),
+        "formula str = \"H2O\"\n"
+        "mass float = mat_substance_component_mass({?formula}) u\n"
+        "water mat_substance({?formula})\n", &error), 0);
+    ASSERT_EQ(snt_dip_parser_parse(parser.get(), &error), 0) << error.message;
+    for (const auto* path : {"mass", "water.component_mass", "water.electrons"}) {
+        snt_dip_node* raw_node = nullptr;
+        ASSERT_EQ(snt_dip_environment_get_node(parser.get(), path, &raw_node, &error), 0) << error.message;
+        std::unique_ptr<snt_dip_node, decltype(&snt_dip_node_free)> node(raw_node, snt_dip_node_free);
+        double value = 0;
+        ASSERT_EQ(snt_dip_node_get_double(node.get(), &value, &error), 0);
+        EXPECT_NEAR(value, std::string(path) == "water.electrons" ? 10.0 : 18.015286, 1e-5);
+    }
+}
 
 TEST(MAT, EvaluateElement) {
     snt_mat_result* result = nullptr;

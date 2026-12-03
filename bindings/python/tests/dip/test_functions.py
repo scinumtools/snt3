@@ -5,6 +5,20 @@ from scinumtools3.puq import Quantity
 from scinumtools3.dip import DIP, Environment, ValueNode, ValueNodeData, Cursor, PathKind
 
 
+def test_native_mat_functions_need_no_python_registration():
+    pytest.importorskip("scinumtools3.mat")
+    parser = DIP()
+    parser.add_string(
+        'formula str = "H2O"\n'
+        'mass float = mat_substance_component_mass({?formula}) u\n'
+        'water mat_substance({?formula})\n'
+    )
+    env = parser.parse()
+    assert env["mass"].value == pytest.approx(18.015286, abs=1e-5)
+    assert env["water.electrons"].value == 10
+    assert env["water.component_mass"].value == env["mass"].value
+
+
 def test_function_arguments_are_value_nodes():
     retained = []
 

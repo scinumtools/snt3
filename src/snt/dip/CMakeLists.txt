@@ -9,6 +9,9 @@ if(ENABLE_SNT_REPORT)
   endif()
 endif()
 file(GLOB SOURCE_FILES CONFIGURE_DEPENDS "./*.cpp" "./**/*.cpp")
+if(NOT ENABLE_MAT)
+  list(FILTER SOURCE_FILES EXCLUDE REGEX "/functions/mat\\.cpp$")
+endif()
 if(ENABLE_SNT_REPORT)
   list(FILTER SOURCE_FILES EXCLUDE REGEX "/report/disabled\\.cpp$")
 else()
@@ -20,6 +23,10 @@ add_library(${EXEC_NAME} STATIC ${SOURCE_FILES})
 # snt-dip is static.  HDF5 must therefore propagate to every final binary
 # that consumes it, including the Python extension built for wheels.
 target_link_libraries(${EXEC_NAME} PUBLIC snt-puq snt-core HDF5::HDF5)
+if(ENABLE_MAT)
+  target_link_libraries(${EXEC_NAME} PUBLIC snt-mat)
+  target_compile_definitions(${EXEC_NAME} PRIVATE SNT_DIP_ENABLE_MAT)
+endif()
 # Some environments report HDF5 as "Included by compiler wrappers" and
 # leave HDF5_LIBRARIES empty. Try to find the library in common package roots;
 # keep wrapper-only setups configurable when no standalone library is present.

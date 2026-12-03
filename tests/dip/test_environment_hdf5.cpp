@@ -543,6 +543,7 @@ TEST(Environment, SourceManifestAndCursorProvenance) {
 }
 
 TEST(Environment, TraceManifestRoundTrip) {
+    const auto default_functions = dip::DIP().parse().functions.entries().size();
     dip::DIP parser;
     parser.add_unit("trace_round_trip_unit", "m");
     parser.add_function_value("trace_round_trip_function", [](const dip::Environment&) -> dip::ValueNodeData {
@@ -556,7 +557,7 @@ TEST(Environment, TraceManifestRoundTrip) {
     );
     const dip::Environment source = parser.parse();
     const std::vector<dip::TraceInfo> expected = source.get_trace_manifest();
-    ASSERT_EQ(expected.size(), 3);
+    ASSERT_EQ(expected.size(), default_functions + 3);
 
     const auto file = environment_file("trace-manifest");
     source.save(file);

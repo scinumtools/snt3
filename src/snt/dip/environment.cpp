@@ -243,6 +243,11 @@ namespace snt::dip {
     }
 
     void Environment::set_trace_manifest(std::vector<TraceInfo> manifest) {
+        // HDF5 enumerates numbered entry names lexically (0, 1, 10, ...).
+        // Keep loaded manifests in the same canonical order as live registries.
+        std::sort(manifest.begin(), manifest.end(), [](const TraceInfo& lhs, const TraceInfo& rhs) {
+            return lhs.id < rhs.id;
+        });
         trace_manifest_ = std::move(manifest);
         trace_manifest_loaded_ = true;
     }
