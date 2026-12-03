@@ -23,6 +23,19 @@ Tune the same input with an override:
        --input override_string "steps = 200" --request steps --value --type integer
    # 200
 
+Check whether a path exists using the process exit status:
+
+.. code-block:: bash
+
+   if snt dip parse --input file parameters.dip --request simulation.steps --exists; then
+       echo "Steps are declared"
+   fi
+
+``--exists`` prints nothing. It returns ``0`` for a present path, ``1`` for a
+missing path, and ``2`` for errors. Nodes set to ``none`` count as present,
+as do groups and collection items. The check tests path presence rather than
+the value's truthiness.
+
 Common workflows
 ----------------
 
@@ -38,6 +51,9 @@ Common workflows
    * - Save and restore
      - ``parse --save``; ``parse --load``
      - DIPH5 snapshot
+   * - Check a path from a shell
+     - ``parse --request PATH --exists`` with ``--input``, ``--project``, or ``--load``
+     - Exit status: ``0`` present, ``1`` absent, ``2`` error; no stdout
    * - Export parameters
      - ``parse --generate FORMAT FILE``
      - Generated source or data file
@@ -136,8 +152,12 @@ Evaluation and persistence
   ``source``, ``schema_string``, and ``schema_file``.
 - ``snt dip parse --project <DIPfile>`` loads a project;
   ``--load <run.diph5>`` restores a snapshot.
-- ``--request/-r``, ``--print``, ``--value``, ``--type``, ``--record-graph``,
+- ``--request/-r``, ``--print``, ``--value``, ``--exists``, ``--type``, ``--record-graph``,
   ``--save``, and ``--generate`` control output and persistence.
+- ``--exists`` requires one exact ``--request`` path. It cannot be combined
+  with ``--print``, ``--value``, ``--type``, ``--tags``, ``--save``, or
+  ``--generate``. Root/subtree queries and implicit ``[]`` selectors are not
+  accepted. Errors go to stderr; a missing path has no diagnostic.
 - ``snt dip compare <before.diph5> <after.diph5> [--scope ...]`` compares
   snapshots.
 

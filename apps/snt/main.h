@@ -55,8 +55,9 @@ int module_dip_docs(int argc, char* argv[]);
 
 /**
  * Execute a DIP parse command using parsed CLI arguments.
+ * Existence checks return zero for present paths and one for missing paths.
  */
-void module_dip(ArgParser& argpar);
+int module_dip(ArgParser& argpar);
 /**
  * Compare saved environments; return zero when equal, one when different, or two on error.
  */

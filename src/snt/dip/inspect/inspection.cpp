@@ -341,7 +341,7 @@ namespace snt::dip {
             if (source == env.sources.entries().end())
                 throw std::out_of_range("No named DIP source found: " + name);
             const std::string local_path = name.substr(separator + 1);
-            bool found = local_path.empty();
+            bool found = local_path.empty() || source->second.hierarchy.has_collection(local_path);
             for (const auto& node : source->second.nodes.get_nodes()) {
                 if (!node)
                     continue;
@@ -357,6 +357,10 @@ namespace snt::dip {
                     node->path.name.compare(0, local_path.size() + 1, local_path + "[") == 0)
                     capabilities.hasChildren = true;
             }
+            for (const auto& entry : source->second.hierarchy.get_collections())
+                if (entry.first.compare(0, local_path.size() + 1, local_path + ".") == 0 ||
+                    entry.first.compare(0, local_path.size() + 1, local_path + "[") == 0)
+                    capabilities.hasChildren = true;
             if (!found && !capabilities.hasChildren)
                 throw std::out_of_range("No evaluated DIP path found: " + name);
             const auto& graph = this->graph();

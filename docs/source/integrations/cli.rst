@@ -280,6 +280,46 @@ a nonzero exit status. Arrays, values with units, and undefined values are
 rejected. For reading such scalar settings during CMake configuration, see
 :doc:`cmake`.
 
+Checking whether a path exists
+------------------------------
+
+Use ``--exists`` with an exact ``--request`` path to branch directly in a shell:
+
+.. code-block:: bash
+
+   if snt dip parse --input file parameters.dip \
+       --request simulation.steps --exists; then
+       echo "Steps are declared"
+   fi
+
+The command prints nothing. Its exit status is ``0`` when the path exists,
+``1`` when it is absent, and ``2`` for invalid arguments, unreadable input,
+evaluation failures, or link-resolution errors. Only errors produce a stderr
+diagnostic. To distinguish an absent path from an error:
+
+.. code-block:: bash
+
+   if snt dip parse --load run.diph5 --request simulation.steps --exists; then
+       echo "Present"
+   else
+       status=$?
+       case "$status" in
+           1) echo "Absent" ;;
+           *) exit "$status" ;;
+       esac
+   fi
+
+The check accepts value nodes, groups, tables, collections, and explicit
+collection items such as ``items[0]`` or ``materials[water]``. A node set to
+``none``, ``false``, zero, or an empty string still exists. Links use native
+path resolution, and a source-qualified path such as ``source?settings.value``
+can be checked when that source is available.
+
+The same flag works with ``--input``, ``--project``, and ``--load``. It requires
+one exact path, optionally prefixed with ``?``; root/subtree queries and
+implicit ``[]`` selectors are rejected. It cannot be combined with ``--print``,
+``--value``, ``--type``, ``--tags``, ``--save``, or ``--generate``.
+
 Registering schemas
 -------------------
 

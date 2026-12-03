@@ -248,7 +248,12 @@ static int run_main(int argc, char* argv[]) {
             if (mod == "puq") {
                 module_puq(argpar);
             } else if (mod == "dip") {
-                module_dip(argpar);
+                try {
+                    return module_dip(argpar);
+                } catch (const std::exception& error) {
+                    std::cerr << error.what() << '\n';
+                    return argpar.hasKeyword("--exists") ? 2 : 1;
+                }
             } else if (mod == "mat") {
 #ifdef ENABLE_SNT_MAT
                 return module_mat(argpar);

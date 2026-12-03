@@ -3,6 +3,8 @@
 #include "main.h"
 #include "snt/api/dip_compare.h"
 #include "snt/api/dip_parse.h"
+#include <snt/dip/inspect/inspector.h>
+#include <snt/dip/nodes/parser.h>
 
 #include <cstddef>
 #include <deque>
@@ -97,6 +99,9 @@ Options:
   --value
       Print exactly one defined, unitless scalar without a name or quotes.
       Requires --request. Errors are written to stderr with a nonzero exit status.
+  --exists
+      Check one exact --request path without printing a value.
+      Exit 0 when present (including none), 1 when absent, or 2 on error.
   --type <bool|integer|float|string>
       Require this DIPL type with --value (no implicit conversion).
 
@@ -170,6 +175,9 @@ Options:
   --value
       Print exactly one defined, unitless scalar without a name or quotes.
       Requires --request. Errors are written to stderr with a nonzero exit status.
+  --exists
+      Check one exact --request path without printing a value.
+      Exit 0 when present (including none), 1 when absent, or 2 on error.
   --type <bool|integer|float|string>
       Require this DIPL type with --value (no implicit conversion).
 
@@ -243,13 +251,33 @@ int module_dip_compare(int argc, char* argv[]) {
     return result.equal() ? 0 : 1;
 }
 
-void module_dip(ArgParser& argpar) {
+namespace {
+    std::string existence_request(const std::string& request) {
+        // Validate through the normal reference parser, including collection selectors.
+        const auto query = request.find('?') == std::string::npos ? "?" + request : request;
+        dip::Parser parser({"{" + query + "}", {}});
+        if (!parser.part_reference() || !parser.code.empty() || !parser.value_slice.empty() ||
+            parser.value_origin != dip::ValueOrigin::Reference)
+            throw std::runtime_error("--exists requires one exact path with --request.");
+        const auto& reference = parser.value_raw.front();
+        const auto path = reference.substr(reference.find('?') + 1);
+        const dip::Path parsed(path);
+        if (path.empty() || path.back() == '.' || parsed.kind == dip::Path::Kind::Root)
+            throw std::runtime_error("--exists requires one exact path, not a root or subtree query.");
+        for (const auto& selector : parsed.collections)
+            if (selector.kind == dip::Path::Kind::List)
+                throw std::runtime_error("--exists requires an explicit collection item index or key.");
+        return reference.front() == '?' ? reference.substr(1) : reference;
+    }
+}
+
+int module_dip(ArgParser& argpar) {
     if (argpar.hasKeyword("-h") || argpar.hasKeyword("--help") || argpar.numPositional() < 2 ||
         (argpar.numPositional() == 2 && argpar.getPositionalValue(1) == "parse" && !argpar.hasKeywords())) {
         std::cout << (argpar.numPositional() >= 2 && argpar.getPositionalValue(1) == "parse"
                           ? help_dip_parse()
                           : help_dip());
-        return;
+        return 0;
     }
     if (argpar.getPositionalValue(1) != "parse" || argpar.numPositional() != 2) {
         throw std::runtime_error("Unknown DIP command. Use 'snt dip parse --help'.");
@@ -266,6 +294,9 @@ void module_dip(ArgParser& argpar) {
     bool has_request = false;
     bool print = false;
     bool value = false;
+    bool exists = false;
+    bool has_tags = false;
+    std::string request;
     std::string type;
     for (const auto& argument : argpar.getAllKeywords()) {
         const auto& key = argument.key;
@@ -319,18 +350,22 @@ void module_dip(ArgParser& argpar) {
             if (values.size() != 1 || has_request)
                 throw std::runtime_error("Specify exactly one request.");
             cmd.argument_request(values.front());
+            request = values.front();
             has_request = true;
         } else if (key == "-t" || key == "--tags") {
             if (values.empty())
                 throw std::runtime_error(key + " requires tags.");
             cmd.argument_tags(values);
-        } else if (key == "--print" || key == "--value") {
+            has_tags = true;
+        } else if (key == "--print" || key == "--value" || key == "--exists") {
             if (!values.empty())
                 throw std::runtime_error(key + " does not take arguments.");
             if (key == "--print")
                 print = true;
-            else
+            else if (key == "--value")
                 value = true;
+            else
+                exists = true;
         } else if (key == "--type") {
             if (values.size() != 1)
                 throw std::runtime_error("--type requires one scalar type.");
@@ -349,6 +384,24 @@ void module_dip(ArgParser& argpar) {
         throw std::runtime_error("--type requires --value.");
     if (value && !has_request)
         throw std::runtime_error("--value requires --request.");
+    if (exists) {
+        if (!has_request)
+            throw std::runtime_error("--exists requires --request.");
+        if (print || value || has_tags || has_save || has_generate || argpar.hasKeyword("--type"))
+            throw std::runtime_error(
+                "--exists cannot be combined with --print, --value, --type, --tags, --save, or --generate."
+            );
+        const auto path = existence_request(request);
+        const auto env = cmd.evaluate(record_graph);
+        try {
+            dip::Inspector(env).capabilities(path);
+            return 0;
+        } catch (const std::out_of_range&) {
+            // Only native inspection's missing-path result is a negative check.
+            // Input, evaluation, and link-resolution errors still propagate.
+            return 1;
+        }
+    }
     if (print)
         cmd.argument_print();
     if (value)
@@ -359,4 +412,5 @@ void module_dip(ArgParser& argpar) {
     std::cout << output;
     if (has_save)
         std::cerr << "Saved DIPH5: " << saved_path.string() << '\n';
+    return 0;
 }
