@@ -52,9 +52,11 @@ MAT records are available through `scinumtools3::mat`. The typed output is
 returned as canonical JSON by `MatResult::json()`, so the crate keeps all
 native fields without an additional JSON dependency.
 
-Starting with the next crate release, Cargo builds the bundled SNT3 native
-libraries automatically. Install a C++17 compiler, CMake, and HDF5 development
-libraries; a separate SNT3 installation is not needed. To reuse an existing
-SNT3 build, set `SNT3_PREFIX` to its
-installation prefix or `SNT3_BUILD_DIR` to its CMake build directory.
-See the sys crate README for HDF5 linking settings.
+Cargo first reuses a compatible cached SDK or downloads the SDK for the exact
+crate version and Rust target. It verifies and caches that SDK so the native
+libraries need not be rebuilt across projects. Bundled source compilation is
+the fallback when no compatible SDK is available. HDF5 development libraries
+are always required; a C++17 compiler and CMake are needed only for source builds.
+Use `SNT3_PREFIX` or `SNT3_BUILD_DIR` for an explicit installation/build, or
+`SNT3_USE_SOURCE=1` to force native compilation. See the sys crate README for
+offline mode, cache, mirrors, and HDF5 settings.

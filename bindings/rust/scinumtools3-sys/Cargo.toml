@@ -8,7 +8,15 @@ repository = "https://github.com/scinumtools/snt3"
 links = "snt_c"
 build = "build.rs"
 readme = "README.md"
-include = ["build.rs", "src/**", "README.md", "vendor/snt3/**"]
+include = ["build.rs", "build_support/**", "src/**", "README.md", "vendor/snt3/**"]
+
+[build-dependencies]
+serde_json = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+serde_json = "1"
+sha2 = "0.10"
 
 [lib]
 path = "src/lib.rs"

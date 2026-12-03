@@ -114,7 +114,7 @@ simulation
       !options ["steady", "transient"]
 ```
 
-The same definition can be read from C++, Python, and the command line. For
+The same definition can be read from C++, Python, C, Rust, and the command line. For
 persistence, exports, and reports, see the [CLI guide](https://scinumtools.github.io/snt3/integrations/cli.html).
 
 Use the PUQ, MAT, and DIP APIs from C++:
@@ -164,6 +164,49 @@ The one-line loader also accepts `.dipl` files, a `DIPfile` project manifest,
 and `.diph5` archives. Use a `DIP` parser when combining inputs or adding
 custom units, schemas, and overrides before evaluation.
 
+Read the same file through the C ABI (link against `snt-c`):
+
+```c
+#include <snt/c/dip.h>
+#include <inttypes.h>
+#include <stdio.h>
+
+int main(void) {
+  snt_dip* parser = NULL;
+  snt_dip_node* node = NULL;
+  snt_dip_error error = {0};
+  int64_t steps = 0;
+  int status = snt_dip_parser_create(&parser, &error) ||
+      snt_dip_parser_add_file(parser, "parameters.dip", &error) ||
+      snt_dip_parser_parse(parser, &error) ||
+      snt_dip_environment_get_node(parser, "simulation.time.steps", &node, &error) ||
+      snt_dip_node_get_int64(node, &steps, &error);
+  if (status) fprintf(stderr, "%s\n", error.message);
+  else printf("%" PRId64 "\n", steps);
+  snt_dip_node_free(node);
+  snt_dip_parser_free(parser);
+  return status;
+}
+```
+
+Use the safe Rust crate after `cargo add scinumtools3`:
+
+```rust
+use scinumtools3::{mat, Project};
+
+fn main() -> scinumtools3::Result<()> {
+    let project = Project::load("parameters.dip")?;
+    println!("{}", project.node("simulation.fluid.density")?.as_f64()?);
+    println!("{}", project.node("simulation.time.steps")?.as_i64()?);
+    println!("{}", mat::substance("H2O")?.json()?);
+    Ok(())
+}
+```
+
+See the [C guide](https://scinumtools.github.io/snt3/modules/dip/interfaces/c.html)
+and [Rust guide](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html)
+for arrays, units, callbacks, ownership, and error handling.
+
 The command-line interface can consume the same definitions:
 
 ```console
@@ -192,6 +235,13 @@ conda-forge with `conda install conda-forge::scinumtools3`.
 
 For Rust, add the safe runtime crate with `cargo add scinumtools3`, or the
 build-script helper with `cargo add --build scinumtools3-build`.
+Cargo first reuses a matching cached SDK or downloads the SDK for the crate's
+release and target. Native source compilation is the fallback when a compatible
+SDK is unavailable. HDF5 development libraries are still required.
+`SNT3_PREFIX` and `SNT3_BUILD_DIR` select an existing installation or build;
+`SNT3_USE_SOURCE=1` forces compilation. See the
+[native binding setup](bindings/rust/scinumtools3-sys/README.md) for caching
+and offline builds.
 
 For C++, use `vcpkg install scinumtools3`. On macOS, use
 `brew tap scinumtools/tap` followed by `brew install scinumtools3`.

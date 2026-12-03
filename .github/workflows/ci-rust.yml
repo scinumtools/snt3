@@ -53,6 +53,7 @@ jobs:
     timeout-minutes: 90
     env:
       SNT3_BUILD_JOBS: '2'
+      SNT3_USE_SOURCE: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -99,7 +100,7 @@ jobs:
         if: matrix.compiler == 'gcc'
         run: |
           python3 bindings/rust/scinumtools3-sys/prepare_vendor.py
-          cargo package --manifest-path bindings/rust/Cargo.toml \
+          SNT3_USE_BUNDLED=1 cargo package --manifest-path bindings/rust/Cargo.toml \
             -p scinumtools3-sys --locked --allow-dirty
 
   windows-gnu:

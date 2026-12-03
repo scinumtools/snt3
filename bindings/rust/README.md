@@ -16,10 +16,14 @@ cmake --build build-rust --target snt-c
 SNT3_BUILD_DIR="$PWD/build-rust" cargo test --manifest-path bindings/rust/Cargo.toml
 ```
 
-Starting with the next release, the crate bundles the SNT3 native source, so
-Cargo builds it when neither `SNT3_PREFIX` nor `SNT3_BUILD_DIR` is set. CMake, a C++17
-compiler, and HDF5 development libraries are still required. The sys crate
-README documents HDF5 discovery settings.
+Without an explicit `SNT3_PREFIX` or `SNT3_BUILD_DIR`, Cargo first reuses or
+downloads the compatible native SDK for the exact crate version and target.
+It verifies checksums, manifest, and C ABI headers and caches the SDK across
+projects. Bundled source compilation is the fallback when no compatible SDK
+is available. HDF5 development libraries are required in all modes; only source
+builds require CMake and a C++17 compiler. Set `SNT3_USE_SOURCE=1` when testing
+native changes in this checkout. See the [sys crate setup](scinumtools3-sys/README.md)
+for offline mode, cache location, mirrors, and HDF5 discovery.
 
 Run `python3 bindings/rust/scinumtools3-sys/prepare_vendor.py` and then set
 `SNT3_USE_BUNDLED=1` for `cargo test` to exercise the packaged native snapshot

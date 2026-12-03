@@ -111,5 +111,5 @@ jobs:
       - name: Package and verify bundled native source
         run: |
           python3 bindings/rust/scinumtools3-sys/prepare_vendor.py
-          env -u SNT3_PREFIX -u SNT3_BUILD_DIR cargo package --manifest-path bindings/rust/Cargo.toml \
+          env -u SNT3_PREFIX -u SNT3_BUILD_DIR SNT3_USE_BUNDLED=1 cargo package --manifest-path bindings/rust/Cargo.toml \
             -p scinumtools3-sys --locked --allow-dirty

@@ -45,7 +45,7 @@ fi
 
 library_extension=a
 case "$target" in
-    *windows*) library_extension=lib ;;
+    *windows-msvc) library_extension=lib ;;
 esac
 
 library_files=$(find "$package/lib" -maxdepth 1 -type f \

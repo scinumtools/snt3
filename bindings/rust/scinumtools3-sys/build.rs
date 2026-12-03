@@ -1,5 +1,8 @@
 use std::{env, fs, path::PathBuf, process::Command};
 
+#[path = "build_support/sdk.rs"]
+mod sdk;
+
 fn env_flag(name: &str) -> bool {
     env::var(name).is_ok_and(|value| !matches!(value.as_str(), "" | "0" | "false" | "no"))
 }
@@ -30,20 +33,23 @@ fn native_build_jobs() -> String {
         .to_string()
 }
 
-fn build_native() -> PathBuf {
+fn native_source() -> (PathBuf, &'static str) {
     let package = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let bundled = package.join("vendor/snt3");
     let checkout = package.ancestors().nth(3).unwrap().to_path_buf();
     // In the repo, use live sources unless a packaging check requests the snapshot.
     // A downloaded crate always uses its bundled snapshot.
-    let (source, build_name) =
-        if !env_flag("SNT3_USE_BUNDLED") && checkout.join("CMakeLists.txt").is_file() {
-            (checkout, "snt3-checkout-build")
-        } else if bundled.join("CMakeLists.txt").is_file() {
-            (bundled, "snt3-bundled-build")
-        } else {
-            panic!("SNT3 source is missing from the crate; set SNT3_PREFIX or SNT3_BUILD_DIR");
-        };
+    if !env_flag("SNT3_USE_BUNDLED") && checkout.join("CMakeLists.txt").is_file() {
+        (checkout, "snt3-checkout-build")
+    } else if bundled.join("CMakeLists.txt").is_file() {
+        (bundled, "snt3-bundled-build")
+    } else {
+        panic!("SNT3 source is missing from the crate; set SNT3_PREFIX or SNT3_BUILD_DIR");
+    }
+}
+
+fn build_native() -> PathBuf {
+    let (source, build_name) = native_source();
     if env::var("HOST").ok() != env::var("TARGET").ok() {
         panic!("Cross-compiling bundled SNT3 requires SNT3_PREFIX or SNT3_BUILD_DIR");
     }
@@ -87,6 +93,59 @@ fn build_native() -> PathBuf {
     build
 }
 
+enum NativeLocation {
+    Build(PathBuf),
+    Prefix(PathBuf),
+}
+
+fn select_native() -> NativeLocation {
+    if let Some(build) = env::var_os("SNT3_BUILD_DIR") {
+        return NativeLocation::Build(build.into());
+    }
+    if let Some(prefix) = env::var_os("SNT3_PREFIX") {
+        return NativeLocation::Prefix(prefix.into());
+    }
+    if !env_flag("SNT3_USE_BUNDLED") && !env_flag("SNT3_USE_SOURCE") {
+        let (source, _) = native_source();
+        let headers = source.join("bindings/c/include/snt/c");
+        for name in ["dip.h", "puq.h", "mat.h"] {
+            println!("cargo:rerun-if-changed={}", headers.join(name).display());
+        }
+        let cargo_home = env::var_os("CARGO_HOME")
+            .map(PathBuf::from)
+            .or_else(|| {
+                env::var_os("HOME")
+                    .or_else(|| env::var_os("USERPROFILE"))
+                    .map(|p| PathBuf::from(p).join(".cargo"))
+            })
+            .unwrap_or_else(|| PathBuf::from(env::var_os("OUT_DIR").unwrap()));
+        let options = sdk::Options {
+            version: env::var("CARGO_PKG_VERSION").unwrap(),
+            target: env::var("TARGET").unwrap(),
+            headers,
+            cache: env::var_os("SNT3_SDK_CACHE")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| cargo_home.join("snt3/sdk")),
+            base_url: env::var("SNT3_SDK_BASE_URL")
+                .unwrap_or_else(|_| "https://github.com/scinumtools/snt3/releases/download".into()),
+            offline: env_flag("SNT3_SDK_OFFLINE") || env_flag("CARGO_NET_OFFLINE"),
+        };
+        match sdk::obtain(&options) {
+            Ok(prefix) => {
+                println!(
+                    "cargo:warning=Using precompiled SNT3 SDK: {}",
+                    prefix.display()
+                );
+                return NativeLocation::Prefix(prefix);
+            }
+            Err(reason) => {
+                println!("cargo:warning=SNT3 SDK unavailable ({reason}); building native source")
+            }
+        }
+    }
+    NativeLocation::Build(build_native())
+}
+
 fn main() {
     for name in [
         "SNT3_PREFIX",
@@ -97,6 +156,12 @@ fn main() {
         "SNT3_CXX_LIB_DIR",
         "SNT3_BUILD_JOBS",
         "SNT3_USE_BUNDLED",
+        "SNT3_USE_SOURCE",
+        "SNT3_SDK_CACHE",
+        "SNT3_SDK_BASE_URL",
+        "SNT3_SDK_OFFLINE",
+        "CARGO_NET_OFFLINE",
+        "CARGO_HOME",
     ] {
         println!("cargo:rerun-if-env-changed={name}");
     }
@@ -104,31 +169,17 @@ fn main() {
         return;
     }
 
-    let runtime_file =
-        if env::var_os("SNT3_BUILD_DIR").is_some() || env::var_os("SNT3_PREFIX").is_none() {
-            let build = env::var_os("SNT3_BUILD_DIR")
-                .map(PathBuf::from)
-                .unwrap_or_else(build_native);
-            println!(
-                "cargo:rustc-link-search=native={}",
-                build.join("bindings/c").display()
-            );
-            println!(
-                "cargo:rustc-link-search=native={}",
-                build.join("bindings/c/Release").display()
-            );
-            println!(
-                "cargo:rustc-link-search=native={}",
-                build.join("lib").display()
-            );
-            println!(
-                "cargo:rustc-link-search=native={}",
-                build.join("lib/Release").display()
-            );
+    let runtime_file = match select_native() {
+        NativeLocation::Build(build) => {
+            for relative in ["bindings/c", "bindings/c/Release", "lib", "lib/Release"] {
+                println!(
+                    "cargo:rustc-link-search=native={}",
+                    build.join(relative).display()
+                );
+            }
             build.join("snt-cxx-runtime.txt")
-        } else {
-            let prefix = env::var_os("SNT3_PREFIX").unwrap();
-            let prefix = PathBuf::from(prefix);
+        }
+        NativeLocation::Prefix(prefix) => {
             let lib = if prefix.join("lib").is_dir() {
                 prefix.join("lib")
             } else {
@@ -136,7 +187,8 @@ fn main() {
             };
             println!("cargo:rustc-link-search=native={}", lib.display());
             lib.join("cmake/snt/snt-cxx-runtime.txt")
-        };
+        }
+    };
 
     // snt-c is static, so the dependent archives must follow it on the link line.
     for name in [
