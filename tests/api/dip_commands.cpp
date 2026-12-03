@@ -283,6 +283,34 @@ TEST(DIPSemanticCommand, ReusesEnvironmentUntilReload) {
     EXPECT_NE(semantic.describe_json("value").find("\"text\":\"2\""), std::string::npos);
 }
 
+TEST(DIPSemanticCommand, RecordExportsReuseInputAndPreserveJsonLimits) {
+    const auto suffix = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto file = std::filesystem::temp_directory_path() / ("snt-records-" + suffix + ".dipl");
+    {
+        std::ofstream output(file);
+        output << "people[first]\n  name str = \"Alice\"\n  age int = 30\n";
+    }
+    api::DIPSemantic semantic(file);
+    dip::RecordQuery query;
+    query.collection = "people";
+    query.fields = {"name", "age"};
+    query.limit = std::nullopt;
+    EXPECT_EQ(semantic.records_text(query, dip::RecordFormat::Tsv), "Alice\t30\n");
+    {
+        std::ofstream output(file);
+        output << "people[first]\n  name str = \"Bob\"\n  age int = 40\n";
+    }
+    EXPECT_EQ(semantic.records_text(query, dip::RecordFormat::Tsv), "Alice\t30\n");
+    EXPECT_THROW(semantic.records_json(query), std::invalid_argument);
+    query.limit = 1001;
+    EXPECT_THROW(semantic.records_json(query), std::invalid_argument);
+    query.limit = 100;
+    EXPECT_NE(semantic.records_json(query).find("Alice"), std::string::npos);
+    semantic.reload();
+    EXPECT_EQ(semantic.records_text(query, dip::RecordFormat::Tsv), "Bob\t40\n");
+    std::filesystem::remove(file);
+}
+
 TEST_F(DIPPersistenceCommands, Generate) {
     const std::filesystem::path output = file.parent_path() / (file.stem().string() + ".json");
     cmd.argument_generate("json", output.string());

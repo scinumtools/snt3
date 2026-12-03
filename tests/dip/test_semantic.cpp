@@ -4,6 +4,7 @@
 #include <snt/dip/dip.h>
 #include <snt/dip/inspect/inspector.h>
 #include <snt/dip/preview.h>
+#include <snt/val/values.h>
 
 namespace {
     const std::filesystem::path fixture =
@@ -92,6 +93,74 @@ TEST(DIPSemantic, RecordsQueryUsesMapItemsAndEvaluatedStrings) {
     query.filters.push_back({"missing", "anything"});
     const auto missing = inspector.records(query);
     EXPECT_EQ(missing.total, 0);
+}
+
+TEST(DIPSemantic, RecordListFormatsPreserveFieldOrderAndEmptyCells) {
+    snt::dip::DIP parser;
+    const std::string text = "space tab\tline\nslash\\end\r";
+    parser.add_function_value("text", [text](const snt::dip::Environment&) -> snt::dip::ValueNodeData {
+        return {std::make_unique<snt::val::ArrayValueStr>(text), std::nullopt};
+    });
+    parser.add_string(
+        "rows[]\n  text str = text()\n  count int = 3\n  unset str = none\n"
+        "rows[]\n  text str = \"\"\n  count int = 4\n"
+    );
+    const auto env = parser.parse();
+    const snt::dip::Inspector inspector(env);
+    snt::dip::RecordQuery query;
+    query.collection = "rows";
+    query.fields = {"text", "count", "unset", "absent"};
+    query.limit = std::nullopt;
+    const auto result = inspector.records(query);
+    ASSERT_EQ(result.items.size(), 2);
+    EXPECT_EQ(result.items[0].id, "0");
+    EXPECT_EQ(result.items[1].id, "1");
+    const std::string tsv = "space tab\\tline\\nslash\\\\end\\r\t3\t\t\n\t4\t\t\n";
+    EXPECT_EQ(inspector.records_text(query, snt::dip::RecordFormat::Tsv), tsv);
+    EXPECT_EQ(inspector.records_text(query, snt::dip::RecordFormat::Tsv, true), "text\tcount\tunset\tabsent\n" + tsv);
+    std::string nul;
+    for (const auto& cell : {text, std::string("3"), std::string(), std::string(),
+                            std::string(), std::string("4"), std::string(), std::string()}) {
+        nul += cell;
+        nul += '\0';
+    }
+    EXPECT_EQ(inspector.records_text(query, snt::dip::RecordFormat::Nul), nul);
+    query.filters.push_back({"text", text});
+    EXPECT_EQ(inspector.records(query).total, 1);
+    query.filters.clear();
+    query.offset = 1;
+    EXPECT_EQ(inspector.records_text(query, snt::dip::RecordFormat::Tsv), "\t4\t\t\n");
+    query.limit = 0;
+    EXPECT_TRUE(inspector.records_text(query, snt::dip::RecordFormat::Nul).empty());
+}
+
+TEST(DIPSemantic, RecordExportsDoNotUseTruncatedPreviewsAndValidateBinaryCells) {
+    snt::dip::DIP parser;
+    const std::string long_text(6000, 'x');
+    const std::string binary("before\0after", 12);
+    parser.add_function_value("long_text", [long_text](const snt::dip::Environment&) -> snt::dip::ValueNodeData {
+        return {std::make_unique<snt::val::ArrayValueStr>(long_text), std::nullopt};
+    });
+    parser.add_function_value("binary", [binary](const snt::dip::Environment&) -> snt::dip::ValueNodeData {
+        return {std::make_unique<snt::val::ArrayValueStr>(binary), std::nullopt};
+    });
+    parser.add_string("rows[first]\n  text str = long_text()\n  binary str = binary()\n  array int[1] = [1]\n");
+    const auto env = parser.parse();
+    const snt::dip::Inspector inspector(env);
+    snt::dip::RecordQuery query;
+    query.collection = "rows";
+    query.fields = {"text"};
+    EXPECT_EQ(inspector.records_text(query, snt::dip::RecordFormat::Nul), long_text + '\0');
+    query.fields = {"binary"};
+    EXPECT_THROW(inspector.records_text(query, snt::dip::RecordFormat::Nul), std::invalid_argument);
+    EXPECT_EQ(inspector.records_text(query, snt::dip::RecordFormat::Tsv), "before\\0after\n");
+    query.fields = {"array"};
+    EXPECT_THROW(inspector.records_text(query, snt::dip::RecordFormat::Tsv), std::invalid_argument);
+    EXPECT_THROW(inspector.records_text(query, snt::dip::RecordFormat::Nul), std::invalid_argument);
+    query.fields = {};
+    EXPECT_THROW(inspector.records_text(query, snt::dip::RecordFormat::Tsv), std::invalid_argument);
+    query.fields = {"text"};
+    EXPECT_THROW(inspector.records_text(query, snt::dip::RecordFormat::Nul, true), std::invalid_argument);
 }
 
 TEST(DIPSemantic, SchemaApplicationsPreserveCompositionOrder) {

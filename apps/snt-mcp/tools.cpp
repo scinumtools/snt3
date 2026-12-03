@@ -237,7 +237,7 @@ namespace snt::mcp {
         records.update({{"collection", text()}, {"filters", record_filters()}, {"fields", strings()},
                         {"offset", count(0)}, {"limit", count(100)}});
         add("dipl_records",
-            "Query selected fields of keyed DIPL collection items. Filters compare scalar string values; "
+            "Query selected fields of map or list DIPL collection items. Filters compare scalar string values; "
             "a missing field does not match. Use offset and limit for bounded results.",
             records,
             {"collection"},

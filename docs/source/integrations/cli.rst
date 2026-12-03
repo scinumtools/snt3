@@ -414,15 +414,15 @@ and some commands also include ``column`` or ``file``. ``records``
 additionally provides the original DIPL text in ``dipl`` alongside its typed
 ``value``; use ``dipl`` when exact numeric spelling or precision matters.
 
-``records`` queries a keyed map collection in item order. Repeat ``--where-eq``
+``records`` queries a map or list collection in item order. Repeat ``--where-eq``
 to require multiple scalar string fields and ``--field`` to select output
-fields. Results include the item key, typed scalar values, original DIPL text, types,
+fields. The default JSON results include the item key or index, typed scalar values, original DIPL text, types,
 units, declaration locations, a total count, and an ``offset``. Missing
 selected fields are ``null``; missing filter fields do not match. Use
 ``--offset`` with ``--limit`` for the next page. This command accepts one
 project, DIPL file, or DIPH5 snapshot per call. The same query is available
 through the C++ ``dip::Inspector::records`` API and the ``dipl_records`` MCP
-tool.
+tool. JSON retains its default limit of 100 rows and maximum limit of 1000.
 
 ``schemas`` returns the ``snt-schema-hierarchy/2`` contract: reusable member
 trees, ordered application sites, and each evaluated value's applied and
@@ -466,6 +466,64 @@ An invalid candidate is a JSON result with ``candidate_valid: false`` and
 that result; command-line usage errors return a nonzero status. Preview
 accepts DIPfile, ``.dip``, and ``.dipl`` inputs, while description and listing
 also accept DIPH5 snapshots.
+
+Collection columns for shell scripts
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Select columns with repeated ``--field`` options. TSV and NUL exports evaluate
+the input once and include all matching rows by default. ``--offset`` and
+``--limit`` can select a subset. Both map and list collections work, as do
+DIPfile projects, DIPL files, and DIPH5 snapshots.
+
+.. code-block:: bash
+
+   snt dip records --project DIPfile --collection persons \
+       --field name --field surname --field age --format tsv --header
+
+The columns follow the ``--field`` order. Only those fields are printed;
+item keys and indices are not added as extra columns. ``--header`` optionally
+adds a TSV header row. Relative nested fields such as ``address.city`` are
+supported, and rows follow collection item order. String values are unquoted;
+numbers and booleans use their native scalar text. Numbers retain their stored
+units without appending a unit label; use JSON when unit metadata is needed.
+Missing fields, ``none``, and empty strings produce empty cells. Arrays are
+rejected before any output is written.
+
+TSV uses tabs between columns and a newline after each row. Within a cell,
+backslash, tab, carriage return, newline, and NUL are escaped as ``\\``,
+``\t``, ``\r``, ``\n``, and ``\0`` respectively, preserving one physical
+line per row.
+
+For Bash loops, use ``--format nul``. Each field ends with a NUL byte, including
+empty fields and the last field of each row. There are no additional row
+separators or headers. This preserves spaces, tabs, line breaks, and backslashes
+without escaping:
+
+.. code-block:: bash
+
+   while IFS= read -r -d '' name &&
+         IFS= read -r -d '' surname &&
+         IFS= read -r -d '' age; do
+       printf '%s %s is %s\n' "$name" "$surname" "$age"
+   done < <(
+       snt dip records --project DIPfile --collection persons \
+           --field name --field surname --field age --format nul
+   )
+
+NUL output rejects embedded NUL bytes in field values. To propagate export
+errors reliably from a shell script, write the export to a file and check its
+status before reading it; a process substitution's exit status is not the
+loop's exit status. For example:
+
+.. code-block:: bash
+
+   snt dip records --project DIPfile --collection persons \
+       --field name --field surname --field age --format nul >persons.bin || exit "$?"
+   while IFS= read -r -d '' name &&
+         IFS= read -r -d '' surname &&
+         IFS= read -r -d '' age; do
+       printf '%s %s is %s\n' "$name" "$surname" "$age"
+   done <persons.bin
 
 Environment persistence
 -----------------------

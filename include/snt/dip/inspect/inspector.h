@@ -68,8 +68,14 @@ namespace snt::dip {
             std::size_t max_value_elements = 0
         ) const;
 
-        /** Query scalar fields of keyed collection items in declaration order. */
+        /** Query fields of map or list collection items in declaration order. */
         RecordResult records(const RecordQuery& query) const;
+        /** Format selected scalar fields in query order. Missing and none cells are empty.
+         * TSV escapes backslashes, tabs, CR, LF, and NUL; NUL output preserves bytes and
+         * rejects embedded NUL. Headers are supported only for TSV. Arrays are rejected.
+         * The complete output is validated before it is returned.
+         */
+        std::string records_text(const RecordQuery& query, RecordFormat format, bool header = false) const;
 
         /** Recorded evaluation events and effective dependency queries. Empty when capture was disabled. */
         const DependencyGraph& graph() const { return env_->dependency_graph_; }

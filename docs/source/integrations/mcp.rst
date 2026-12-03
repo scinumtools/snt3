@@ -66,7 +66,7 @@ Clients should discover tools at runtime because report support is optional.
    * - ``dipl_entries``
      - Return direct group child names, map keys, or list indices at one path.
    * - ``dipl_records``
-     - Select fields of keyed collection items with structured string equality filters and bounded offsets.
+     - Select fields of map or list collection items with structured string equality filters and bounded offsets.
    * - ``dipl_describe``
      - Inspect values, units, constraints, metadata, provenance, and recorded dependencies.
    * - ``dipl_schemas`` / ``dipl_sources``
@@ -99,8 +99,8 @@ The artifact resource returns ``blob`` content and an ``_meta.next_uri`` when
 more bytes remain. Artifact identifiers are returned by tools rather than
 being added to the static resource catalogue.
 
-Query keyed collection records
-------------------------------
+Query collection records
+------------------------
 
 ``dipl_records`` uses the same evaluated record query as ``snt dip records``.
 For example, call it with:

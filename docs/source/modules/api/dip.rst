@@ -99,6 +99,14 @@ their baseline and candidate separately. Snapshots use their saved graph.
 For typed C++ results, use :doc:`the DIP inspection and preview functions
 <../dip/inspection>` directly.
 
+``records_json(query)`` returns the existing bounded JSON record contract for
+map and list collections. ``records_text(query, dip::RecordFormat::Tsv,
+header)`` and ``records_text(query, dip::RecordFormat::Nul)`` format scalar
+columns using the same cached environment. Set ``query.fields`` in output
+order and ``query.limit = std::nullopt`` to export all matching rows as text.
+JSON keeps its default limit of 100 and maximum of 1000. The CLI uses these
+native methods for ``snt dip records --format json|tsv|nul``.
+
 Generating static parameters
 ----------------------------
 

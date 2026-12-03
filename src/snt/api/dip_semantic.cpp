@@ -485,7 +485,13 @@ namespace snt::api {
         return out.str();
     }
 
+    std::string DIPSemantic::records_text(const dip::RecordQuery& query, dip::RecordFormat format, bool header) const {
+        return inspector().records_text(query, format, header);
+    }
+
     std::string DIPSemantic::records_json(const dip::RecordQuery& query) const {
+        if (!query.limit || *query.limit > 1000)
+            throw std::invalid_argument("JSON record query limit cannot exceed 1000.");
         const auto result = inspector().records(query);
         std::ostringstream out;
         out << "{\"schema_version\":\"1\",\"collection\":" << quote(query.collection)

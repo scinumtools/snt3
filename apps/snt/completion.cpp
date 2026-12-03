@@ -36,6 +36,8 @@ int module_completion(int argc, char* argv[]) {
         {"dip override-contract", "--help --project --input --path --format"},
         {"dip list", "--help --project --input --query --tag-all --tag-any --tag-none --limit --max-value-elements --format"},
         {"dip entries", "--help --project --input --path --format"},
+        {"dip records", "--help --project --input --collection --field --where-eq --offset --limit --format --header --record-graph"},
+        {"dip records --format", "json tsv nul"},
         {"dip preview", "--help --project --input --override --override-file --max-details --format"},
         {"dip package", "--help --project --output --include"},
         {"dip compare --scope", "effective full"},

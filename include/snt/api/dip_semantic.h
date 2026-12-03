@@ -34,6 +34,8 @@ namespace snt::api {
             std::size_t max_value_elements = 0
         ) const;
         std::string records_json(const dip::RecordQuery& query) const;
+        /** Format record fields using the same cached native environment as records_json(). */
+        std::string records_text(const dip::RecordQuery& query, dip::RecordFormat format, bool header = false) const;
         std::string preview_json(
             const std::vector<dip::PreviewOverride>& overrides, std::size_t max_details = 50
         ) const;

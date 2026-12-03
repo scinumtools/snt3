@@ -54,6 +54,12 @@ Common workflows
    * - Check a path from a shell
      - ``parse --request PATH --exists`` with ``--input``, ``--project``, or ``--load``
      - Exit status: ``0`` present, ``1`` absent, ``2`` error; no stdout
+   * - Read collection columns in one invocation
+     - ``records --collection persons --field name --field surname --field age --format tsv``
+     - All matching map/list rows in the selected column order
+   * - Read complete rows in Bash
+     - ``records --collection persons --field name --field age --format nul``
+     - NUL-terminated fields for ``IFS= read -r -d ''`` loops
    * - Export parameters
      - ``parse --generate FORMAT FILE``
      - Generated source or data file
@@ -170,7 +176,15 @@ Inspection commands
 - ``snt dip override-contract --project <DIPfile> --path <PATH>``.
 - ``snt dip list --project <DIPfile> [--query QUERY] [--limit N]``.
 - ``snt dip entries --project <DIPfile> --path <PATH>``.
-- ``snt dip records --input <FILE> --collection <MAP> [--where-eq ...]``.
+- ``snt dip records --input <FILE> --collection <MAP_OR_LIST>`` accepts
+  repeated ``--field <RELATIVE_PATH>`` and ``--where-eq <FIELD=VALUE>`` options,
+  ``--offset N``, and ``--limit N``. ``--format json`` preserves typed values
+  and metadata with a default limit of 100 and maximum of 1000.
+  ``--format tsv|nul`` exports all matching rows by default and requires at
+  least one field. ``--header`` is available only with TSV. Missing and
+  ``none`` cells are empty; arrays are rejected. TSV escapes cell delimiters,
+  and NUL output preserves bytes, rejecting embedded NUL. See
+  :doc:`the Bash examples <../../../integrations/cli>` for complete loops.
 - ``snt dip preview --project <DIPfile> --override-file <FILE>``.
 - ``snt dip format --check|--write <file> [<file> ...]``.
 - ``snt dip validate [--project] [--json] <file> [<file> ...]``.
