@@ -18,3 +18,15 @@ All bindings must resemble the structure of the original public C++ API in
 
 Preserve compatibility when aligning existing APIs; retain compatibility aliases
 or wrappers where practical.
+
+## Windows binding boundaries
+
+- Apply the repository's Windows portability rules to binding implementation
+  code as well as native code. Exercise Unicode paths through the actual C ABI
+  or language entry point, including formatting, imports, and DIPH5 save/load.
+- For Python APIs that deliberately write to Python stdout, use the existing
+  `py::scoped_ostream_redirect` pattern and include `pybind11/iostream.h`.
+  Native `std::cout` output is not reliably captured by Python's stdout tests
+  across platforms; see commit `8d51faa7`.
+- See `rust/AGENTS.md` for Rust toolchain, SDK, generated-source, and subprocess
+  requirements.

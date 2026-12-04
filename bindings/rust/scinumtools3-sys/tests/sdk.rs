@@ -121,10 +121,10 @@ impl Fixture {
         let archive = release.join(format!("{stem}.tar.gz"));
         assert!(Command::new("tar")
             .arg("-czf")
-            .arg(&archive)
-            .arg("-C")
-            .arg(&self.root)
+            .arg("-")
             .arg(&stem)
+            .current_dir(&self.root)
+            .stdout(fs::File::create(&archive).unwrap())
             .status()
             .unwrap()
             .success());

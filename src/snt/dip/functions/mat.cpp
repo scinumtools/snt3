@@ -8,6 +8,7 @@
 #include <snt/mat/substance.h>
 #include <snt/val/values.h>
 #include <type_traits>
+#include <vector>
 
 namespace snt::dip {
 
@@ -62,43 +63,73 @@ namespace snt::dip {
             return {std::move(quantity.measurement.result.estimate), std::move(units)};
         }
 
-        // The same native getters define both scalar functions and exported nodes.
-        template <typename Matter, typename Visitor> void properties(Visitor visit) {
-            visit("expression", [](const Matter& value) { return value.get_expression(); });
+        template <typename Matter> ValueNodeData expression_data(const Matter& value) {
+            return result_data(value.get_expression());
+        }
+        template <typename Matter> ValueNodeData component_mass_data(const Matter& value) {
+            return result_data(value.get_component_mass());
+        }
+        template <typename Matter> ValueNodeData composite_mass_data(const Matter& value) {
+            return result_data(value.get_composite_mass());
+        }
+        template <typename Matter> ValueNodeData protons_data(const Matter& value) {
+            return result_data(value.protons());
+        }
+        template <typename Matter> ValueNodeData neutrons_data(const Matter& value) {
+            return result_data(value.neutrons());
+        }
+        template <typename Matter> ValueNodeData electrons_data(const Matter& value) {
+            return result_data(value.electrons());
+        }
+
+        template <typename Matter> struct MatterProperty {
+            const char* name;
+            NodeDtype dtype;
+            ValueNodeData (*getter)(const Matter&);
+        };
+
+        // Keep one property list for scalar callbacks and node exports. Named
+        // function pointers avoid an MSVC ICE in nested generic lambda visitors.
+        template <typename Matter> std::vector<MatterProperty<Matter>> properties() {
+            std::vector<MatterProperty<Matter>> result{
+                {"expression", NodeDtype::String, expression_data<Matter>}
+            };
             if constexpr (!std::is_same_v<Matter, mat::Material>)
-                visit("component_mass", [](const Matter& value) { return value.get_component_mass(); });
+                result.push_back({"component_mass", NodeDtype::Float, component_mass_data<Matter>});
             if constexpr (!std::is_same_v<Matter, mat::Element>)
-                visit("composite_mass", [](const Matter& value) { return value.get_composite_mass(); });
-            visit("protons", [](const Matter& value) { return value.protons(); });
-            visit("neutrons", [](const Matter& value) { return value.neutrons(); });
-            visit("electrons", [](const Matter& value) { return value.electrons(); });
+                result.push_back({"composite_mass", NodeDtype::Float, composite_mass_data<Matter>});
+            result.push_back({"protons", NodeDtype::Float, protons_data<Matter>});
+            result.push_back({"neutrons", NodeDtype::Float, neutrons_data<Matter>});
+            result.push_back({"electrons", NodeDtype::Float, electrons_data<Matter>});
+            return result;
         }
 
         template <typename Matter> void register_matter(FunctionList& functions, const std::string& name) {
-            properties<Matter>([&](const std::string& property, auto getter) {
-                const std::string function_name = name + "_" + property;
+            const auto fields = properties<Matter>();
+            for (const auto& property : fields) {
+                const std::string function_name = name + "_" + property.name;
                 functions.append_value(
                     function_name,
-                    [function_name, getter](const Environment&, const FunctionArguments& args) {
-                        return result_data(getter(make_matter<Matter>(args, function_name)));
+                    [function_name, getter = property.getter](const Environment&, const FunctionArguments& args) -> ValueNodeData {
+                        return getter(make_matter<Matter>(args, function_name));
                     },
                     "SNT_MAT"
                 );
-            });
+            }
             functions.append_nodes(
                 name,
-                [name](const Environment&, const FunctionArguments& args) {
+                [name, fields](const Environment&, const FunctionArguments& args) -> ValueNode::ListType {
                     const auto matter = make_matter<Matter>(args, name);
                     ValueNode::ListType nodes;
-                    properties<Matter>([&](const std::string& property, auto getter) {
-                        auto data = result_data(getter(matter));
-                        if constexpr (std::is_same_v<decltype(getter(matter)), std::string>)
-                            nodes.push_back(std::make_shared<StringNode>(Path(property), std::move(data.value)));
+                    for (const auto& property : fields) {
+                        auto data = property.getter(matter);
+                        if (property.dtype == NodeDtype::String)
+                            nodes.push_back(std::make_shared<StringNode>(Path(property.name), std::move(data.value)));
                         else
                             nodes.push_back(std::make_shared<FloatNode>(
-                                Path(property), std::move(data.value), std::move(data.units)
+                                Path(property.name), std::move(data.value), std::move(data.units)
                             ));
-                    });
+                    }
                     return nodes;
                 },
                 "SNT_MAT"

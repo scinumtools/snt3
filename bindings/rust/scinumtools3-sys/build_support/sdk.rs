@@ -126,6 +126,9 @@ pub fn validate(prefix: &Path, options: &Options) -> Result<(), String> {
 }
 
 fn fetch(url: &str, path: &Path) -> Result<(), String> {
+    // Rust opens native paths without losing Unicode characters to a child
+    // program's argv encoding (notably Windows curl and tar under MSYS2).
+    let file = fs::File::create(path).map_err(|e| e.to_string())?;
     let output = Command::new("curl")
         .args([
             "--fail",
@@ -136,10 +139,9 @@ fn fetch(url: &str, path: &Path) -> Result<(), String> {
             "5",
             "--max-time",
             "30",
-            "--output",
         ])
-        .arg(path)
         .arg(url)
+        .stdout(file)
         .output()
         .map_err(|e| format!("curl is unavailable: {e}"))?;
     if !output.status.success() {
@@ -186,7 +188,8 @@ fn unpack(archive: &Path, destination: &Path, root: &str) -> Result<(), String> 
     // outside the single package root before extracting into a new staging directory.
     let listing = Command::new("tar")
         .arg("-tzf")
-        .arg(archive)
+        .arg("-")
+        .stdin(fs::File::open(archive).map_err(|e| e.to_string())?)
         .output()
         .map_err(|e| e.to_string())?;
     if !listing.status.success() {
@@ -206,7 +209,8 @@ fn unpack(archive: &Path, destination: &Path, root: &str) -> Result<(), String> 
     }
     let listing = Command::new("tar")
         .arg("-tvzf")
-        .arg(archive)
+        .arg("-")
+        .stdin(fs::File::open(archive).map_err(|e| e.to_string())?)
         .output()
         .map_err(|e| e.to_string())?;
     if !listing.status.success()
@@ -221,10 +225,10 @@ fn unpack(archive: &Path, destination: &Path, root: &str) -> Result<(), String> 
     fs::create_dir(destination).map_err(|e| e.to_string())?;
     let output = Command::new("tar")
         .arg("-xzf")
-        .arg(archive)
-        .arg("-C")
-        .arg(destination)
+        .arg("-")
         .arg("--strip-components=1")
+        .stdin(fs::File::open(archive).map_err(|e| e.to_string())?)
+        .current_dir(destination)
         .output()
         .map_err(|e| e.to_string())?;
     if !output.status.success() {
