@@ -59,7 +59,7 @@ test -n "$library_files" || {
     exit 1
 }
 
-for name in snt-c snt-api snt-dip snt-dip-base snt-mat snt-puq snt-val snt-exs snt-core; do
+for name in snt-c snt-api snt-dip snt-dip-hdf5 snt-mat snt-puq snt-val snt-exs snt-core; do
     found=0
     while IFS= read -r library; do
         case "$(basename "$library")" in

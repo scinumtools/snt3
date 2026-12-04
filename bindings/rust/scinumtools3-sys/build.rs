@@ -314,16 +314,11 @@ fn main() {
         return;
     }
 
-    let (runtime_file, library_dirs, source_adapter, hdf5_link) = match select_native() {
+    let (runtime_file, library_dirs, hdf5_link) = match select_native() {
         NativeLocation::Build(build) => {
             let dirs = ["bindings/c", "bindings/c/Release", "lib", "lib/Release"]
                 .map(|relative| build.join(relative));
-            (
-                build.join("snt-cxx-runtime.txt"),
-                dirs.to_vec(),
-                false,
-                None,
-            )
+            (build.join("snt-cxx-runtime.txt"), dirs.to_vec(), None)
         }
         NativeLocation::Prefix(prefix) => {
             let lib = if prefix.join("lib").is_dir() {
@@ -331,12 +326,7 @@ fn main() {
             } else {
                 prefix.join("lib64")
             };
-            (
-                lib.join("cmake/snt/snt-cxx-runtime.txt"),
-                vec![lib],
-                false,
-                None,
-            )
+            (lib.join("cmake/snt/snt-cxx-runtime.txt"), vec![lib], None)
         }
         NativeLocation::Sdk { prefix, adapter } => {
             let lib = if prefix.join("lib").is_dir() {
@@ -347,7 +337,6 @@ fn main() {
             (
                 lib.join("cmake/snt/snt-cxx-runtime.txt"),
                 vec![adapter.library_dir, lib],
-                true,
                 Some(adapter.hdf5_link),
             )
         }
@@ -360,22 +349,19 @@ fn main() {
     }
 
     // snt-c is static, so the dependent archives must follow it on the link line.
-    // With a precompiled SDK, the HDF5 adapter is rebuilt against the host HDF5;
-    // the SDK's snt-dip archive is intentionally not linked.
-    let mut libraries = vec!["snt-c", "snt-api"];
-    libraries.push(if source_adapter {
-        "snt-dip-hdf5"
-    } else {
-        "snt-dip"
-    });
-    libraries.extend([
-        "snt-dip-base",
+    // snt-dip-hdf5 precedes its HDF5-free core in snt-dip. With a precompiled SDK,
+    // the adapter in OUT_DIR shadows the SDK adapter and is rebuilt against host HDF5.
+    let libraries = [
+        "snt-c",
+        "snt-api",
+        "snt-dip-hdf5",
+        "snt-dip",
         "snt-mat",
         "snt-puq",
         "snt-val",
         "snt-exs",
         "snt-core",
-    ]);
+    ];
     for name in libraries {
         println!("cargo:rustc-link-lib=static={name}");
         // rustc bundles these archives into the sys rlib. Rebuild that rlib

@@ -10,7 +10,7 @@ target_include_directories(${EXEC_NAME}
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
 )
 
-target_link_libraries(${EXEC_NAME} PRIVATE GTest::gtest_main snt-dip HDF5::HDF5)
+target_link_libraries(${EXEC_NAME} PRIVATE GTest::gtest_main snt-dip-hdf5 HDF5::HDF5)
 if(ENABLE_MAT)
     target_compile_definitions(${EXEC_NAME} PRIVATE SNT_DIP_ENABLE_MAT)
 endif()

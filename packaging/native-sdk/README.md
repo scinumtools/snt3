@@ -22,15 +22,15 @@ that are ABI-compatible with the provider recorded in `SDK_MANIFEST.json`:
 - Windows MSVC: `vcpkg install hdf5:x64-windows`
 - Windows GNU: MSYS2 UCRT64 `mingw-w64-ucrt-x86_64-hdf5`
 
-The DIP implementation is split into `snt-dip-base`, which has no HDF5
-dependency, and `snt-dip`, the HDF5 adapter that links it. Consumers still link
-the exported `snt-c` or `snt-dip` CMake targets, which carry both archives.
-Rust builds reuse the SDK's `snt-dip-base` and other archives but compile their
-own HDF5 adapter against the host HDF5, so the precompiled adapter is never
-linked across HDF5 versions on same-host builds. Cross-compiling uses the SDK
-adapter and requires matching target HDF5. This also applies when the unpacked
-SDK is supplied through `SNT3_PREFIX`; ordinary local install prefixes without
-`SDK_MANIFEST.json` are used as supplied.
+The DIP implementation is split into the HDF5-free `snt-dip` core and the
+optional `snt-dip-hdf5` adapter. Consumers that parse DIPL can link `snt-dip`
+alone; snapshot loading, DIPH5 comparison, adapters with snapshots, and the C
+ABI additionally link `snt-dip-hdf5`. Rust builds reuse the SDK's `snt-dip` and
+other archives but compile their own HDF5 adapter against the host HDF5, so the
+precompiled adapter is never linked across HDF5 versions on same-host builds.
+Cross-compiling uses the SDK adapter and requires matching target HDF5. This
+also applies when the unpacked SDK is supplied through `SNT3_PREFIX`; ordinary
+local install prefixes without `SDK_MANIFEST.json` are used as supplied.
 
 The release SDK enables the C ABI, MAT, API, and DIP reports. Executables,
 Python bindings, and tests are disabled. It uses the platform HDF5 provider

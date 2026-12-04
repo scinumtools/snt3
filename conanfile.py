@@ -182,7 +182,7 @@ class SciNumToolsConan(ConanFile):
         self.cpp_info.libs = [
             "snt-api",
             "snt-dip",
-            "snt-dip-base",
+            "snt-dip-hdf5",
             "snt-puq",
             "snt-val",
             "snt-exs",
@@ -194,8 +194,9 @@ class SciNumToolsConan(ConanFile):
             "exs": (["snt-exs"], []),
             "val": (["snt-val"], ["core"]),
             "puq": (["snt-puq"], ["core", "exs", "val"]),
-            "dip": (["snt-dip", "snt-dip-base"], ["puq", "hdf5::hdf5_c"]),
-            "api": (["snt-api"], ["puq", "dip"]),
+            "dip": (["snt-dip"], ["puq"]),
+            "dip-hdf5": (["snt-dip-hdf5"], ["dip", "hdf5::hdf5_c"]),
+            "api": (["snt-api"], ["puq", "dip-hdf5"]),
         }
 
         for name, (libraries, requirements) in components.items():

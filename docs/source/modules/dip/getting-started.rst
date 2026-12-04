@@ -58,6 +58,9 @@ Configure with the installed package prefix, build, and run:
    cmake --build build
    ./build/application
 
+The ``snt-dip`` target is HDF5-free. Link ``snt-dip-hdf5`` as well when using
+DIPH5 snapshots, file comparison, or adapter snapshots.
+
 Expected output:
 
 .. code-block:: text

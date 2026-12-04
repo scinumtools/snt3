@@ -6,7 +6,7 @@ endif()
 set(EXEC_NAME snt-api)
 
 add_library(${EXEC_NAME} STATIC ${SOURCE_FILES})
-target_link_libraries(${EXEC_NAME} PUBLIC snt-puq snt-dip)
+target_link_libraries(${EXEC_NAME} PUBLIC snt-puq snt-dip-hdf5)
 if(ENABLE_MAT)
   target_link_libraries(${EXEC_NAME} PUBLIC snt-mat)
 endif()

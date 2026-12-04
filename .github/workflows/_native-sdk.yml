@@ -75,7 +75,7 @@ jobs:
       - name: Build and install SDK
         shell: bash
         run: |
-          sdk_root="$RUNNER_TEMP/snt3-sdk"
+          sdk_root="$RUNNER_TEMP/snt3-sdk-install"
           cmake -S . -B build-sdk -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX="$sdk_root" \
@@ -92,6 +92,27 @@ jobs:
             -DENABLE_API=ON
           cmake --build build-sdk --target snt-c --parallel 4
           cmake --install build-sdk
+          echo "SNT3_SDK_INSTALL_ROOT=$sdk_root" >> "$GITHUB_ENV"
+
+      - name: Package SDK and prepare verification prefix
+        shell: bash
+        run: |
+          mkdir -p dist
+          helper=workflow-tools/packaging/native-sdk/package.sh
+          if [ ! -f "$helper" ]; then
+            helper=packaging/native-sdk/package.sh
+          fi
+          test -f "$helper"
+          archive=$(bash "$helper" \
+            "$SNT3_SDK_INSTALL_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
+            "$PWD/dist" "$PWD/LICENSE")
+          test -f "$archive"
+          sdk_root="$RUNNER_TEMP/snt3-sdk"
+          rm -rf "$sdk_root"
+          mkdir -p "$sdk_root"
+          tar -xzf "$archive" -C "$sdk_root" --strip-components=1
+          test -f "$sdk_root/SDK_MANIFEST.json"
+          test -f "$sdk_root/lib/cmake/snt/snt-config.cmake"
           echo "SNT3_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
 
       - name: Verify CMake package
@@ -149,19 +170,6 @@ jobs:
           EOF
           cd "$smoke"
           SNT3_PREFIX="$SNT3_SDK_ROOT" CARGO_TARGET_DIR="$smoke/target" cargo run --quiet
-
-      - name: Package SDK
-        shell: bash
-        run: |
-          mkdir -p dist
-          helper=workflow-tools/packaging/native-sdk/package.sh
-          if [ ! -f "$helper" ]; then
-            helper=packaging/native-sdk/package.sh
-          fi
-          test -f "$helper"
-          bash "$helper" \
-            "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
-            "$PWD/dist" "$PWD/LICENSE"
 
       - uses: actions/upload-artifact@v4
         with:

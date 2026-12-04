@@ -140,7 +140,7 @@ if (ENABLE_MAT_PYBIND)
    add_subdirectory(mat)
 endif()
 
-# The public dependency of snt-dip supplies the HDF5 C library to this module.
+# The public dependency of snt-dip-hdf5 supplies the HDF5 C library to this module.
 if (ENABLE_DIP_PYBIND)
     if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
         target_link_options(${MODULE_NAME} PRIVATE "LINKER:--no-as-needed")

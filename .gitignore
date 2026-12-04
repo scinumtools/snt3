@@ -1,5 +1,6 @@
 # Custom
 build/*
+build-coverage/
 build-web/
 CMakeFiles/*
 CMakeCache.txt

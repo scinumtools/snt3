@@ -12,7 +12,7 @@ pub const LIBRARIES: [&str; 9] = [
     "snt-c",
     "snt-api",
     "snt-dip",
-    "snt-dip-base",
+    "snt-dip-hdf5",
     "snt-mat",
     "snt-puq",
     "snt-val",

@@ -292,6 +292,10 @@ Individual SciNumTools modules can then be linked to an executable:
        snt-dip
    )
 
+The ``snt-dip`` target has no HDF5 dependency. Add ``snt-dip-hdf5`` when the
+application loads or saves DIPH5 snapshots, compares snapshot files, or uses
+adapter snapshots.
+
 This modular approach allows an application to link only the SciNumTools
 components it requires.
 

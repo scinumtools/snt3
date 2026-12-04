@@ -4,7 +4,6 @@
 #include <snt/dip/artifact.h>
 #include <snt/dip/dip.h>
 #include <stdexcept>
-#include <utility>
 
 namespace snt::dip {
 
@@ -19,29 +18,6 @@ namespace snt::dip {
         if (extension == ".diph5")
             return ArtifactKind::DIPH5;
         return ArtifactKind::Unknown;
-    }
-
-    Environment open_artifact(
-        const std::filesystem::path& path, bool record_dependency_graph, bool retain_block_inputs
-    ) {
-        switch (detect_artifact(path)) {
-        case ArtifactKind::Project:
-        case ArtifactKind::DIPL: {
-            DIP parser;
-            detail::register_parse_input(parser, path);
-            return parser.parse(record_dependency_graph, retain_block_inputs);
-        }
-        case ArtifactKind::DIPH5: {
-            Environment env;
-            env.load(path);
-            return env;
-        }
-        case ArtifactKind::TableText:
-            throw std::invalid_argument("A .dipt file requires a DIPL table declaration; it cannot be loaded alone.");
-        case ArtifactKind::Unknown:
-            throw std::invalid_argument("Unknown DIP artifact: " + path_to_utf8(path));
-        }
-        throw std::invalid_argument("Unknown DIP artifact.");
     }
 
     void detail::register_parse_input(DIP& parser, const std::filesystem::path& path) {
@@ -60,13 +36,6 @@ namespace snt::dip {
             throw std::invalid_argument("Unknown DIP artifact: " + path_to_utf8(path));
         }
         throw std::invalid_argument("Unknown DIP artifact.");
-    }
-
-    void reload_artifact(
-        Environment& current, const std::filesystem::path& path, bool record_dependency_graph, bool retain_block_inputs
-    ) {
-        Environment fresh = open_artifact(path, record_dependency_graph, retain_block_inputs);
-        current = std::move(fresh);
     }
 
 } // namespace snt::dip
