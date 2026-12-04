@@ -8,8 +8,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-pub const LIBRARIES: [&str; 8] = [
-    "snt-c", "snt-api", "snt-mat", "snt-dip", "snt-puq", "snt-val", "snt-exs", "snt-core",
+pub const LIBRARIES: [&str; 9] = [
+    "snt-c", "snt-api", "snt-dip", "snt-dip-base", "snt-mat", "snt-puq", "snt-val", "snt-exs",
+    "snt-core",
 ];
 const HEADERS: [&str; 3] = ["dip.h", "puq.h", "mat.h"];
 

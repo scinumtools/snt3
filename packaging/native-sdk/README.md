@@ -22,6 +22,10 @@ that are ABI-compatible with the provider recorded in `SDK_MANIFEST.json`:
 - Windows MSVC: `vcpkg install hdf5:x64-windows`
 - Windows GNU: MSYS2 UCRT64 `mingw-w64-ucrt-x86_64-hdf5`
 
+The DIP implementation is split into `snt-dip-base`, which has no HDF5
+dependency, and `snt-dip`, the HDF5 adapter that links it. Consumers still link
+the exported `snt-c` or `snt-dip` CMake targets, which carry both archives.
+
 The release SDK enables the C ABI, MAT, API, and DIP reports. Executables,
 Python bindings, and tests are disabled. It uses the platform HDF5 provider
 listed above rather than bundling HDF5. The Linux SDK is built inside

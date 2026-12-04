@@ -182,6 +182,7 @@ class SciNumToolsConan(ConanFile):
         self.cpp_info.libs = [
             "snt-api",
             "snt-dip",
+            "snt-dip-base",
             "snt-puq",
             "snt-val",
             "snt-exs",
@@ -189,17 +190,17 @@ class SciNumToolsConan(ConanFile):
         ]
 
         components = {
-            "core": ("snt-core", []),
-            "exs": ("snt-exs", []),
-            "val": ("snt-val", ["core"]),
-            "puq": ("snt-puq", ["core", "exs", "val"]),
-            "dip": ("snt-dip", ["puq", "hdf5::hdf5_c"]),
-            "api": ("snt-api", ["puq", "dip"]),
+            "core": (["snt-core"], []),
+            "exs": (["snt-exs"], []),
+            "val": (["snt-val"], ["core"]),
+            "puq": (["snt-puq"], ["core", "exs", "val"]),
+            "dip": (["snt-dip", "snt-dip-base"], ["puq", "hdf5::hdf5_c"]),
+            "api": (["snt-api"], ["puq", "dip"]),
         }
 
-        for name, (library, requirements) in components.items():
+        for name, (libraries, requirements) in components.items():
             component = self.cpp_info.components[name]
-            component.libs = [library]
+            component.libs = libraries
             component.requires = requirements
             component.set_property("cmake_target_name", f"snt::{name}")
             if name == "dip" and bool(self.options.with_reports):

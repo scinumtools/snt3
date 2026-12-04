@@ -12,7 +12,8 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "native-sdk/package.sh"
-LIBRARIES = ("snt-c", "snt-api", "snt-mat", "snt-dip", "snt-puq", "snt-val", "snt-exs", "snt-core")
+LIBRARIES = ("snt-c", "snt-api", "snt-dip", "snt-dip-base", "snt-mat", "snt-puq", "snt-val",
+             "snt-exs", "snt-core")
 TARGETS = {
     "x86_64-unknown-linux-gnu": "stdc++",
     "aarch64-apple-darwin": "libc++",

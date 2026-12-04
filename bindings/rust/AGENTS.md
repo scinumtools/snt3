@@ -37,7 +37,9 @@ cover the safe crate, C ABI/sys crate, build helper, SDK handling, and tests.
   selection instead of assuming every platform uses Linux's runtime.
 - Preserve static-library dependency order in `scinumtools3-sys/build.rs`:
   callers precede their dependencies. In particular, DIP now depends on MAT
-  when enabled, so `snt-dip` must precede `snt-mat` on the manual link line.
+  when enabled, so `snt-dip`, `snt-dip-base`, and `snt-mat` must remain in that
+  order on the manual link line. `snt-dip` is the HDF5 adapter; `snt-dip-base`
+  contains the HDF5-independent DIP implementation.
 - Preserve SDK-first selection and the bundled-source fallback. Changes to SDK
   or packaging logic must exercise cache reuse and the actual bundled build;
   `SNT3_USE_BUNDLED=1` must not silently use the checkout. Cross-compiling source
