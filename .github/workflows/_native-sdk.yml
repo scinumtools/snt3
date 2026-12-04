@@ -124,6 +124,11 @@ jobs:
 
       - name: Verify Rust SDK consumption
         shell: bash
+        env:
+          # Use the HDF5 directory found by CMake; its pkg-config entry is
+          # unavailable in this manylinux container.
+          SNT3_HDF5_LIB_DIR: /usr/lib64
+          SNT3_HDF5_LIB_NAME: hdf5
         run: |
           smoke="$RUNNER_TEMP/snt3-sdk-rust-smoke"
           mkdir -p "$smoke/src"
