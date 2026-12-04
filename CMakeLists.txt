@@ -5,7 +5,10 @@ if(POLICY CMP0135)
 endif()
 
 # set environmental variables
-file(READ "settings.env" ENV_CONTENTS)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/settings.env"
+)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/settings.env" ENV_CONTENTS)
 string(REGEX MATCH "CODE_VERSION=([^\n\r]*)" _ ${ENV_CONTENTS})
 string(REGEX REPLACE ".*CODE_VERSION=([^\n\r]*).*" "\\1" CODE_VERSION "${_}")
 

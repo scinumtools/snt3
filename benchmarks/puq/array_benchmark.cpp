@@ -215,10 +215,8 @@ static void BM_Quantity_MultiplyWithUncertainty(benchmark::State& state) {
     std::vector<double> expected_errors(values.size());
     for (std::size_t i = 0; i < values.size(); ++i) {
         expected_values[i] = values[i] * 2.0;
-        expected_errors[i] = std::max(
-            std::abs((values[i] + 0.25) * 2.25 - expected_values[i]),
-            std::abs((values[i] - 0.25) * 1.75 - expected_values[i])
-        );
+        // Independent inputs use first-order standard uncertainty propagation.
+        expected_errors[i] = std::hypot(2.0 * errors[i], values[i] * errors[i]);
     }
     check_quantity(checked, expected_values, &expected_errors);
     for (auto _ : state) {

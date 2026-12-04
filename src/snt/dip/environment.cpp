@@ -209,13 +209,20 @@ namespace snt::dip {
     }
 
     std::optional<SourceInfo> Environment::get_source_info(const std::string& name) const {
-        const auto manifest = get_source_manifest();
-        const auto entry = std::find_if(manifest.begin(), manifest.end(), [&name](const SourceInfo& source) {
-            return source.name == name;
-        });
-        if (entry == manifest.end())
+        if (!source_manifest_.empty()) {
+            const auto entry = std::find_if(source_manifest_.begin(), source_manifest_.end(), [&name](const SourceInfo& source) {
+                return source.name == name;
+            });
+            if (entry != source_manifest_.end())
+                return *entry;
             return std::nullopt;
-        return *entry;
+        }
+        // Environments assembled directly, or queried during parsing, do not
+        // yet have a finalized manifest. Resolve just the requested source.
+        const auto entry = sources.entries().find(name);
+        if (entry == sources.entries().end())
+            return std::nullopt;
+        return make_source_info(entry->second);
     }
 
     void Environment::set_source_manifest(std::vector<SourceInfo> manifest) {

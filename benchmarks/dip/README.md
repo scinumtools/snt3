@@ -1,5 +1,12 @@
 # DIPL parsing and Python extraction benchmark
 
+`benchmark-dip-workloads` supplements these parsing benchmarks with literal,
+expression, reference-function and dependency-graph workloads at 10, 100 and
+1,000 values. It also measures three-field record extraction and TSV formatting
+for both keyed maps and indexed lists at 10, 100 and 300 rows. Record setup and
+output checks are outside timing. See `../puq/README.md` for the shared native
+profiling runner and its separate macOS stack captures.
+
 The suite measures DIPL in both native C++ and the Python binding. The native
 `benchmark-dip` target separates:
 

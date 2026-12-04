@@ -1,8 +1,26 @@
 #include "pch_tests.h"
 
 #include <snt/mat/solvers/substance_solver.h>
+#include <snt/mat/solvers/substance_atom.h>
+#include <snt/mat/exceptions.h>
+#include <limits>
+#include <string>
 
 using namespace snt;
+
+TEST(SubstanceSolver, IntegerTokensPreserveSignsWhitespaceAndBounds) {
+    for (const auto* token : {"2", "+2", " 2", "\t+2"})
+        EXPECT_EQ(mat::SubstanceAtom::from_string(token), mat::ElementMap({{"", 2}})) << token;
+    EXPECT_EQ(mat::SubstanceAtom::from_string("0"), mat::ElementMap({{"", 0}}));
+    const auto maximum = std::to_string(std::numeric_limits<int>::max());
+    EXPECT_EQ(mat::SubstanceAtom::from_string(maximum),
+              mat::ElementMap({{"", std::numeric_limits<int>::max()}}));
+    EXPECT_THROW(mat::SubstanceAtom::from_string(maximum + "0"), mat::SyntaxException);
+    EXPECT_THROW(mat::SubstanceAtom::from_string("-1"), mat::SyntaxException);
+    EXPECT_THROW(mat::SubstanceAtom::from_string(" \t"), mat::SyntaxException);
+    for (const auto* token : {"H", "Fe{56}", "O{+2}", "H{1-1}", "[e]", "+-2", "2tail", "2 "})
+        EXPECT_EQ(mat::SubstanceAtom::from_string(token), mat::ElementMap({{token, 1}})) << token;
+}
 
 TEST(SubstanceSolver, Preprocess) {
 

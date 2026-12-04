@@ -13,6 +13,46 @@
 
 using namespace snt;
 
+TEST(Inspection, ParsedSourceIdentityRetainsExactBytesAndMetadata) {
+    dip::DIP parser;
+    parser.add_string("?title \"Original μ\"\r\nvalue int = 7\r\n");
+    auto env = parser.parse();
+    const auto name = env.get_node("value")->line.source.name;
+    const auto source = env.get_source_info(name);
+    ASSERT_TRUE(source.has_value());
+    EXPECT_EQ(source->hash_algorithm, "SHA-256");
+    EXPECT_EQ(source->hash, "5aadea76537f0395d1093a21c3decd58d27096a8123294e3772bacdd9d669ece");
+    EXPECT_EQ(source->metadata.title, "Original μ");
+    EXPECT_FALSE(env.get_source_info("missing").has_value());
+
+    // Retained provenance describes the evaluated bytes, even if a caller
+    // subsequently edits the public source definitions for another purpose.
+    env.sources.at(name).code = "value int = 9\n";
+    env.sources.at(name).metadata.title = "Changed";
+    EXPECT_EQ(env.get_source_info(name)->hash, source->hash);
+    EXPECT_EQ(env.get_source_info(name)->metadata.title, "Original μ");
+    auto copy = env;
+    copy.set_source_manifest({});
+    EXPECT_NE(copy.get_source_info(name)->hash, source->hash);
+    EXPECT_EQ(copy.get_source_info(name)->metadata.title, "Changed");
+    EXPECT_EQ(env.get_source_info(name)->hash, source->hash);
+}
+
+TEST(Inspection, SourceIdentityCanBeDerivedBeforeParsing) {
+    dip::Environment env;
+    env.sources.append("first", {}, "value int = 1\n", {});
+    env.sources.append("second", {}, "value int = 2\n", {});
+    const auto first = env.get_source_info("first");
+    const auto second = env.get_source_info("second");
+    ASSERT_TRUE(first.has_value());
+    ASSERT_TRUE(second.has_value());
+    EXPECT_NE(first->hash, second->hash);
+    env.sources.at("first").code = "value int = 3\n";
+    EXPECT_NE(env.get_source_info("first")->hash, first->hash);
+    EXPECT_EQ(env.get_source_info("second")->hash, second->hash);
+    EXPECT_FALSE(env.get_source_info("missing").has_value());
+}
+
 TEST(Inspection, RetainedBlockInputsFollowEffectiveValues) {
     dip::DIP parser;
     parser.add_string(

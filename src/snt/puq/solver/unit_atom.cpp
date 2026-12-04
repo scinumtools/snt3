@@ -134,16 +134,16 @@ namespace snt::puq {
         std::string expr = expr_orig;
         struct Measurement msr;
         std::smatch m;
-        std::regex rx_unit(
+        static const std::regex rx_unit(
             "^(\\{?[a-zA-Z0_%#'_]+\\}?)([+-]?[0-9]*)(" + std::string(Symbols::fraction_separator) + "([0-9]+)|)$"
         );
-        std::regex rx_quantity(
+        static const std::regex rx_quantity(
             "^(\\<[a-zA-Z_]+\\>)([+-]?[0-9]*)(" + std::string(Symbols::fraction_separator) + "([0-9]+)|)$"
         );
-        std::regex rx_sifactor(
+        static const std::regex rx_sifactor(
             "^(\\|[a-zA-Z_]+\\|)([+-]?[0-9]*)(" + std::string(Symbols::fraction_separator) + "([0-9]+)|)$"
         );
-        std::regex rx_number("^((\\+|-)?[0-9]+)(\\.(([0-9]+)?))?(\\(([0-9]+)\\))?((e|E)((\\+|-)?[0-9]+))?$");
+        static const std::regex rx_number("^((\\+|-)?[0-9]+)(\\.(([0-9]+)?))?(\\(([0-9]+)\\))?((e|E)((\\+|-)?[0-9]+))?$");
         if (std::regex_match(expr, m, rx_number)) {
             _parse_number(expr, msr, m);
         } else if (std::regex_match(expr, m, rx_quantity)) {

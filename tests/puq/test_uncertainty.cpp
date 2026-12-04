@@ -2,6 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
+#include <memory>
+#include <vector>
 #include <snt/puq/measurement.h>
 #include <snt/puq/math/max.h>
 #include <snt/puq/math/min.h>
@@ -9,6 +12,36 @@
 #include <snt/puq/quantity.h>
 
 using namespace snt;
+
+TEST(Uncertainty, SingleSourceMagnitudePreservesSignsShapeAndExtremeValues) {
+    const std::vector<double> contributions{
+        -3.0, -0.0, 1e-300, -1e300,
+        std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()
+    };
+    const val::Array::ShapeType shape{2, 3};
+    puq::Result result(std::make_unique<val::ArrayValueFloat64>(std::vector<double>(6, 1.0), shape));
+    result.sources.emplace(7, std::make_unique<val::ArrayValueFloat64>(contributions, shape));
+    result.refresh_uncertainty();
+    const auto* errors = dynamic_cast<const val::ArrayValue<double>*>(result.uncertainty.get());
+    ASSERT_NE(errors, nullptr);
+    EXPECT_EQ(errors->get_shape(), shape);
+    EXPECT_DOUBLE_EQ(errors->get_value(0), 3.0);
+    EXPECT_DOUBLE_EQ(errors->get_value(1), 0.0);
+    EXPECT_FALSE(std::signbit(errors->get_value(1)));
+    EXPECT_DOUBLE_EQ(errors->get_value(2), 1e-300);
+    EXPECT_DOUBLE_EQ(errors->get_value(3), 1e300);
+    EXPECT_TRUE(std::isinf(errors->get_value(4)));
+    EXPECT_TRUE(std::isnan(errors->get_value(5)));
+    ASSERT_EQ(result.sources.size(), 1);
+    const auto* retained = dynamic_cast<const val::ArrayValue<double>*>(result.sources.at(7).get());
+    ASSERT_NE(retained, nullptr);
+    EXPECT_DOUBLE_EQ(retained->get_value(0), -3.0);
+    EXPECT_DOUBLE_EQ(retained->get_value(3), -1e300);
+
+    // The returned uncertainty remains independently owned.
+    result.uncertainty->math_mul_equal(std::make_unique<val::ArrayValueFloat64>(2.0).get());
+    EXPECT_DOUBLE_EQ(retained->get_value(0), -3.0);
+}
 
 TEST(Uncertainty, MinMaxNominalSelectionAndMonteCarloCrossover) {
     const puq::Quantity left(0.0, 1.0, "m");

@@ -1,36 +1,31 @@
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <snt/mat/detail/count.h>
 #include <snt/mat/exceptions.h>
 #include <snt/mat/settings.h>
 #include <snt/mat/solvers/substance_atom.h>
 #include <sstream>
+#include <string_view>
+#include <system_error>
 
 namespace snt::mat {
 
-    /**
-     *  Test if a string is an integer
-     *
-     * @param str String that should be tested
-     * @return Returns true if input string is an integer
-     */
-    inline bool is_integer(const std::string& str) {
-        try {
-            size_t pos;
-            (void)std::stoi(str, &pos); // Convert string to int
-            return pos == str.size();   // Ensure entire string was used
-        } catch (std::invalid_argument&) {
-            return false; // Not a number
-        } catch (std::out_of_range&) {
-            return false; // Number too big for int
-        }
-    }
-
     ElementMap SubstanceAtom::from_string(const std::string& s, exs::BaseSettings* set) {
+        // Element names are the common nonnumeric case. Classify them without
+        // throwing, and parse numeric tokens only once. Preserve stoi's support
+        // for leading whitespace and an optional positive sign.
+        std::string_view token(s);
+        while (!token.empty() && std::isspace(static_cast<unsigned char>(token.front())))
+            token.remove_prefix(1);
+        if (token.size() > 1 && token.front() == '+' && std::isdigit(static_cast<unsigned char>(token[1])))
+            token.remove_prefix(1);
+        int exponent = 0;
+        const auto parsed = std::from_chars(token.data(), token.data() + token.size(), exponent);
+        const bool integer = parsed.ec == std::errc{} && parsed.ptr == token.data() + token.size();
         if (!s.empty() && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c); }))
-            detail::require_count(is_integer(s));
-        if (is_integer(s)) {
-            const int exponent = std::stoi(s);
+            detail::require_count(integer);
+        if (integer) {
             if (exponent < 0)
                 throw mat::SyntaxException(
                     "Invalid stoichiometric exponent",

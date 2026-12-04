@@ -1,0 +1,149 @@
+Native PUQ, MAT and DIP performance investigation -- 2026-12-04
+
+Baseline: ef95822230b1caa0ef6307a70f3d6dce468f5957, version 0.11.1.
+Only benchmark sources/documentation were changed during this investigation.
+Platform: macOS 27.2.1, ARM64, 8 logical CPUs reported by Google Benchmark.
+Compiler: AppleClang 21.0.0.21000401.
+Flags: Release, -O3 -DNDEBUG -gline-tables-only -fno-omit-frame-pointer.
+Google Benchmark: installed package; exact package path/version is recorded
+in the raw CMakeCache.txt. No OpenMP was used.
+
+Method
+  136 native cases, five repetitions with random interleaving within each
+  suite, 0.05-second warmup, and 0.1-second minimum measurement time. Suites
+  ran sequentially. Values below are median CPU times. Setup and correctness
+  checks are outside the timed loops, except explicitly named construction,
+  end-to-end parsing and cold-cache reset work.
+
+  Nine additional macOS sample runs captured stacks at 1 ms for five seconds
+  each. These separate, deliberately long benchmark processes were terminated
+  after capture; their timings are excluded from the baseline. Stack shares
+  below are approximate sampled shares, not instrumented invocation counts.
+
+  Results are local microbenchmarks, not predicted application speedups.
+  Typical per-suite median CPU coefficients of variation were 0.5%-4.0%.
+  The noisiest array case reached 26.2%; use controlled repeated comparisons
+  before claiming improvements. The sandbox prevented CPU frequency/affinity
+  discovery; Google Benchmark explicitly reports that its missing frequency
+  metadata does not affect timing measurements. Do not interpret its 24 MHz
+  CPU label as the hardware frequency.
+
+Raw results (local, gitignored)
+  benchmarks/results/2026-12-04-profile/
+  metadata.json, CMakeCache.txt, seven benchmark-*.json files and console logs,
+  medians.csv, nine *.sample.txt files and their *.profile.log files.
+  Reproduction commands: benchmarks/puq/README.md, shared profiling section.
+
+Priority 1: DIP record queries repeatedly hash complete source text
+  Three-column map TSV extraction: 10 rows 0.381 ms; 100 rows 25.656 ms;
+  300 rows 224.876 ms. List TSV: 300 rows 214.598 ms.
+  Sha256::compress accounts for 3483/4053 samples (85.9%) in the map TSV
+  profile. Path lookup/capability work is a secondary cost.
+
+  Inspector::records -> describe -> inspect_value_facts -> Cursor provenance
+  -> Environment::get_source_info -> get_source_manifest reconstructs source
+  information and hashes the entire source repeatedly. Normal parsed
+  environments have an empty source_manifest_ and do not retain this result.
+  Source: src/snt/dip/environment.cpp:18,200,211;
+          src/snt/dip/inspect/inspection.cpp:190;
+          src/snt/dip/inspect/records.cpp:19.
+
+  Potential improvement: compute source information once per source revision
+  or once per inspection query and reuse it. Preserve manifest hashes and
+  source provenance. Prefer eager finalization or a request-local context over
+  introducing another unsynchronized mutable cache in const methods. TSV
+  extraction also builds full semantic descriptions before rereading values;
+  investigate reusing a lighter validated scalar path.
+
+Priority 2: MAT classifies ordinary element tokens by throwing exceptions
+  H2O construction from formula: 93.020 us; from element map: 15.602 us.
+  Glucose formula: 139.094 us; calcium phosphate formula: 140.675 us.
+  A two-substance mixture: expression 204.571 us; map 194.726 us. Both forms
+  still parse each component formula, so the mixture map bypass saves little.
+
+  SubstanceAtom::from_string is on 81.6% of water-profile stacks and 74.0%
+  of mixture stacks. Its is_integer() calls std::stoi on element names such
+  as H and O, then catches invalid_argument. Throw/unwind machinery is a
+  major part of those stacks. Numeric tokens are also parsed repeatedly.
+  Source: src/snt/mat/solvers/substance_atom.cpp:17,29.
+
+  Potential improvement: nonthrowing integer classification/parsing using
+  std::from_chars, once per token, preserving count bounds and error behavior.
+  Element parsing additionally recompiles a fixed regex per construction;
+  retain its compiled form rather than rebuilding it for every atom.
+  Source: src/snt/mat/element.cpp:47.
+
+Priority 3: PUQ uncertainty reconstruction uses generic pow for squaring
+  Convert 100,000 values m -> mm: plain 19.153 us; with uncertainty 858.885 us.
+  Result scalar addition: plain 66.9 ns; with uncertainty 373.7 ns.
+  These are different workloads; the ratio is not an achievable speedup claim.
+
+  Result::refresh_uncertainty appears on 95.3% of uncertain-array conversion
+  stacks; general pow calls account for about 89.7% of all sampled stacks.
+  It computes sqrt(sum(pow(contribution, 2))) using separate array operations.
+  Source: src/snt/puq/result.cpp:77;
+          include/snt/val/values_number.h:237.
+
+  Potential improvement: reuse multiplication for squares, investigate a
+  one-source absolute-value path, and fuse array accumulation with existing
+  VAL expression machinery. Preserve correlation source identities, shapes,
+  floating-point edge cases and the distinct interval propagation mode.
+
+Priority 4: PUQ cold unit parsing recompiles regexes per operand
+  Compound-unit cache hit: 149.4 ns; cold parsing including cache reset:
+  31.168 us. Cache reset and teardown are included in the cold figure.
+  Regex compilation appears on about 42.6% of cold-parser stacks, with
+  additional allocation/destruction costs for the resulting regex objects.
+  Four regexes are constructed in every UnitAtom::from_string invocation.
+  Source: src/snt/puq/solver/unit_atom.cpp:133.
+
+  Potential improvement: retain immutable compiled regexes. Measure cold and
+  warm cases separately; existing cache-hit benchmarks hide this cost.
+
+Priority 5: DIP ordered-path registration and node lookup scan repeatedly
+  Flat end-to-end parse: 1,000 values 5.286 ms; 10,000 values 176.077 ms.
+  Schema-map with per-value condition: 1,000 values 11.841 ms;
+  10,000 values 634.120 ms. These shapes scale substantially worse than
+  proportionally over the measured range.
+
+  HierarchyList::record_ordered_path performs std::find to deduplicate every
+  ordered child. It is a prominent flat-parser hotspot. Schema-condition
+  profiles additionally spend time resolving paths through node scans.
+  Sources: src/snt/dip/lists/list_hierarchy.cpp:439;
+           src/snt/dip/environment.cpp:713,731,787.
+
+  Potential improvement: retain ordering vectors with membership indexes,
+  and index exact node paths/link candidates. Account for mutation, imports,
+  aliases and copy/move semantics when keeping those indexes consistent.
+
+Other observations
+  - Logarithmic conversion of 100,000 values takes 835.796 us. pow accounts
+    for about 91.2% of profile samples here, representing actual nonlinear
+    arithmetic. This is a plausible later SIMD/OpenMP benchmark target.
+  - Selecting 10,000 independent node snapshots takes 5.727 ms versus
+    0.298 ms to read already-owned nodes. Snapshot independence is intentional;
+    avoid requesting clones when the caller can use the existing read path.
+  - Reading a prebuilt water mass snapshot takes about 65 ns. Reusing an
+    existing Substance is much cheaper than reconstructing it per query.
+
+Recommendation
+  Address repeated source hashing, exception-based token classification and
+  generic squaring before adding internal OpenMP parallelism. Benchmark each
+  change against these baselines and keep numerical/provenance checks intact.
+  No production optimization was implemented in this investigation.
+
+Coverage and thread-safety limits
+  Native CPU construction, arithmetic, arrays, parsing, schemas, callbacks,
+  selection and records were covered. Filesystem/HDF5 I/O, Python/Rust binding
+  overhead, all possible API paths and OpenMP scaling were not profiled.
+  Benchmark correctness checks pass on macOS; Windows was not run.
+  Passing these single-thread benchmarks is not a thread-safety guarantee.
+  In particular, MAT's static solvers retain mutable EXS grouping state in
+  include/snt/exs/operator_group.h; parenthesized concurrent workloads need
+  review beyond the existing independent H2O concurrency stress test.
+
+Benchmark maintenance
+  Added MAT and DIP workload suites, a cold PUQ solver case and a shared
+  profiling runner. Corrected the existing PUQ array multiplication benchmark's
+  expected uncertainty: it still assumed interval bounds although the library
+  now defaults to first-order standard propagation. No library behavior changed.

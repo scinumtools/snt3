@@ -351,8 +351,9 @@ namespace snt::dip {
         /**
          * Return durable source identities for the parsed or loaded environment.
          *
-         * Parsed environments derive the manifest from their registered sources;
+         * Parsing retains a manifest of the source bytes and metadata evaluated;
          * loaded DIPH5 environments return the manifest stored in the file.
+         * Environments assembled directly derive it from their registered sources.
          */
         std::vector<SourceInfo> get_source_manifest() const;
 
@@ -362,8 +363,9 @@ namespace snt::dip {
         std::optional<SourceInfo> get_source_info(const std::string& name) const;
 
         /**
-         * Replace persisted source-manifest information during environment loading.
+         * Retain source-manifest information after parsing or environment loading.
          * This does not recreate executable source definitions or source code.
+         * Passing an empty manifest restores derivation from registered sources.
          */
         void set_source_manifest(std::vector<SourceInfo> manifest);
 

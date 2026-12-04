@@ -44,7 +44,7 @@ namespace snt::mat {
         }
 
         std::smatch match;
-        std::regex pattern("^([a-zA-Z]{1,2})(?:\\{([0-9]+|)([-+][0-9]*|)\\}|)?$");
+        static const std::regex pattern("^([a-zA-Z]{1,2})(?:\\{([0-9]+|)([-+][0-9]*|)\\}|)?$");
         if (!std::regex_match(expr, match, pattern))
             throw mat::SyntaxException(
                 "Invalid element",

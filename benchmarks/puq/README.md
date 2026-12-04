@@ -92,3 +92,42 @@ The repository helper also accepts a suite selector, for example
 `./setup.sh --benchmark python`, or `./setup.sh --benchmark all`. It builds the
 selected target(s), records the results in the same history, and defaults to
 the original `puq` benchmark when `--benchmark` has no suite argument.
+
+## Profiling PUQ, MAT and DIP together
+
+`benchmarks/profile_modules.py` runs all seven native benchmark executables
+sequentially, with warmup, five randomly interleaved repetitions, raw JSON,
+console logs, build metadata, and a `medians.csv` summary. Enable MAT and DIP
+when configuring this build. For example, on macOS with Clang:
+
+```sh
+cmake -S . -B /private/tmp/snt3-profile-build -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release \
+  '-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG -gline-tables-only -fno-omit-frame-pointer' \
+  -DENABLE_EXEC_BENCHMARKS=ON -DENABLE_UNIT_TESTS=OFF \
+  -DENABLE_BINDING_PYTHON=OFF -DENABLE_BINDING_C=OFF \
+  -DENABLE_EXEC_APPS=OFF -DENABLE_EXEC_EXAMPLES=OFF -DENABLE_API=OFF
+cmake --build /private/tmp/snt3-profile-build -j 6 --target \
+  benchmark-puq benchmark-puq-scalar benchmark-puq-array benchmark-mat \
+  benchmark-dip benchmark-dip-schema-map benchmark-dip-workloads
+python3 benchmarks/profile_modules.py --build /private/tmp/snt3-profile-build \
+  --output benchmarks/results/local-profile --sample
+```
+
+The compiler flags above are Clang-specific. Use the corresponding optimized
+build and debug-symbol flags for other compilers. `--sample` uses macOS
+`/usr/bin/sample`; omit it elsewhere and attach the platform's CPU profiler to
+one filtered benchmark at a time. `--sample-only` collects profiles without
+rerunning timings. Sampled workloads run separately and are terminated after
+the stack capture; their timings are excluded from `medians.csv`.
+
+MAT cases cover elements, formula-versus-map substance and mixture
+construction, mass snapshots, and composition/matter reports. The DIP workload
+suite adds expression evaluation, reference arguments, dependency recording,
+and three-column map/list record extraction. These are native CPU benchmarks,
+not filesystem, Python/Rust binding, or OpenMP scaling measurements.
+
+The original PUQ solver cases measure cache hits after the first iteration.
+`ColdArithmeticsWithReset` includes clearing the cache on each iteration to
+measure uncached parsing and cache teardown. Array uncertainty checks use the
+default first-order standard propagation semantics.

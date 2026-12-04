@@ -6,6 +6,18 @@
 
 using namespace snt;
 
+// Existing solver cases below measure cache hits after their first iteration.
+// Include cache reset here to expose the otherwise hidden expression parsing cost.
+static void BM_SNT_PUQ_UnitSolver_ColdArithmeticsWithReset(benchmark::State& state) {
+    puq::UnitSolver solver;
+    for (auto _ : state) {
+        puq::UnitSolver::cache.clear();
+        auto atom = solver.eval("1.234e5*kg*m2/s2");
+        benchmark::DoNotOptimize(atom);
+    }
+}
+BENCHMARK(BM_SNT_PUQ_UnitSolver_ColdArithmeticsWithReset);
+
 static void BM_SNT_PUQ_UnitSolver_BaseUnit(benchmark::State& state) {
     puq::UnitSolver solver;
     puq::UnitSolver::cache.clear();

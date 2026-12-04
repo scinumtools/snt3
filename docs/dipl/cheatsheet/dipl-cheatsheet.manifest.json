@@ -3,8 +3,8 @@
     "dipl": "1.1.0",
     "puel": "0.1.0",
     "diph5": "3.0.0",
-    "snt3": "0.11.1"
+    "snt3": "0.12.0"
   },
-  "git_commit": "87565c660814",
-  "pdf_sha256": "6f62e612d72e27b67490f04c0b002e399654d4a34ad663772b0f89790dd6b3c8"
+  "git_commit": "ef95822230b1",
+  "pdf_sha256": "a157a60ad51ad552b7a74c1bda3e1f935bb87fe4c8d13c75a99ce94ceff000aa"
 }

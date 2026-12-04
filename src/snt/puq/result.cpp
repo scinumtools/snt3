@@ -76,8 +76,14 @@ namespace snt::puq {
 
     void Result::refresh_uncertainty() {
         uncertainty.reset();
+        if (sources.size() == 1) {
+            // sqrt(contribution^2) is its magnitude. Keep the signed source
+            // itself for later correlation, and avoid two full array passes.
+            uncertainty = sources.begin()->second->math_abs();
+            return;
+        }
         for (const auto& [id, contribution] : sources) {
-            auto square = contribution->math_pow(2);
+            auto square = contribution->math_mul(contribution.get());
             uncertainty = uncertainty ? uncertainty->math_add(square.get()) : std::move(square);
         }
         if (uncertainty)

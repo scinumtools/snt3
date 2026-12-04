@@ -1338,6 +1338,10 @@ lint : snt_project_lint
         for (const auto& [path, collection] : target.hierarchy.get_collections())
             if (!collection.metadata_constraints.empty())
                 validate_metadata_constraints(path, collection.metadata, collection.metadata_constraints);
+        // Retain the identity of the bytes actually parsed. Inspection and
+        // provenance queries can then reuse these fingerprints without hashing
+        // every source again for every requested value.
+        target.set_source_manifest(target.get_source_manifest());
         return target;
     }
 
