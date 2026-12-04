@@ -11,8 +11,7 @@ endif()
 file(GLOB SOURCE_FILES CONFIGURE_DEPENDS "./*.cpp" "./**/*.cpp")
 list(FILTER SOURCE_FILES EXCLUDE REGEX "/hdf5/.*\\.cpp$")
 list(FILTER SOURCE_FILES EXCLUDE REGEX "/analysis/archive_edit\\.cpp$")
-file(GLOB_RECURSE HDF5_SOURCE_FILES CONFIGURE_DEPENDS "./hdf5/*.cpp")
-list(APPEND HDF5_SOURCE_FILES "${CMAKE_CURRENT_SOURCE_DIR}/analysis/archive_edit.cpp")
+include("${PROJECT_SOURCE_DIR}/cmake/snt-dip-hdf5.cmake")
 if(NOT ENABLE_MAT)
   list(FILTER SOURCE_FILES EXCLUDE REGEX "/functions/mat\\.cpp$")
 endif()
@@ -25,41 +24,33 @@ set(BASE_EXEC_NAME snt-dip-base)
 set(EXEC_NAME snt-dip)
 
 add_library(${BASE_EXEC_NAME} STATIC ${SOURCE_FILES})
-add_library(${EXEC_NAME} STATIC ${HDF5_SOURCE_FILES})
+snt3_add_dip_hdf5_adapter(${EXEC_NAME} "${PROJECT_SOURCE_DIR}" "${CODE_VERSION}")
+target_include_directories(${EXEC_NAME} PRIVATE
+  $<$<BOOL:${ENABLE_SNT_REPORT}>:${SNT_BRIEFPP_INCLUDE_DIR}>
+)
 target_link_libraries(${BASE_EXEC_NAME} PUBLIC snt-puq snt-core)
 # The HDF5 adapter is static, so HDF5 must propagate to every final binary
 # that consumes it, including the Python extension built for wheels.
-target_link_libraries(${EXEC_NAME} PUBLIC ${BASE_EXEC_NAME} HDF5::HDF5)
+target_link_libraries(${EXEC_NAME} PUBLIC ${BASE_EXEC_NAME})
 if(ENABLE_MAT)
   target_link_libraries(${BASE_EXEC_NAME} PUBLIC snt-mat)
   target_compile_definitions(${BASE_EXEC_NAME} PRIVATE SNT_DIP_ENABLE_MAT)
   target_compile_definitions(${EXEC_NAME} PRIVATE SNT_DIP_ENABLE_MAT)
 endif()
-# Some environments report HDF5 as "Included by compiler wrappers" and
-# leave HDF5_LIBRARIES empty. Try to find the library in common package roots;
-# keep wrapper-only setups configurable when no standalone library is present.
-if(NOT HDF5_LIBRARIES)
-  find_library(SNT_HDF5_C_LIBRARY NAMES hdf5
-    HINTS "${HDF5_ROOT}" ENV HDF5_ROOT ENV CONDA_PREFIX
-    PATH_SUFFIXES lib lib/hdf5/serial hdf5/serial serial)
-  if(SNT_HDF5_C_LIBRARY)
-    target_link_libraries(${EXEC_NAME} PUBLIC ${SNT_HDF5_C_LIBRARY})
-  endif()
-endif()
 if(ENABLE_SNT_REPORT)
   target_compile_definitions(${BASE_EXEC_NAME} PUBLIC SNT_ENABLE_REPORT)
 endif()
 
-foreach(target ${BASE_EXEC_NAME} ${EXEC_NAME})
-  target_include_directories(${target}
-    PUBLIC
-      $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-      $<INSTALL_INTERFACE:include>
-    PRIVATE
-      ${PROJECT_SOURCE_DIR}/src
-      $<$<BOOL:${ENABLE_SNT_REPORT}>:${SNT_BRIEFPP_INCLUDE_DIR}>
-  )
+target_include_directories(${BASE_EXEC_NAME}
+  PUBLIC
+    $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+  PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    $<$<BOOL:${ENABLE_SNT_REPORT}>:${SNT_BRIEFPP_INCLUDE_DIR}>
+)
 
+foreach(target ${BASE_EXEC_NAME} ${EXEC_NAME})
   set_target_properties(${target} PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
   )

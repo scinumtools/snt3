@@ -8,7 +8,7 @@ repository = "https://github.com/scinumtools/snt3"
 links = "snt_c"
 build = "build.rs"
 readme = "README.md"
-include = ["build.rs", "build_support/**", "src/**", "README.md", "vendor/snt3/**"]
+include = ["build.rs", "build_support/**", "cmake/**", "src/**", "README.md", "vendor/snt3/**"]
 
 [build-dependencies]
 serde_json = "1"

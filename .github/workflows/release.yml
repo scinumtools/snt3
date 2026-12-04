@@ -113,7 +113,7 @@ jobs:
       sdk_windows_artifact: ${{ needs.sdk.outputs.windows_msvc }}
 
   cli:
-    needs: [validate, sdk]
+    needs: validate
     uses: ./.github/workflows/_cli.yml
     with:
       tag: ${{ needs.validate.outputs.tag }}
@@ -126,7 +126,7 @@ jobs:
       sdk_artifact: ${{ needs.sdk.outputs.linux_x86_64 }}
 
   pdfs:
-    needs: [validate, sdk, wheels]
+    needs: [validate, wheels]
     uses: ./.github/workflows/_pdfs.yml
     with:
       tag: ${{ needs.validate.outputs.tag }}

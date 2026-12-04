@@ -65,10 +65,11 @@ MAT classes own native objects and expose typed quantity getters. The original
 `MatResult::json()` remain available for complete canonical records.
 
 Cargo first reuses a compatible cached SDK or downloads the SDK for the exact
-crate version and Rust target. It verifies and caches that SDK so the native
-libraries need not be rebuilt across projects. Bundled source compilation is
-the fallback when no compatible SDK is available. HDF5 development libraries
-are always required; a C++17 compiler and CMake are needed only for source builds.
+crate version and Rust target. It verifies and caches that SDK, reuses its
+HDF5-independent archives, and rebuilds only the DIP HDF5 adapter against the
+host HDF5. Bundled source compilation is the fallback when no compatible SDK is
+available. HDF5 development libraries are always required; same-host SDK builds
+and source builds also need a C++17 compiler and CMake.
 Use `SNT3_PREFIX` or `SNT3_BUILD_DIR` for an explicit installation/build, or
 `SNT3_USE_SOURCE=1` to force native compilation. See the sys crate README for
 offline mode, cache, mirrors, and HDF5 settings.

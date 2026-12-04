@@ -3,7 +3,9 @@
 Raw declarations for the SNT3 C ABI. Use `scinumtools3` for the safe Rust API.
 
 The crate first uses a compatible precompiled SDK for its exact release version
-and Rust target. It reuses a verified cached SDK or downloads
+and Rust target. It reuses the SDK's HDF5-independent native archives and C ABI
+headers, then rebuilds only the DIP HDF5 adapter against the host HDF5. It
+reuses a verified cached SDK or downloads
 `snt3-sdk-v<crate-version>-<target>.tar.gz` from the SNT3 GitHub release.
 Downloads are checked against the release's SHA-256 checksum. The manifest,
 target, runtime, static libraries, and C ABI headers must match before linking.
@@ -13,18 +15,23 @@ and C ABI headers. Only complete, validated downloads enter the cache.
 
 When a matching SDK is unavailable, the bundled native source is compiled
 with CMake as a fallback. SDK use requires `curl` and `tar` for the first
-download; a cache hit requires neither. Only source builds need CMake and a
-C++17 compiler. All modes require HDF5 development libraries. HDF5 is linked
-through `pkg-config`, or through `SNT3_HDF5_LIB_DIR` and
-`SNT3_HDF5_LIB_NAME`.
+download; a cache hit requires neither. Same-host SDK builds use CMake and a
+C++17 compiler for the adapter; cross-compiling uses the target SDK adapter
+instead. All modes require HDF5 development libraries. Same-host SDK builds use
+CMake to discover HDF5, including `HDF5_ROOT` and `CMAKE_PREFIX_PATH`, and
+record its complete link interface. Source and supplied-prefix builds use
+`pkg-config`, or `SNT3_HDF5_LIB_DIR` and `SNT3_HDF5_LIB_NAME`, as the link
+fallback.
 
 To reuse an existing native installation, set `SNT3_PREFIX` to its install
 prefix. For a source checkout, `SNT3_BUILD_DIR` can point to a CMake
 build directory containing `lib/libsnt-*.a` and
-`bindings/c/libsnt-c.a`. These settings skip the bundled build.
+`bindings/c/libsnt-c.a`. These settings skip the full bundled build.
 Prebuilt native SDK archives are attached to SNT3 GitHub releases as
 `snt3-sdk-<tag>-<target>.tar.gz`; unpack one and set `SNT3_PREFIX` to the
-unpacked directory.
+unpacked directory. A prefix containing `SDK_MANIFEST.json` uses the hybrid
+SDK path and rebuilds the adapter against the host HDF5; an ordinary local
+install without that manifest is used as supplied.
 
 Selection order is `SNT3_BUILD_DIR`, `SNT3_PREFIX`, then the cached/downloaded
 release SDK, and finally native source compilation. Explicit paths are honored

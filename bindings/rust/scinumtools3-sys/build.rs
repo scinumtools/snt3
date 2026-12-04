@@ -1,4 +1,8 @@
-use std::{env, fs, path::PathBuf, process::Command};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 #[path = "build_support/sdk.rs"]
 mod sdk;
@@ -93,9 +97,75 @@ fn build_native() -> PathBuf {
     build
 }
 
+struct DipAdapterBuild {
+    library_dir: PathBuf,
+    hdf5_link: PathBuf,
+}
+
+fn build_dip_adapter(source: &Path, build_name: &str) -> DipAdapterBuild {
+    let package = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
+    let cmake_source = package.join("cmake/dip-adapter");
+    let build = PathBuf::from(env::var_os("OUT_DIR").unwrap())
+        .join(format!("snt3-dip-adapter-{build_name}"));
+    for path in [
+        cmake_source.join("CMakeLists.txt"),
+        source.join("cmake/snt-dip-hdf5.cmake"),
+        source.join("src"),
+        source.join("include"),
+    ] {
+        println!("cargo:rerun-if-changed={}", path.display());
+    }
+    run(Command::new("cmake")
+        .arg("-S")
+        .arg(&cmake_source)
+        .arg("-B")
+        .arg(&build)
+        .arg("-DCMAKE_BUILD_TYPE=Release")
+        .arg(format!("-DSNT3_SOURCE_DIR={}", source.display()))
+        .arg(format!(
+            "-DSNT3_CODE_VERSION={}",
+            env::var("CARGO_PKG_VERSION").unwrap()
+        )));
+    run(Command::new("cmake")
+        .arg("--build")
+        .arg(&build)
+        .arg("--config")
+        .arg("Release")
+        .arg("--target")
+        .arg("snt-dip-hdf5")
+        .arg("--parallel")
+        .arg(native_build_jobs()));
+    let filename = if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        "snt-dip-hdf5.lib"
+    } else {
+        "libsnt-dip-hdf5.a"
+    };
+    for directory in [
+        build.join("lib"),
+        build.join("lib/Release"),
+        build.join("Release"),
+        build.clone(),
+    ] {
+        if directory.join(filename).is_file() {
+            return DipAdapterBuild {
+                library_dir: directory,
+                hdf5_link: build.join("hdf5-link.txt"),
+            };
+        }
+    }
+    panic!(
+        "SNT3 HDF5 adapter build did not produce {filename} under {}",
+        build.display()
+    );
+}
+
 enum NativeLocation {
     Build(PathBuf),
     Prefix(PathBuf),
+    Sdk {
+        prefix: PathBuf,
+        adapter: DipAdapterBuild,
+    },
 }
 
 fn select_native() -> NativeLocation {
@@ -103,10 +173,22 @@ fn select_native() -> NativeLocation {
         return NativeLocation::Build(build.into());
     }
     if let Some(prefix) = env::var_os("SNT3_PREFIX") {
-        return NativeLocation::Prefix(prefix.into());
+        let prefix = PathBuf::from(prefix);
+        if prefix.join("SDK_MANIFEST.json").is_file() {
+            if env::var("HOST").ok() != env::var("TARGET").ok() {
+                println!(
+                    "cargo:warning=Cross-compiling with the SDK HDF5 adapter; target HDF5 must match it"
+                );
+                return NativeLocation::Prefix(prefix);
+            }
+            let (source, build_name) = native_source();
+            let adapter = build_dip_adapter(&source, &build_name);
+            return NativeLocation::Sdk { prefix, adapter };
+        }
+        return NativeLocation::Prefix(prefix);
     }
     if !env_flag("SNT3_USE_BUNDLED") && !env_flag("SNT3_USE_SOURCE") {
-        let (source, _) = native_source();
+        let (source, build_name) = native_source();
         let headers = source.join("bindings/c/include/snt/c");
         for name in ["dip.h", "puq.h", "mat.h"] {
             println!("cargo:rerun-if-changed={}", headers.join(name).display());
@@ -136,7 +218,14 @@ fn select_native() -> NativeLocation {
                     "cargo:warning=Using precompiled SNT3 SDK: {}",
                     prefix.display()
                 );
-                return NativeLocation::Prefix(prefix);
+                if env::var("HOST").ok() != env::var("TARGET").ok() {
+                    println!(
+                        "cargo:warning=Cross-compiling with the SDK HDF5 adapter; target HDF5 must match it"
+                    );
+                    return NativeLocation::Prefix(prefix);
+                }
+                let adapter = build_dip_adapter(&source, &build_name);
+                return NativeLocation::Sdk { prefix, adapter };
             }
             Err(reason) => {
                 println!("cargo:warning=SNT3 SDK unavailable ({reason}); building native source")
@@ -144,6 +233,59 @@ fn select_native() -> NativeLocation {
         }
     }
     NativeLocation::Build(build_native())
+}
+
+fn library_name(path: &Path) -> Option<String> {
+    let filename = path.file_name()?.to_str()?;
+    let filename = filename.strip_prefix("lib").unwrap_or(filename);
+    let name = filename.split('.').next()?;
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
+fn link_hdf5_from_cmake(path: &Path) -> bool {
+    let Ok(contents) = fs::read_to_string(path) else {
+        return false;
+    };
+    let mut linked = false;
+    for line in contents
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+    {
+        if let Some(directory) = line.strip_prefix("libdir=") {
+            if !directory.is_empty() {
+                println!("cargo:rustc-link-search=native={directory}");
+            }
+        } else if let Some((kind, library)) = ["static_library=", "shared_library=", "library="]
+            .iter()
+            .find_map(|prefix| line.strip_prefix(prefix).map(|value| (*prefix, value)))
+        {
+            let library = Path::new(library);
+            if let Some(directory) = library.parent().filter(|path| !path.as_os_str().is_empty()) {
+                println!("cargo:rustc-link-search=native={}", directory.display());
+            }
+            if let Some(name) = library_name(library) {
+                match kind {
+                    "static_library=" => println!("cargo:rustc-link-lib=static={name}"),
+                    "shared_library=" => println!("cargo:rustc-link-lib=dylib={name}"),
+                    _ => println!("cargo:rustc-link-lib={name}"),
+                }
+                linked = true;
+            }
+        } else if let Some(name) = line.strip_prefix("name=") {
+            if !name.is_empty() {
+                println!("cargo:rustc-link-lib={name}");
+                linked = true;
+            }
+        }
+    }
+    if !linked {
+        println!(
+            "cargo:warning=CMake did not record HDF5 link libraries in {}",
+            path.display()
+        );
+    }
+    linked
 }
 
 fn main() {
@@ -157,6 +299,9 @@ fn main() {
         "SNT3_BUILD_JOBS",
         "SNT3_USE_BUNDLED",
         "SNT3_USE_SOURCE",
+        "HDF5_DIR",
+        "HDF5_ROOT",
+        "CMAKE_PREFIX_PATH",
         "SNT3_SDK_CACHE",
         "SNT3_SDK_BASE_URL",
         "SNT3_SDK_OFFLINE",
@@ -169,11 +314,16 @@ fn main() {
         return;
     }
 
-    let (runtime_file, library_dirs) = match select_native() {
+    let (runtime_file, library_dirs, source_adapter, hdf5_link) = match select_native() {
         NativeLocation::Build(build) => {
             let dirs = ["bindings/c", "bindings/c/Release", "lib", "lib/Release"]
                 .map(|relative| build.join(relative));
-            (build.join("snt-cxx-runtime.txt"), dirs.to_vec())
+            (
+                build.join("snt-cxx-runtime.txt"),
+                dirs.to_vec(),
+                false,
+                None,
+            )
         }
         NativeLocation::Prefix(prefix) => {
             let lib = if prefix.join("lib").is_dir() {
@@ -181,7 +331,25 @@ fn main() {
             } else {
                 prefix.join("lib64")
             };
-            (lib.join("cmake/snt/snt-cxx-runtime.txt"), vec![lib])
+            (
+                lib.join("cmake/snt/snt-cxx-runtime.txt"),
+                vec![lib],
+                false,
+                None,
+            )
+        }
+        NativeLocation::Sdk { prefix, adapter } => {
+            let lib = if prefix.join("lib").is_dir() {
+                prefix.join("lib")
+            } else {
+                prefix.join("lib64")
+            };
+            (
+                lib.join("cmake/snt/snt-cxx-runtime.txt"),
+                vec![adapter.library_dir, lib],
+                true,
+                Some(adapter.hdf5_link),
+            )
         }
     };
     for dir in &library_dirs {
@@ -192,10 +360,23 @@ fn main() {
     }
 
     // snt-c is static, so the dependent archives must follow it on the link line.
-    for name in [
-        "snt-c", "snt-api", "snt-dip", "snt-dip-base", "snt-mat", "snt-puq", "snt-val", "snt-exs",
+    // With a precompiled SDK, the HDF5 adapter is rebuilt against the host HDF5;
+    // the SDK's snt-dip archive is intentionally not linked.
+    let mut libraries = vec!["snt-c", "snt-api"];
+    libraries.push(if source_adapter {
+        "snt-dip-hdf5"
+    } else {
+        "snt-dip"
+    });
+    libraries.extend([
+        "snt-dip-base",
+        "snt-mat",
+        "snt-puq",
+        "snt-val",
+        "snt-exs",
         "snt-core",
-    ] {
+    ]);
+    for name in libraries {
         println!("cargo:rustc-link-lib=static={name}");
         // rustc bundles these archives into the sys rlib. Rebuild that rlib
         // after an explicit native build/prefix changes, not just Rust edits.
@@ -211,26 +392,31 @@ fn main() {
             }
         }
     }
-    if let Some(dir) = env::var_os("SNT3_HDF5_LIB_DIR") {
-        println!(
-            "cargo:rustc-link-search=native={}",
-            PathBuf::from(dir).display()
-        );
-        println!(
-            "cargo:rustc-link-lib={}",
-            env::var("SNT3_HDF5_LIB_NAME").unwrap_or_else(|_| "hdf5".into())
-        );
-    } else {
-        let result = Command::new("pkg-config")
-            .args(["--libs", "hdf5"])
-            .output()
-            .expect("pkg-config is needed to find HDF5; set SNT3_HDF5_LIB_DIR to override it");
-        assert!(result.status.success(), "pkg-config could not find HDF5");
-        for flag in String::from_utf8_lossy(&result.stdout).split_whitespace() {
-            if let Some(path) = flag.strip_prefix("-L") {
-                println!("cargo:rustc-link-search=native={path}");
-            } else if let Some(name) = flag.strip_prefix("-l") {
-                println!("cargo:rustc-link-lib={name}");
+    let linked_from_cmake = hdf5_link
+        .as_deref()
+        .is_some_and(|path| link_hdf5_from_cmake(path));
+    if !linked_from_cmake {
+        if let Some(dir) = env::var_os("SNT3_HDF5_LIB_DIR") {
+            println!(
+                "cargo:rustc-link-search=native={}",
+                PathBuf::from(dir).display()
+            );
+            println!(
+                "cargo:rustc-link-lib={}",
+                env::var("SNT3_HDF5_LIB_NAME").unwrap_or_else(|_| "hdf5".into())
+            );
+        } else {
+            let result = Command::new("pkg-config")
+                .args(["--libs", "hdf5"])
+                .output()
+                .expect("pkg-config is needed to find HDF5; set SNT3_HDF5_LIB_DIR to override it");
+            assert!(result.status.success(), "pkg-config could not find HDF5");
+            for flag in String::from_utf8_lossy(&result.stdout).split_whitespace() {
+                if let Some(path) = flag.strip_prefix("-L") {
+                    println!("cargo:rustc-link-search=native={path}");
+                } else if let Some(name) = flag.strip_prefix("-l") {
+                    println!("cargo:rustc-link-lib={name}");
+                }
             }
         }
     }

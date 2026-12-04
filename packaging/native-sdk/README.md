@@ -25,6 +25,12 @@ that are ABI-compatible with the provider recorded in `SDK_MANIFEST.json`:
 The DIP implementation is split into `snt-dip-base`, which has no HDF5
 dependency, and `snt-dip`, the HDF5 adapter that links it. Consumers still link
 the exported `snt-c` or `snt-dip` CMake targets, which carry both archives.
+Rust builds reuse the SDK's `snt-dip-base` and other archives but compile their
+own HDF5 adapter against the host HDF5, so the precompiled adapter is never
+linked across HDF5 versions on same-host builds. Cross-compiling uses the SDK
+adapter and requires matching target HDF5. This also applies when the unpacked
+SDK is supplied through `SNT3_PREFIX`; ordinary local install prefixes without
+`SDK_MANIFEST.json` are used as supplied.
 
 The release SDK enables the C ABI, MAT, API, and DIP reports. Executables,
 Python bindings, and tests are disabled. It uses the platform HDF5 provider
@@ -77,9 +83,12 @@ export SNT3_PREFIX=/path/to/snt3-sdk-<tag>-<target>
 cargo build
 ```
 
-This skips the bundled CMake build. On Windows MSVC, HDF5 is not discovered
-through `pkg-config`; set `SNT3_HDF5_LIB_DIR` to the directory containing
-`hdf5.lib` and, if the library name differs, `SNT3_HDF5_LIB_NAME`.
+This skips rebuilding the HDF5-independent native stack, but `scinumtools3-sys`
+still compiles the small HDF5 adapter with CMake against the host HDF5. On
+Windows MSVC, point `HDF5_ROOT` or `CMAKE_PREFIX_PATH` at the HDF5 installation
+so CMake can find `hdf5.lib` and its headers. `SNT3_HDF5_LIB_DIR` and
+`SNT3_HDF5_LIB_NAME` remain the fallback for ordinary install prefixes that do
+not contain `SDK_MANIFEST.json`.
 
 ## Building an SDK locally
 

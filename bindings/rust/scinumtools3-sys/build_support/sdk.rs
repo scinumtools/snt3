@@ -9,7 +9,14 @@ use std::{
 };
 
 pub const LIBRARIES: [&str; 9] = [
-    "snt-c", "snt-api", "snt-dip", "snt-dip-base", "snt-mat", "snt-puq", "snt-val", "snt-exs",
+    "snt-c",
+    "snt-api",
+    "snt-dip",
+    "snt-dip-base",
+    "snt-mat",
+    "snt-puq",
+    "snt-val",
+    "snt-exs",
     "snt-core",
 ];
 const HEADERS: [&str; 3] = ["dip.h", "puq.h", "mat.h"];

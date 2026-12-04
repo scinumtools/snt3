@@ -25,10 +25,13 @@ SNT3_BUILD_DIR="$PWD/build-rust" cargo test --manifest-path bindings/rust/Cargo.
 Without an explicit `SNT3_PREFIX` or `SNT3_BUILD_DIR`, Cargo first reuses or
 downloads the compatible native SDK for the exact crate version and target.
 It verifies checksums, manifest, and C ABI headers and caches the SDK across
-projects. Bundled source compilation is the fallback when no compatible SDK
-is available. HDF5 development libraries are required in all modes; only source
-builds require CMake and a C++17 compiler. Set `SNT3_USE_SOURCE=1` when testing
-native changes in this checkout. See the [sys crate setup](scinumtools3-sys/README.md)
+projects. The SDK supplies the HDF5-independent native archives; Cargo builds
+only the DIP HDF5 adapter against the host HDF5. Bundled source compilation is
+the fallback when no compatible SDK is available. HDF5 development libraries
+are required in all modes. Same-host SDK use and source builds also require
+CMake and a C++17 compiler; cross-compiling uses the target SDK adapter and
+requires matching target HDF5. Set `SNT3_USE_SOURCE=1` when testing native
+changes in this checkout. See the [sys crate setup](scinumtools3-sys/README.md)
 for offline mode, cache location, mirrors, and HDF5 discovery.
 
 Run `python3 bindings/rust/scinumtools3-sys/prepare_vendor.py` and then set
