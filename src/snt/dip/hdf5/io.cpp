@@ -1660,9 +1660,16 @@ namespace snt::dip::hdf5 {
             std::vector<uint64_t> positions;
             for (hsize_t index = 0; index < object_count(group); ++index) {
                 const auto name = object_name(group, index);
-                H5L_info_t link_info{};
-                check(H5Lget_info(group, name.c_str(), &link_info, H5P_DEFAULT), "Unable to inspect DIPH5 link");
-                if (link_info.type != H5L_TYPE_HARD)
+                // H5Lget_info is not ABI-stable across HDF5 1.10 and later: the
+                // former exports the unversioned symbol while newer releases
+                // export H5Lget_info1/H5Lget_info2. H5Lget_val is unversioned
+                // and succeeds for soft, external, and user-defined links but
+                // fails for hard links, which is enough to reject them.
+                bool has_link_value = false;
+                H5E_BEGIN_TRY {
+                    has_link_value = H5Lget_val(group, name.c_str(), nullptr, 0, H5P_DEFAULT) >= 0;
+                } H5E_END_TRY;
+                if (has_link_value)
                     throw Error("DIPH5 resolved hierarchy must not contain HDF5 soft or external links");
                 if (name == VALUE_PAYLOAD) {
                     if (read_string(group, ATTR_KIND) != KIND_VALUE_GROUP)

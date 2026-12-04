@@ -122,6 +122,10 @@ jobs:
           if manifest["release"] != sys.argv[3]:
               raise SystemExit(f"SDK release {manifest['release']} != {sys.argv[3]}")
           PY
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            prefix="$(cygpath -m "$prefix")"
+          fi
+          echo "SNT3_PREBUILT_PREFIX=$prefix" >> "$GITHUB_ENV"
 
       - name: Build wheels
         uses: pypa/cibuildwheel@v4.3.5
@@ -149,7 +153,7 @@ jobs:
             CMAKE_PREFIX_PATH=${{ steps.macos_deps.outputs.hdf5_root }}
             DYLD_FALLBACK_LIBRARY_PATH=${{ steps.macos_deps.outputs.hdf5_root }}/lib
             MACOSX_DEPLOYMENT_TARGET=15.0
-            SNT3_PREBUILT_PREFIX=${{ github.workspace }}/sdk-prefix
+            SNT3_PREBUILT_PREFIX=${{ env.SNT3_PREBUILT_PREFIX }}
 
           CIBW_REPAIR_WHEEL_COMMAND_MACOS: >-
             MACOSX_DEPLOYMENT_TARGET=15.0
@@ -165,7 +169,7 @@ jobs:
             VCPKG_TARGET_TRIPLET=x64-windows
             CMAKE_PREFIX_PATH=C:/vcpkg/installed/x64-windows
             HDF5_ROOT=C:/vcpkg/installed/x64-windows
-            SNT3_PREBUILT_PREFIX=${{ github.workspace }}/sdk-prefix
+            SNT3_PREBUILT_PREFIX=${{ env.SNT3_PREBUILT_PREFIX }}
 
           CIBW_BEFORE_BUILD_WINDOWS: >-
             pip install delvewheel

@@ -823,6 +823,16 @@ TEST(Environment, Diph5V3RejectsMalformedArchiveEntries) {
         const uint64_t one = 1;
         ASSERT_GE(H5Awrite(order, H5T_NATIVE_UINT64, &one), 0);
     });
+    rejects("soft-link", [](hid_t archive) {
+        ASSERT_GE(H5Ldelete(archive, "/configuration/resolved/answer", H5P_DEFAULT), 0);
+        ASSERT_GE(H5Lcreate_soft("missing", archive, "/configuration/resolved/answer",
+                                 H5P_DEFAULT, H5P_DEFAULT), 0);
+    });
+    rejects("external-link", [](hid_t archive) {
+        ASSERT_GE(H5Ldelete(archive, "/configuration/resolved/answer", H5P_DEFAULT), 0);
+        ASSERT_GE(H5Lcreate_external("other.h5", "/answer", archive, "/configuration/resolved/answer",
+                                     H5P_DEFAULT, H5P_DEFAULT), 0);
+    });
     rejects("node-source-reference", [](hid_t archive) {
         H5Handle node(H5Oopen(archive, "/configuration/resolved/answer", H5P_DEFAULT), H5Oclose);
         replace_string_attribute(node, "_DIPL_Source", "missing-source");
