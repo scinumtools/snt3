@@ -66,6 +66,9 @@ They capture recurring Windows failures from this repository's history.
   timestamp resolution alone has caused collisions. Use bounded monotonic
   deadlines for process/service startup and contention rather than assuming
   a fixed number of short retries works on Windows.
+- Probe the shell used by Bash integration tests. On Windows, `which("bash")`
+  can find the WSL launcher even when no distribution exists; prefer Git Bash
+  and verify it can execute a command before running native CLI shell tests.
 - For relevant native/build changes, keep coverage in `ci-build.yml` for
   Windows MSVC x64 and x86, and in `ci-rust.yml` for Rust MSVC and GNU/UCRT64.
   A successful macOS/Linux check is not Windows verification. Run the affected

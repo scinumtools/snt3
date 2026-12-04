@@ -169,15 +169,11 @@ fn main() {
         return;
     }
 
-    let runtime_file = match select_native() {
+    let (runtime_file, library_dirs) = match select_native() {
         NativeLocation::Build(build) => {
-            for relative in ["bindings/c", "bindings/c/Release", "lib", "lib/Release"] {
-                println!(
-                    "cargo:rustc-link-search=native={}",
-                    build.join(relative).display()
-                );
-            }
-            build.join("snt-cxx-runtime.txt")
+            let dirs = ["bindings/c", "bindings/c/Release", "lib", "lib/Release"]
+                .map(|relative| build.join(relative));
+            (build.join("snt-cxx-runtime.txt"), dirs.to_vec())
         }
         NativeLocation::Prefix(prefix) => {
             let lib = if prefix.join("lib").is_dir() {
@@ -185,16 +181,34 @@ fn main() {
             } else {
                 prefix.join("lib64")
             };
-            println!("cargo:rustc-link-search=native={}", lib.display());
-            lib.join("cmake/snt/snt-cxx-runtime.txt")
+            (lib.join("cmake/snt/snt-cxx-runtime.txt"), vec![lib])
         }
     };
+    for dir in &library_dirs {
+        println!("cargo:rustc-link-search=native={}", dir.display());
+    }
+    if runtime_file.is_file() {
+        println!("cargo:rerun-if-changed={}", runtime_file.display());
+    }
 
     // snt-c is static, so the dependent archives must follow it on the link line.
     for name in [
         "snt-c", "snt-api", "snt-dip", "snt-mat", "snt-puq", "snt-val", "snt-exs", "snt-core",
     ] {
         println!("cargo:rustc-link-lib=static={name}");
+        // rustc bundles these archives into the sys rlib. Rebuild that rlib
+        // after an explicit native build/prefix changes, not just Rust edits.
+        let filename = if env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+            format!("{name}.lib")
+        } else {
+            format!("lib{name}.a")
+        };
+        for dir in &library_dirs {
+            let archive = dir.join(&filename);
+            if archive.is_file() {
+                println!("cargo:rerun-if-changed={}", archive.display());
+            }
+        }
     }
     if let Some(dir) = env::var_os("SNT3_HDF5_LIB_DIR") {
         println!(

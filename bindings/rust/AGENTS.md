@@ -23,6 +23,9 @@ cover the safe crate, C ABI/sys crate, build helper, SDK handling, and tests.
   failure that could have come from a malformed include path.
 - Temporary fixture names need a per-process counter or similarly reliable
   uniqueness in addition to PID/time; parallel tests have collided on Windows.
+- Run Rust tests with their default parallel scheduling. A diagnostic run with
+  `--test-threads=1` is not sufficient validation: it previously hid shared
+  native unit-system state that caused wrong units and a macOS crash in CI.
 
 ## Toolchains, linking, and build modes
 

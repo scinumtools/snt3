@@ -5,8 +5,46 @@
 #include <snt/puq/quantity.h>
 #include <snt/puq/systems/unit_system.h>
 #include <snt/puq/to_string.h>
+#include <thread>
 
 using namespace snt;
+
+TEST(UnitSystem, ActiveSystemAndNestingAreIndependentAcrossThreads) {
+    if constexpr (!puq::Config::use_system_eus) {
+        GTEST_SKIP() << "US unit system is disabled";
+        return;
+    }
+    puq::UnitSystem parent(puq::SystemType::US);
+    std::thread worker([] {
+        EXPECT_EQ(puq::UnitSystem::current.type, puq::SystemType::SI);
+        EXPECT_NO_THROW(puq::Quantity("1*u"));
+        {
+            puq::UnitSystem outer(puq::SystemType::US);
+            {
+                puq::UnitSystem inner(puq::SystemType::SI);
+                EXPECT_EQ(puq::UnitSystem::current.type, puq::SystemType::SI);
+            }
+            EXPECT_EQ(puq::UnitSystem::current.type, puq::SystemType::US);
+        }
+        EXPECT_EQ(puq::UnitSystem::current.type, puq::SystemType::SI);
+    });
+    worker.join();
+    EXPECT_EQ(puq::UnitSystem::current.type, puq::SystemType::US);
+}
+
+TEST(UnitSystem, CustomUnitsAreIndependentAcrossThreads) {
+    puq::UnitSystem parent(puq::SystemType::SI);
+    puq::UnitSystem::set_custom_unit("threadunit", "2*m");
+    std::thread worker([] {
+        EXPECT_THROW(puq::Quantity("1*threadunit"), puq::ParserException);
+        EXPECT_NO_THROW(puq::UnitSystem::set_custom_unit("threadunit", "3*m"));
+        EXPECT_EQ(puq::Quantity("1*threadunit").convert("m").to_string(), "3*m");
+    });
+    worker.join();
+    EXPECT_EQ(puq::Quantity("1*threadunit").convert("m").to_string(), "2*m");
+    puq::UnitSystem::current.custom->UnitList.erase("threadunit");
+    puq::UnitSystem::current.custom->DimensionMap.erase("threadunit");
+}
 
 TEST(UnitSystem, PrintUnitSystem) {
     if constexpr (!puq::Config::use_system_cgs) {

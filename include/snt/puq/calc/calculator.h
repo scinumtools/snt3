@@ -9,7 +9,7 @@ namespace snt::puq {
     /** Evaluates PUEL expressions and returns PUQ results. */
     class Calculator {
       public:
-        static exs::Solver<CalculatorAtom> solver;
+        static thread_local exs::Solver<CalculatorAtom> solver;
         Calculator() = default;
         CalculatorAtom eval(const std::string& expression);
     };

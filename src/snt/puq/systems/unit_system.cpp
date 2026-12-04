@@ -57,7 +57,7 @@ namespace snt::puq {
         return map;
     }
 
-    std::unordered_map<SystemType, SystemDataType> CustomSystemMap = get_custom_system_map();
+    thread_local std::unordered_map<SystemType, SystemDataType> CustomSystemMap = get_custom_system_map();
 
     /**
      *  Initialize curent unit system record
@@ -68,9 +68,9 @@ namespace snt::puq {
         return UnitSystem::Record{SystemType::SI, &SystemData::SI, &CustomSystemMap.at(SystemType::SI)};
     }
 
-    UnitSystem::Record UnitSystem::current = get_default_record();
+    thread_local UnitSystem::Record UnitSystem::current = get_default_record();
 
-    std::stack<UnitSystem::Record> UnitSystem::stack;
+    thread_local std::stack<UnitSystem::Record> UnitSystem::stack;
 
     size_t UnitSystem::set_custom_unit(const std::string& name, const std::string& definition) {
         // Check if custom unit with the same name already exists

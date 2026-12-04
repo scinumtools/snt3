@@ -6,6 +6,29 @@ use snt::{
 };
 
 #[test]
+fn independent_quantities_and_materials_work_on_parallel_threads() {
+    let workers: Vec<_> = (0..8)
+        .map(|_| {
+            std::thread::spawn(|| {
+                for _ in 0..64 {
+                    let length = Quantity::new("3.048*m").unwrap();
+                    let feet = length.convert("US_ft").unwrap();
+                    assert_eq!(feet.to_string().unwrap(), "10*ft");
+                    let water = Substance::new("H2O").unwrap();
+                    let mass = water.get_component_mass().unwrap();
+                    assert!(
+                        (mass.convert("u").unwrap().get_value().unwrap() - 18.015286).abs() < 1e-5
+                    );
+                }
+            })
+        })
+        .collect();
+    for worker in workers {
+        worker.join().unwrap();
+    }
+}
+
+#[test]
 fn native_mat_functions_are_available_without_host_registration() {
     let mut parser = DIP::new().unwrap();
     parser

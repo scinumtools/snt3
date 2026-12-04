@@ -10,10 +10,10 @@ namespace snt::puq {
     extern std::unordered_map<SystemType, SystemDataType*>
         SystemMap; ///< Map of sytem types and corresponding pointers to the system data structures
 
-    extern std::unordered_map<SystemType, SystemDataType> CustomSystemMap; ///< Map of custom units for each unit system
+    extern thread_local std::unordered_map<SystemType, SystemDataType> CustomSystemMap; ///< Per-thread custom units
 
     /**
-     * Manages a pointer to the central unit-system registry (`current`).
+     * Manages the calling thread's active unit-system registry (`current`).
      *
      * The pointer may reference any unit system registered in `SystemMap`.
      * When a `UnitSystem` instance is opened, the pointer is redirected to
@@ -24,7 +24,9 @@ namespace snt::puq {
      * case, they must be closed in the reverse order in which they were
      * opened (LIFO order). Each open operation pushes a new entry onto
      * `stack`, and each close operation restores the previous registry
-     * by popping the corresponding entry from the stack.
+     * by popping the corresponding entry from the stack. Active systems,
+     * nesting stacks, and custom units are independent in each thread.
+     * Open and close a context on the same thread.
      */
     class UnitSystem {
       public:
@@ -39,10 +41,10 @@ namespace snt::puq {
 
       private:
         bool closed;                     ///< Indicates if the current instance of the UnitSystem was manually closed
-        static std::stack<Record> stack; ///< Stack of previously openned unit systems
+        static thread_local std::stack<Record> stack; ///< This thread's previous unit systems
 
       public:
-        static Record current; ///< Record of a current openned unit system
+        static thread_local Record current; ///< This thread's current unit system
 
         /**
          * Set a custom unit into the current unit system record

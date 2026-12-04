@@ -16,8 +16,8 @@ namespace snt::puq {
      */
     class UnitSolver {
       public:
-        static exs::Solver<UnitAtom> solver;                    ///< static instance of an unit solver
-        static std::unordered_map<std::string, UnitAtom> cache; ///< list of previously calculated atoms
+        static thread_local exs::Solver<UnitAtom> solver; ///< This thread's unit solver
+        static thread_local std::unordered_map<std::string, UnitAtom> cache; ///< This thread's calculated atoms
 
         /**
          * Default constructor

@@ -59,6 +59,13 @@ units. Some cross-system conversions need an explicit physical-quantity
 context; the ``convert`` overload accepts a target system and quantity name
 for that case.
 
+The active ``UnitSystem``, its nested contexts, and custom-unit definitions
+belong to the calling thread. Each new thread starts in SI. A context opened
+in one thread does not change conversions in another; create and close nested
+contexts on the same thread, and register required custom units in that thread.
+Unit-expression caches and calculator solvers are also per thread. Built-in
+unit definitions are shared for reading.
+
 The command-oriented C++ API supports selectable systems, formatted output,
 and unit-definition lists. See :doc:`PUQ systems API
 <../../api/cpp/puq/systems>` for the C++ system and conversion classes.

@@ -8,7 +8,7 @@
 
 namespace snt::puq {
 
-    exs::Solver<UnitAtom> UnitSolver::solver = [] {
+    thread_local exs::Solver<UnitAtom> UnitSolver::solver = [] {
         exs::OperatorList operators;
         operators.append(exs::PARENTHESES_OPERATOR, std::make_shared<OperatorParentheses>());
         operators.append(ARRAY_OPERATOR, std::make_shared<OperatorArray>());
@@ -24,7 +24,7 @@ namespace snt::puq {
         return exs::Solver<UnitAtom>(operators, steps);
     }();
 
-    std::unordered_map<std::string, UnitAtom> UnitSolver::cache;
+    thread_local std::unordered_map<std::string, UnitAtom> UnitSolver::cache;
 
     UnitAtom UnitSolver::eval(const std::string& expression) {
         if constexpr (Config::debug_unit_solver) {

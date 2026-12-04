@@ -1,7 +1,6 @@
 """Record exports load once and preserve selected columns for shell consumers."""
 
 import json
-import shutil
 import subprocess
 
 import pytest
@@ -129,18 +128,17 @@ def test_array_errors_produce_no_partial_rows(cli, tmp_path):
     assert records(cli, source, *fields("age"), "--format", "nul").stdout == b""
 
 
-@pytest.mark.skipif(shutil.which("bash") is None, reason="Bash is unavailable")
-def test_bash_reads_complete_rows_with_empty_fields(snt_executable, people):
+def test_bash_reads_complete_rows_with_empty_fields(snt_executable, bash_executable, people):
     source, _ = people
     result = subprocess.run(
-        ["bash", "-c", r'''
+        [bash_executable, "--noprofile", "--norc", "-c", r'''
 while IFS= read -r -d '' name &&
       IFS= read -r -d '' surname &&
       IFS= read -r -d '' age; do
     printf '%s\0%s\0%s\0' "$name" "$surname" "$age"
 done < <("$1" dip records --input "$2" --collection persons \
     --field name --field surname --field age --format nul)
-''', "snt-records-test", str(snt_executable), str(source)],
+''', "snt-records-test", snt_executable.as_posix(), source.as_posix()],
         capture_output=True,
     )
     checked(result)

@@ -1,6 +1,5 @@
 """Shell-friendly existence checks use path presence rather than value truthiness."""
 
-import shutil
 import subprocess
 
 import pytest
@@ -115,12 +114,11 @@ def test_checker_rejects_writing_options_before_modifying_files(cli, tmp_path):
         assert output.read_bytes() == b"keep this file"
 
 
-@pytest.mark.skipif(shutil.which("bash") is None, reason="Bash is unavailable")
-def test_bash_if_uses_the_exit_status(snt_executable, tmp_path):
+def test_bash_if_uses_the_exit_status(snt_executable, bash_executable, tmp_path):
     source = tmp_path / "parameters with spaces.dipl"
     source.write_text("value int = none\n", encoding="utf-8")
     result = subprocess.run(
-        ["bash", "-c", '''\
+        [bash_executable, "--noprofile", "--norc", "-c", '''\
 if "$1" dip parse -i file "$2" -r value --exists; then
     printf 'present\n'
 fi
@@ -129,7 +127,7 @@ if "$1" dip parse -i file "$2" -r missing --exists; then
 else
     printf 'missing\n'
 fi
-''', "snt-exists-test", str(snt_executable), str(source)],
+''', "snt-exists-test", snt_executable.as_posix(), source.as_posix()],
         capture_output=True,
     )
     assert checked(result) == "present\nmissing\n"

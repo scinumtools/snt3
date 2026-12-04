@@ -9,7 +9,8 @@ target_include_directories(${EXEC_NAME}
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
 )
 
-target_link_libraries(${EXEC_NAME} PRIVATE GTest::gtest_main snt-puq)
+find_package(Threads REQUIRED)
+target_link_libraries(${EXEC_NAME} PRIVATE GTest::gtest_main snt-puq Threads::Threads)
 
 if(NOT ENABLE_CLANG_TIDY)
 target_precompile_headers(${EXEC_NAME} PRIVATE pch_tests.h)

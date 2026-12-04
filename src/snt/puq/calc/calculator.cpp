@@ -4,7 +4,7 @@
 
 namespace snt::puq {
 
-    exs::Solver<CalculatorAtom> Calculator::solver = [] {
+    thread_local exs::Solver<CalculatorAtom> Calculator::solver = [] {
         exs::OperatorList operators;
         operators.append(
             exs::PARENTHESES_OPERATOR,

@@ -84,14 +84,14 @@ namespace snt::puq {
             us.change(s1);
             tab.append(
                 {"From",
-                 SystemMap[s1]->SystemAbbrev,
+                 SystemMap.at(s1)->SystemAbbrev,
                  bu1.to_string(),
                  ((dim1.to_string(Format::Display::UNITS) == "") ? "1" : dim1.to_string(Format::Display::UNITS))}
             );
             us.change(s2);
             tab.append(
                 {"To",
-                 SystemMap[s2]->SystemAbbrev,
+                 SystemMap.at(s2)->SystemAbbrev,
                  bu2.to_string(),
                  ((dim2.to_string(Format::Display::UNITS) == "") ? "1" : dim2.to_string(Format::Display::UNITS))}
             );
@@ -124,7 +124,7 @@ namespace snt::puq {
                 if (unit.first[0] == Symbols::quantity_start[0])
                     continue;
                 tab.append(
-                    {SystemMap[s1]->SystemAbbrev,
+                    {SystemMap.at(s1)->SystemAbbrev,
                      unit.first,
                      UnitSystem::current.data->UnitList.find(unit.first)->second.name}
                 );
@@ -137,7 +137,7 @@ namespace snt::puq {
                 if (unit.first[0] == Symbols::quantity_start[0])
                     continue;
                 tab.append(
-                    {SystemMap[s1]->SystemAbbrev,
+                    {SystemMap.at(s1)->SystemAbbrev,
                      unit.first,
                      UnitSystem::current.custom->UnitList.find(unit.first)->second.name}
                 );
@@ -154,7 +154,7 @@ namespace snt::puq {
                     if (unit.first[0] == Symbols::quantity_start[0])
                         continue;
                     tab.append(
-                        {SystemMap[s2]->SystemAbbrev,
+                        {SystemMap.at(s2)->SystemAbbrev,
                          unit.first,
                          UnitSystem::current.data->UnitList.find(unit.first)->second.name}
                     );
@@ -167,7 +167,7 @@ namespace snt::puq {
                     if (unit.first[0] == Symbols::quantity_start[0])
                         continue;
                     tab.append(
-                        {SystemMap[s2]->SystemAbbrev,
+                        {SystemMap.at(s2)->SystemAbbrev,
                          unit.first,
                          UnitSystem::current.custom->UnitList.find(unit.first)->second.name}
                     );
@@ -191,13 +191,13 @@ namespace snt::puq {
                                 continue;
                             if (unit.first[0] == Symbols::quantity_start[0])
                                 continue;
-                            UnitStruct uinfo = UnitSystem::current.data->UnitList[unit.first];
+                            UnitStruct uinfo = UnitSystem::current.data->UnitList.at(unit.first);
                             if ((uinfo.utype & Utype::LOG) == Utype::LOG)
                                 continue;
                             if ((uinfo.utype & Utype::TMP) == Utype::TMP)
                                 continue;
                             tab.append(
-                                {SystemMap[s2]->SystemAbbrev,
+                                {SystemMap.at(s2)->SystemAbbrev,
                                  unit.first,
                                  UnitSystem::current.data->UnitList.find(unit.first)->second.name,
                                  quant.first}
@@ -210,13 +210,13 @@ namespace snt::puq {
                                 continue;
                             if (unit.first[0] == Symbols::quantity_start[0])
                                 continue;
-                            UnitStruct uinfo = UnitSystem::current.custom->UnitList[unit.first];
+                            UnitStruct uinfo = UnitSystem::current.custom->UnitList.at(unit.first);
                             if ((uinfo.utype & Utype::LOG) == Utype::LOG)
                                 continue;
                             if ((uinfo.utype & Utype::TMP) == Utype::TMP)
                                 continue;
                             tab.append(
-                                {SystemMap[s2]->SystemAbbrev,
+                                {SystemMap.at(s2)->SystemAbbrev,
                                  unit.first,
                                  UnitSystem::current.custom->UnitList.find(unit.first)->second.name,
                                  quant.first}
