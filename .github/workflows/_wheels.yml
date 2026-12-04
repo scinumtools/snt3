@@ -100,7 +100,10 @@ jobs:
           prefix="$GITHUB_WORKSPACE/sdk-prefix"
           rm -rf "$prefix"
           mkdir -p "$prefix"
-          tar -xzf "$archive" -C "$prefix" --strip-components=1
+          (
+            cd "$prefix"
+            tar -xzf - --strip-components=1 < "$archive"
+          )
           test -f "$prefix/SDK_MANIFEST.json"
           test -f "$prefix/lib/cmake/snt/snt-config.cmake"
           expected=

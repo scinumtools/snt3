@@ -38,6 +38,9 @@ They capture recurring Windows failures from this repository's history.
   decodes filename arguments correctly. With `curl`/`tar` and SDK archives,
   prefer native file handles for stdin/stdout and a native working directory
   over passing absolute Unicode filenames. Retain Unicode test directories.
+- GNU tar can interpret a Windows drive-letter archive path as a remote host.
+  Stream archives through stdin/stdout and use the shell's working directory
+  instead of passing Windows-native paths to tar's archive or `-C` options.
 - Use explicit UTF-8 encoding for Python text files. Quote subprocess
   arguments structurally, and escape filenames for the destination format
   when generating source code or JSON; path separator replacement is not

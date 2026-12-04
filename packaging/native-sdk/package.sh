@@ -21,6 +21,10 @@ test -f "$license"
 test -n "$release_tag"
 test -n "$target"
 
+# Resolve relative output paths before changing the working directory.
+mkdir -p "$output_dir"
+output_dir=$(cd "$output_dir" && pwd)
+
 version=${release_tag#v}
 package_name="snt3-sdk-${release_tag}-${target}"
 stage_root="$output_dir/stage"
@@ -40,7 +44,7 @@ case "$target" in
 esac
 runtime_file="$package/lib/cmake/snt/snt-cxx-runtime.txt"
 if test -f "$runtime_file"; then
-    runtime=$(sed -n '1p' "$runtime_file")
+    runtime=$(sed -n '1{s/\r$//;p;}' "$runtime_file")
 fi
 
 library_extension=a
@@ -112,8 +116,23 @@ EOF
 
 (
     cd "$stage_root"
-    tar -czf "$archive" "$package_name"
+    tar -czf - "$package_name" > "$archive"
 )
+
+# Let Bash open archive paths: GNU tar treats drive letters as remote hosts,
+# and native Windows paths passed to -C are not portable across tar variants.
+check="$stage_root/archive-check"
+mkdir -p "$check"
+(
+    cd "$check"
+    tar -xzf - < "$archive"
+)
+for required in SDK_MANIFEST.json include/snt/c/dip.h lib/cmake/snt/snt-config.cmake; do
+    test -f "$check/$package_name/$required" || {
+        echo "SDK archive is missing $required" >&2
+        exit 1
+    }
+done
 
 (
     cd "$output_dir"

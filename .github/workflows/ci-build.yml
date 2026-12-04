@@ -119,6 +119,10 @@ jobs:
       - name: Test CLI installers
         run: python packaging/tests/test_install_cli.py
 
+      - name: Test native SDK packaging
+        shell: bash
+        run: python packaging/tests/test_native_sdk.py
+
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip

@@ -63,6 +63,7 @@ jobs:
         shell: bash
         run: >-
           dnf install -y
+          ninja-build
           hdf5
           hdf5-devel
           pkgconf-pkg-config
@@ -153,22 +154,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          helper=packaging/native-sdk/package.sh
+          helper=workflow-tools/packaging/native-sdk/package.sh
           if [ ! -f "$helper" ]; then
-            helper=workflow-tools/packaging/native-sdk/package.sh
+            helper=packaging/native-sdk/package.sh
           fi
           test -f "$helper"
           bash "$helper" \
             "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
             "$PWD/dist" "$PWD/LICENSE"
-          check="$RUNNER_TEMP/snt3-sdk-archive-check"
-          rm -rf "$check"
-          mkdir -p "$check"
-          tar -xzf dist/*.tar.gz -C "$check"
-          root=$(find "$check" -mindepth 1 -maxdepth 1 -type d | head -n 1)
-          test -f "$root/SDK_MANIFEST.json"
-          test -f "$root/include/snt/c/dip.h"
-          test -f "$root/lib/cmake/snt/snt-config.cmake"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -304,22 +297,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          helper=packaging/native-sdk/package.sh
+          helper=workflow-tools/packaging/native-sdk/package.sh
           if [ ! -f "$helper" ]; then
-            helper=workflow-tools/packaging/native-sdk/package.sh
+            helper=packaging/native-sdk/package.sh
           fi
           test -f "$helper"
           bash "$helper" \
             "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
             "$PWD/dist" "$PWD/LICENSE"
-          check="$RUNNER_TEMP/snt3-sdk-archive-check"
-          rm -rf "$check"
-          mkdir -p "$check"
-          tar -xzf dist/*.tar.gz -C "$check"
-          root=$(find "$check" -mindepth 1 -maxdepth 1 -type d | head -n 1)
-          test -f "$root/SDK_MANIFEST.json"
-          test -f "$root/include/snt/c/dip.h"
-          test -f "$root/lib/cmake/snt/snt-config.cmake"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -431,22 +416,14 @@ jobs:
         shell: msys2 {0}
         run: |
           mkdir -p dist
-          helper=packaging/native-sdk/package.sh
+          helper=workflow-tools/packaging/native-sdk/package.sh
           if [ ! -f "$helper" ]; then
-            helper=workflow-tools/packaging/native-sdk/package.sh
+            helper=packaging/native-sdk/package.sh
           fi
           test -f "$helper"
           bash "$helper" \
             "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
             "$(cygpath -m "$PWD/dist")" "$(cygpath -m "$PWD/LICENSE")"
-          check="$(cygpath -m "$RUNNER_TEMP/snt3-sdk-archive-check")"
-          rm -rf "$check"
-          mkdir -p "$check"
-          tar -xzf dist/*.tar.gz -C "$check"
-          root=$(find "$check" -mindepth 1 -maxdepth 1 -type d | head -n 1)
-          test -f "$root/SDK_MANIFEST.json"
-          test -f "$root/include/snt/c/dip.h"
-          test -f "$root/lib/cmake/snt/snt-config.cmake"
 
       - uses: actions/upload-artifact@v4
         with:

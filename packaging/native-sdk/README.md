@@ -103,9 +103,10 @@ packaging/native-sdk/package.sh \
 
 The release workflow is `.github/workflows/release.yml`. It runs manually for
 an existing draft release; the reusable SDK build is
-`.github/workflows/_native-sdk.yml`. The workflow prefers this helper from the
-tagged source and falls back to the default-branch copy when releasing an older
-tag that does not contain it.
+`.github/workflows/_native-sdk.yml`. Packaging uses the helper from the workflow
+commit, with a fallback to the tagged source. This lets packaging fixes apply
+to an existing release tag without changing the native source being released.
+The helper verifies the resulting archive before producing its checksum.
 
 `build-sdk.yml` runs the same reusable SDK build manually. Other workflows can
 call `_native-sdk.yml` directly and consume its `linux_x86_64`, `macos_arm64`,
