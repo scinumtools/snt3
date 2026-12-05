@@ -81,6 +81,30 @@ Add ``-Version vX.Y.Z`` to remove only one release, and pass the original
 command shim and the user ``PATH`` entry it added when no installed command
 remains. Open a new terminal to see the updated ``PATH``.
 
+Updating the installed CLI
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Once you have installed a release that includes the updater, use the same
+commands on Linux, macOS, and Windows:
+
+.. code-block:: console
+
+   snt update --check
+   snt update
+
+``--check`` reports the installed and latest stable versions without changing
+files. ``snt update`` downloads the selected release's installer and installs
+into the existing prefix, including custom prefixes. The installer activates
+the new version after checking it can run; older release directories remain.
+You do not need to copy installer commands again when the installer's download
+or extraction steps change.
+
+Self-updating supports installations made with the shell or PowerShell CLI
+installer. For Homebrew, Conda, other package managers, or source builds, use
+the original installation method to update; ``snt update --check`` still works.
+Older releases without ``snt update`` need one installation using the installer
+above to gain this command.
+
 The bundle contains platform-specific command-line applications, not the C++ development
 libraries or Python bindings. The ``snt hub`` command additionally requires
 Git and Python 3 to fetch and run project adapters.

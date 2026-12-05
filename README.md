@@ -250,6 +250,13 @@ releases installed this way.
 On Windows x86-64, use the [PowerShell installer](packaging/installers/install-cli.ps1).
 Run it with `-Uninstall` to remove its installation. The precompiled CLI
 bundle includes the desktop viewer.
+
+After installing a release that includes the updater, run `snt update` to
+install the latest stable release, or `snt update --check` to check without
+installing. The updater fetches the selected release's installer automatically
+and reuses your installation prefix. Package-manager installations should be
+updated through their package manager.
+
 See the [installation guide](https://scinumtools.github.io/snt3/installation.html)
 for Windows commands, offline installation, Conan, and source builds.
 

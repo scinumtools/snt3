@@ -84,6 +84,7 @@ Modules:
     module("mcp", false, "Expose DIPL and PUQ tools through Model Context Protocol");
 #endif
     module("completion", true, "Generate Bash and Zsh completion scripts");
+    module("update", true, "Check for and install the latest CLI release");
     constexpr std::string_view command_header = "Command";
     constexpr std::string_view built_header = "Built";
     constexpr std::string_view description_header = "Description";
@@ -178,6 +179,9 @@ static int run_main(int argc, char* argv[]) {
     }
     if (argc > 1 && std::string(argv[1]) == "hub") {
         return module_hub(argc, argv);
+    }
+    if (argc > 1 && std::string(argv[1]) == "update") {
+        return module_update(argc - 1, argv + 1);
     }
     if (argc > 2 && std::string(argv[1]) == "dip" && std::string(argv[2]) == "init") {
         try {

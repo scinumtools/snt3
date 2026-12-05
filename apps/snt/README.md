@@ -31,7 +31,12 @@ snt puq -h
 snt dip -h
 snt mat -h
 snt mcp -h
+snt update --help
 ```
+
+Use `snt update` to upgrade an installation made by the CLI installer to the
+latest stable release. `snt update --check` checks availability without
+installing and also works for package-manager and source builds.
 
 The optional [MCP adapter](../snt-mcp/README.md) exposes DIPL inspection,
 override previews, exports, reports, and PUQ operations to AI clients through

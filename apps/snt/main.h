@@ -6,6 +6,9 @@
 
 class ArgParser;
 
+/** Check for a release and update an installer-managed CLI. */
+int module_update(int argc, char* argv[]);
+
 /**
  * Dispatch the REST server command and return its process exit status.
  */

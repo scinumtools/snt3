@@ -26,6 +26,7 @@ def test_command_help_and_module_status(cli):
         (("dip", "preview", "--help"), "--override-file FILE"),
         (("hub", "--help"), "pinned code examples in a local SNT Hub workspace"),
         (("hub", "setup", "--help"), "override-file"),
+        (("update", "--help"), "snt update [--check]"),
     ]:
         output(*args, contains=fragment)
 
@@ -76,6 +77,7 @@ def test_help_pages_have_consistent_sections(cli):
                                           'override-contract', 'list', 'entries', 'records', 'preview', 'package', 'experiment')
           for suffix in ('', '--help')),
         ("hub", "--help"),
+        ("update", "--help"),
         *(('hub', sub, suffix) for sub in ('fetch', 'setup') for suffix in ('', '--help')),
         *(("hub", sub, "--help") for sub in ('build', 'run')),
         ("dip", "init", "--help"),
