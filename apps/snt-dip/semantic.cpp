@@ -1,11 +1,11 @@
-#include "main.h"
-#include "help.h"
+#include "../snt/help.h"
+#include "../snt/main.h"
 
 #include <filesystem>
 #include <iostream>
-#include <sstream>
 #include <snt/api/dip_semantic.h>
 #include <snt/core/path.h>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -27,8 +27,8 @@ int module_dip_semantic(int argc, char* argv[]) {
     const std::string command = argv[0];
     if (argc == 1 || (argc == 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h"))) {
         std::ostringstream out;
-        out << "Module: Dimensional Input Parameters (DIP)\nCommand: " << command
-            << "\n\nUsage:\n  snt dip " << command << " (--project DIPfile | --input FILE)";
+        out << "Module: Dimensional Input Parameters (DIP)\nCommand: " << command << "\n\nUsage:\n  snt dip " << command
+            << " (--project DIPfile | --input FILE)";
         if (command == "describe" || command == "override-contract" || command == "entries")
             out << " --path PATH";
         out << " [options]\n\nDescription:\n";
@@ -49,27 +49,27 @@ int module_dip_semantic(int argc, char* argv[]) {
         else
             out << "Validate proposed overrides and report their effective-value changes.\n";
         out << "\nOptions:\n"
-                     "  -h, --help              Show this help.\n"
-                     "  --project DIPfile        Read a DIPfile project\n"
-                     "  --input FILE             Read a DIPfile, .dip, or .dipl file";
-        if (command == "describe" || command == "list" || command == "schemas" ||
-            command == "override-contract" || command == "entries" || command == "records")
+               "  -h, --help              Show this help.\n"
+               "  --project DIPfile        Read a DIPfile project\n"
+               "  --input FILE             Read a DIPfile, .dip, or .dipl file";
+        if (command == "describe" || command == "list" || command == "schemas" || command == "override-contract" ||
+            command == "entries" || command == "records")
             out << ", or a .diph5 snapshot";
         out << '\n';
         if (command == "describe")
             out << "  --path PATH              Evaluated node to inspect\n"
-                         "  --max-value-elements N   Include values up to N elements (default 16)\n";
+                   "  --max-value-elements N   Include values up to N elements (default 16)\n";
         if (command == "override-contract")
             out << "  --path PATH              Override target to inspect\n";
         if (command == "entries")
             out << "  --path PATH              Group, map, or list to traverse (use '' for root)\n";
         if (command == "list")
             out << "  --query QUERY            Path selection (default ?)\n"
-                         "  --tag-all TAG            Require every specified tag; repeatable\n"
-                         "  --tag-any TAG            Require any specified tag; repeatable\n"
-                         "  --tag-none TAG           Exclude specified tags; repeatable\n"
-                         "  --limit N                Maximum results (default 100)\n"
-                         "  --max-value-elements N   Include values up to N elements (default 0)\n";
+                   "  --tag-all TAG            Require every specified tag; repeatable\n"
+                   "  --tag-any TAG            Require any specified tag; repeatable\n"
+                   "  --tag-none TAG           Exclude specified tags; repeatable\n"
+                   "  --limit N                Maximum results (default 100)\n"
+                   "  --max-value-elements N   Include values up to N elements (default 0)\n";
         if (command == "records")
             out << "  --collection PATH        Map or list collection to query\n"
                    "  --where-eq FIELD=VALUE   Match a scalar string field; repeatable\n"
@@ -79,8 +79,8 @@ int module_dip_semantic(int argc, char* argv[]) {
                    "  --header                 Print column names (TSV only)\n";
         if (command == "preview")
             out << "  --override TEXT          Add a DIPL override body; repeatable\n"
-                         "  --override-file FILE     Add an override file; repeatable\n"
-                         "  --max-details N          Maximum reported differences (default 50)\n";
+                   "  --override-file FILE     Add an override file; repeatable\n"
+                   "  --max-details N          Maximum reported differences (default 50)\n";
         out << "  --record-graph           Record dependencies while parsing DIPL input\n";
         if (command == "entries")
             out << "  --format lines|json      Print one name per line (default) or a JSON array\n"
@@ -90,7 +90,8 @@ int module_dip_semantic(int argc, char* argv[]) {
         else if (command == "records")
             out << "  --format json|tsv|nul    Output format (default json); TSV/NUL require --field\n"
                    "\nExamples:\n"
-                   "  snt dip records --project DIPfile --collection persons --field name --field age --format tsv --header\n"
+                   "  snt dip records --project DIPfile --collection persons --field name --field age --format tsv "
+                   "--header\n"
                    "  snt dip records --input run.diph5 --collection persons --field name --field age --format nul\n";
         else
             out << "  --format json            Output JSON (the default and only format)\n";
@@ -234,8 +235,7 @@ int module_dip_semantic(int argc, char* argv[]) {
         else
             for (const auto& name : semantic.entry_names(path))
                 std::cout << name << '\n';
-    }
-    else if (command == "records") {
+    } else if (command == "records") {
         if (output_format == "json")
             std::cout << semantic.records_json(records) << '\n';
         else {
@@ -247,8 +247,7 @@ int module_dip_semantic(int argc, char* argv[]) {
 #endif
             std::cout.write(output.data(), static_cast<std::streamsize>(output.size()));
         }
-    }
-    else
+    } else
         std::cout << semantic.preview_json(overrides, max_details) << '\n';
     return 0;
 }

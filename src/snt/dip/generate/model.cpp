@@ -4,6 +4,7 @@
 #include <limits>
 #include <memory>
 #include <snt/dip/environment.h>
+#include <snt/val/values_string.h>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -53,7 +54,7 @@ namespace snt::dip::generate {
         }
     } // namespace
 
-    std::unique_ptr<Node> build_model(const Environment& environment) {
+    std::unique_ptr<Node> build_model(const Environment& environment, bool escape_backslashes) {
         auto root = std::make_unique<Node>();
         root->kind = NodeKind::Root;
         const auto& collections = environment.hierarchy.get_collections();
@@ -97,7 +98,21 @@ namespace snt::dip::generate {
             current->has_value = true;
             core::StringFormatType format;
             format.valuePrecision = std::numeric_limits<double>::max_digits10;
-            current->literal = value_node->value->to_string(format);
+            if (escape_backslashes && current->dtype == core::DataType::String) {
+                auto strings = dynamic_cast<const val::ArrayValue<std::string>&>(*value_node->value).get_values();
+                for (auto& text : strings) {
+                    std::string escaped;
+                    for (const char character : text) {
+                        if (character == '\\')
+                            escaped += '\\';
+                        escaped += character;
+                    }
+                    text = std::move(escaped);
+                }
+                current->literal =
+                    val::ArrayValue<std::string>(strings, current->shape, current->dtype).to_string(format);
+            } else
+                current->literal = value_node->value->to_string(format);
         }
         return root;
     }

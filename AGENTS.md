@@ -20,7 +20,7 @@ They capture recurring Windows failures from this repository's history.
   construct when diagnosing an internal compiler error; preserve its behavior
   and tests rather than disabling the feature on Windows.
 - Generated embedded documentation must keep the byte-array representation in
-  `apps/snt/generate_dip_docs.py`. Large C++ string literals and combined
+  `apps/snt-dip/generate_dip_docs.py`. Large C++ string literals and combined
   initializers previously exceeded MSVC limits; splitting chapters into
   separate string literals alone did not resolve every failure.
 

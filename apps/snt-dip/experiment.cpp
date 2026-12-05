@@ -1,11 +1,10 @@
-#include "help.h"
+#include "../snt/help.h"
 #include "experiment_commands.h"
 
-#include <snt/dip/experiment.h>
-
-#include <filesystem>
 #include <algorithm>
+#include <filesystem>
 #include <iostream>
+#include <snt/dip/experiment.h>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -83,19 +82,27 @@ Notes:
     }
 
     ExperimentStatus terminal_status(const std::string& value) {
-        if (value == "completed") return ExperimentStatus::Completed;
-        if (value == "failed") return ExperimentStatus::Failed;
-        if (value == "aborted") return ExperimentStatus::Aborted;
+        if (value == "completed")
+            return ExperimentStatus::Completed;
+        if (value == "failed")
+            return ExperimentStatus::Failed;
+        if (value == "aborted")
+            return ExperimentStatus::Aborted;
         throw std::invalid_argument("--status must be completed, failed, or aborted");
     }
 
     const char* name(ExperimentStatus status) {
         switch (status) {
-        case ExperimentStatus::Prepared: return "prepared";
-        case ExperimentStatus::Running: return "running";
-        case ExperimentStatus::Completed: return "completed";
-        case ExperimentStatus::Failed: return "failed";
-        case ExperimentStatus::Aborted: return "aborted";
+        case ExperimentStatus::Prepared:
+            return "prepared";
+        case ExperimentStatus::Running:
+            return "running";
+        case ExperimentStatus::Completed:
+            return "completed";
+        case ExperimentStatus::Failed:
+            return "failed";
+        case ExperimentStatus::Aborted:
+            return "aborted";
         }
         return "unknown";
     }
@@ -113,13 +120,15 @@ Notes:
         std::stringstream stream(value);
         std::string item;
         while (std::getline(stream, item, ',')) {
-            if (item.empty()) throw std::invalid_argument("Empty comma-separated value");
+            if (item.empty())
+                throw std::invalid_argument("Empty comma-separated value");
             items.push_back(item);
         }
-        if (items.empty()) throw std::invalid_argument("Expected a comma-separated value");
+        if (items.empty())
+            throw std::invalid_argument("Expected a comma-separated value");
         return items;
     }
-}
+} // namespace
 
 int module_dip_experiment(int argc, char* argv[]) {
     if (argc < 4 || std::string(argv[3]) == "--help" || std::string(argv[3]) == "-h") {
@@ -127,8 +136,11 @@ int module_dip_experiment(int argc, char* argv[]) {
         return 0;
     }
     const std::string action = argv[3];
-    if (std::none_of(snt::cli::experiment_commands.begin(), snt::cli::experiment_commands.end(),
-                     [&](const auto& command) { return action == command.name; }))
+    if (std::none_of(
+            snt::cli::experiment_commands.begin(), snt::cli::experiment_commands.end(), [&](const auto& command) {
+                return action == command.name;
+            }
+        ))
         throw std::invalid_argument("Unknown experiment command: " + action);
     std::string input, output, file, origin, role, cwd, status, executable_path, executable_sha256;
     std::string result_name, values_text, shape_text, unit, dimensions_text, description, artifact, format, category;
@@ -151,14 +163,22 @@ int module_dip_experiment(int argc, char* argv[]) {
         if (i + 1 >= argc)
             throw std::invalid_argument("Missing value after " + arg);
         const std::string value = argv[++i];
-        if (arg == "--input") input = value;
-        else if (arg == "--output") output = value;
-        else if (arg == "--file") file = value;
-        else if (arg == "--origin") origin = value;
-        else if (arg == "--role") role = value;
-        else if (arg == "--cwd") cwd = value;
-        else if (arg == "--executable-path") executable_path = value;
-        else if (arg == "--executable-sha256") executable_sha256 = value;
+        if (arg == "--input")
+            input = value;
+        else if (arg == "--output")
+            output = value;
+        else if (arg == "--file")
+            file = value;
+        else if (arg == "--origin")
+            origin = value;
+        else if (arg == "--role")
+            role = value;
+        else if (arg == "--cwd")
+            cwd = value;
+        else if (arg == "--executable-path")
+            executable_path = value;
+        else if (arg == "--executable-sha256")
+            executable_sha256 = value;
         else if (arg == "--executable-size") {
             if (value.empty() || value.front() == '-')
                 throw std::invalid_argument("Invalid --executable-size");
@@ -166,21 +186,34 @@ int module_dip_experiment(int argc, char* argv[]) {
             executable_size = std::stoull(value, &consumed);
             if (consumed != value.size())
                 throw std::invalid_argument("Invalid --executable-size");
-        }
-        else if (arg == "--status") status = value;
-        else if (arg == "--exit-code") exit_code = integer(value);
-        else if (arg == "--termination-signal") termination_signal = integer(value);
-        else if (arg == "--name") result_name = value;
-        else if (arg == "--values") values_text = value;
-        else if (arg == "--dtype") dtype = value;
-        else if (arg == "--shape") shape_text = value;
-        else if (arg == "--unit") unit = value;
-        else if (arg == "--dimensions") dimensions_text = value;
-        else if (arg == "--description") description = value;
-        else if (arg == "--artifact") artifact = value;
-        else if (arg == "--format") format = value;
-        else if (arg == "--category") category = value;
-        else throw std::invalid_argument("Unknown option: " + arg);
+        } else if (arg == "--status")
+            status = value;
+        else if (arg == "--exit-code")
+            exit_code = integer(value);
+        else if (arg == "--termination-signal")
+            termination_signal = integer(value);
+        else if (arg == "--name")
+            result_name = value;
+        else if (arg == "--values")
+            values_text = value;
+        else if (arg == "--dtype")
+            dtype = value;
+        else if (arg == "--shape")
+            shape_text = value;
+        else if (arg == "--unit")
+            unit = value;
+        else if (arg == "--dimensions")
+            dimensions_text = value;
+        else if (arg == "--description")
+            description = value;
+        else if (arg == "--artifact")
+            artifact = value;
+        else if (arg == "--format")
+            format = value;
+        else if (arg == "--category")
+            category = value;
+        else
+            throw std::invalid_argument("Unknown option: " + arg);
     }
     if (action == "prepare") {
         if (input.empty() || output.empty() || !file.empty() || !command.empty())
@@ -229,8 +262,7 @@ int module_dip_experiment(int argc, char* argv[]) {
         if (file.empty())
             throw std::invalid_argument("show requires --file");
         const auto outcome = snt::dip::Experiment::open(file).outcome();
-        std::cout << "Status: " << name(outcome.status) << '\n'
-                  << "Record ID: " << outcome.record_id << '\n';
+        std::cout << "Status: " << name(outcome.status) << '\n' << "Record ID: " << outcome.record_id << '\n';
         if (outcome.command) {
             std::cout << "Command role: " << outcome.command->command_role << '\n';
             for (size_t i = 0; i < outcome.command->argv.size(); ++i)
@@ -258,7 +290,8 @@ int module_dip_experiment(int argc, char* argv[]) {
                 throw std::invalid_argument("diagnostic requires one value and --category");
             size_t used = 0;
             const auto value = std::stod(items.front(), &used);
-            if (used != items.front().size()) throw std::invalid_argument("Invalid diagnostic value");
+            if (used != items.front().size())
+                throw std::invalid_argument("Invalid diagnostic value");
             std::cout << experiment.add_diagnostic(result_name, value, category, description) << '\n';
         } else {
             snt::dip::ExperimentValues values;
@@ -267,16 +300,19 @@ int module_dip_experiment(int argc, char* argv[]) {
                 for (const auto& item : items) {
                     size_t used = 0;
                     parsed.push_back(std::stoll(item, &used));
-                    if (used != item.size()) throw std::invalid_argument("Invalid signed value: " + item);
+                    if (used != item.size())
+                        throw std::invalid_argument("Invalid signed value: " + item);
                 }
                 values = std::move(parsed);
             } else if (dtype == "bool" || dtype.rfind("uint", 0) == 0) {
                 std::vector<uint64_t> parsed;
                 for (const auto& item : items) {
-                    if (item.empty() || item.front() == '-') throw std::invalid_argument("Invalid unsigned value: " + item);
+                    if (item.empty() || item.front() == '-')
+                        throw std::invalid_argument("Invalid unsigned value: " + item);
                     size_t used = 0;
                     parsed.push_back(std::stoull(item, &used));
-                    if (used != item.size()) throw std::invalid_argument("Invalid unsigned value: " + item);
+                    if (used != item.size())
+                        throw std::invalid_argument("Invalid unsigned value: " + item);
                 }
                 values = std::move(parsed);
             } else {
@@ -284,7 +320,8 @@ int module_dip_experiment(int argc, char* argv[]) {
                 for (const auto& item : items) {
                     size_t used = 0;
                     parsed.push_back(std::stod(item, &used));
-                    if (used != item.size()) throw std::invalid_argument("Invalid floating-point value: " + item);
+                    if (used != item.size())
+                        throw std::invalid_argument("Invalid floating-point value: " + item);
                 }
                 values = std::move(parsed);
             }
@@ -293,11 +330,19 @@ int module_dip_experiment(int argc, char* argv[]) {
                 for (const auto& item : csv(shape_text)) {
                     size_t used = 0;
                     shape.push_back(std::stoull(item, &used));
-                    if (used != item.size()) throw std::invalid_argument("Invalid array extent: " + item);
+                    if (used != item.size())
+                        throw std::invalid_argument("Invalid array extent: " + item);
                 }
-            std::cout << experiment.add_typed_dataset(result_name, values, dtype, shape, unit,
-                                                dimensions_text.empty() ? std::vector<std::string>{}
-                                                                        : csv(dimensions_text), description) << '\n';
+            std::cout << experiment.add_typed_dataset(
+                             result_name,
+                             values,
+                             dtype,
+                             shape,
+                             unit,
+                             dimensions_text.empty() ? std::vector<std::string>{} : csv(dimensions_text),
+                             description
+                         )
+                      << '\n';
         }
         return 0;
     }
@@ -308,13 +353,15 @@ int module_dip_experiment(int argc, char* argv[]) {
         return 0;
     }
     if (action == "results" || action == "finalize" || action == "verify") {
-        if (file.empty()) throw std::invalid_argument(action + " requires --file");
+        if (file.empty())
+            throw std::invalid_argument(action + " requires --file");
         auto experiment = snt::dip::Experiment::open(file);
-        if (action == "finalize") experiment.finalize_results();
+        if (action == "finalize")
+            experiment.finalize_results();
         else if (action == "results") {
             for (const auto& result : experiment.results())
-                std::cout << result.result_id << '\t' << result.kind << '\t' << result.status << '\t'
-                          << result.name << '\n';
+                std::cout << result.result_id << '\t' << result.kind << '\t' << result.status << '\t' << result.name
+                          << '\n';
         } else {
             const auto check = experiment.verify();
             std::cout << "Structural: " << check.structural << '\n'
@@ -322,7 +369,8 @@ int module_dip_experiment(int argc, char* argv[]) {
                       << "Configuration fingerprint: " << check.configuration_fingerprint << '\n'
                       << "External artifacts: " << check.external_artifacts << '\n'
                       << "Re-executability: " << check.reexecutability << '\n';
-            for (const auto& detail : check.details) std::cout << detail << '\n';
+            for (const auto& detail : check.details)
+                std::cout << detail << '\n';
             return check.structural == "fail" || check.integrity == "fail" || check.external_artifacts == "fail";
         }
         return 0;

@@ -1,5 +1,5 @@
-#include "help.h"
-#include "main.h"
+#include "../snt/help.h"
+#include "../snt/main.h"
 
 #include <filesystem>
 #include <fstream>

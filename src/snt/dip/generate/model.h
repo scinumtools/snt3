@@ -34,8 +34,8 @@ namespace snt::dip::generate {
         std::vector<std::unique_ptr<Node>> children;
     };
 
-    /** Build a language-neutral tree from evaluated DIPL values and collections. */
-    std::unique_ptr<Node> build_model(const Environment& environment);
+    /** Build the evaluated tree, optionally escaping backslashes for C/C++ literals. */
+    std::unique_ptr<Node> build_model(const Environment& environment, bool escape_backslashes);
 
 } // namespace snt::dip::generate
 

@@ -1,6 +1,7 @@
-#include "experiment_commands.h"
-#include "help.h"
-#include "main.h"
+#include "../snt/main.h"
+
+#include "../snt-dip/experiment_commands.h"
+#include "../snt/help.h"
 
 #include <iostream>
 #include <map>

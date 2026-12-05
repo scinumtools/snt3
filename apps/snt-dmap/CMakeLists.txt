@@ -5,3 +5,7 @@ target_include_directories(snt
   PRIVATE
     $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
 )
+
+if(ENABLE_UNIT_TESTS)
+  add_snt_pytest(cli.dmap test_dmap.py)
+endif()

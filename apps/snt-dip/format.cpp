@@ -1,5 +1,5 @@
-#include "main.h"
-#include "help.h"
+#include "../snt/help.h"
+#include "../snt/main.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -34,7 +34,8 @@ int module_fmt(int argc, char* argv[]) {
         page.options = R"(-h, --help  Show this help.
 --check     Report files that need formatting; exit 1 if any do.
 --write     Format files in place.)";
-        page.examples = "snt dip format parameters.dip\nsnt dip format --check parameters.dip\nsnt dip format --write a.dip b.dip";
+        page.examples =
+            "snt dip format parameters.dip\nsnt dip format --check parameters.dip\nsnt dip format --write a.dip b.dip";
         std::cout << snt::cli::render_help(page);
     };
     if (argc == 2) {

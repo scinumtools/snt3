@@ -1,7 +1,8 @@
 // #include <snt/puq/lists.h>
-#include "argparser.h"
-#include "help.h"
-#include "main.h"
+#include "../snt/main.h"
+
+#include "../snt/argparser.h"
+#include "../snt/help.h"
 #include "snt/api/puq_convert.h"
 #include "snt/api/puq_eval.h"
 #include "snt/api/puq_info.h"

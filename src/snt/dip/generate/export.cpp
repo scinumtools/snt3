@@ -1,6 +1,6 @@
 #include "export.h"
-#include "../helpers.h"
 
+#include "../helpers.h"
 #include "../nodes/metadata_fields.h"
 #include "model.h"
 #include "naming.h"
@@ -178,8 +178,11 @@ namespace snt::dip::generate {
             output << '}';
         }
 
-        const char* hierarchy_node_kind(const std::string& path, const Collection& collection,
-                                        const std::unordered_map<std::string, Collection>& collections) {
+        const char* hierarchy_node_kind(
+            const std::string& path,
+            const Collection& collection,
+            const std::unordered_map<std::string, Collection>& collections
+        ) {
             if (collection.kind == Path::Kind::Map)
                 return "map";
             if (collection.kind == Path::Kind::List)
@@ -211,9 +214,8 @@ namespace snt::dip::generate {
                     table_paths[node->table_path] = true;
             for (const auto& [path, collection] : collections) {
                 if (!collection.metadata.present.empty()) {
-                    const std::string kind = table_paths.count(path)
-                                                 ? "table"
-                                                 : hierarchy_node_kind(path, collection, collections);
+                    const std::string kind =
+                        table_paths.count(path) ? "table" : hierarchy_node_kind(path, collection, collections);
                     records[path] = {kind, &collection.metadata};
                 }
             }
@@ -266,8 +268,12 @@ namespace snt::dip::generate {
                 write_json_string(output, model_node ? model_node->name : path_leaf(evaluated_node->path.name));
                 output << ", \"type\": ";
                 const auto type = core::DataTypeNames.find(evaluated_node->value_dtype);
-                write_json_string(output, is_link ? "link" :
-                                                type == core::DataTypeNames.end() ? "unknown" : type->second);
+                write_json_string(
+                    output,
+                    is_link                             ? "link"
+                    : type == core::DataTypeNames.end() ? "unknown"
+                                                        : type->second
+                );
                 output << ", \"shape\": [";
                 const auto shape = model_node && model_node->is_array ? model_node->shape : std::vector<size_t>{};
                 for (size_t dimension = 0; dimension < shape.size(); ++dimension) {
@@ -276,8 +282,10 @@ namespace snt::dip::generate {
                     output << shape[dimension];
                 }
                 output << "], \"is_array\": " << (!evaluated_node->dimension.empty() ? "true" : "false")
-                       << ", \"presence\": " << (is_link ? "\"link\"" :
-                                                      evaluated_node->value ? "\"value\"" : "\"none\"")
+                       << ", \"presence\": "
+                       << (is_link                 ? "\"link\""
+                           : evaluated_node->value ? "\"value\""
+                                                   : "\"none\"")
                        << ", \"value\": " << (model_node ? model_node->literal : "null") << ", \"units\": ";
                 if (evaluated_node->units)
                     write_json_string(output, evaluated_node->units->to_string());
@@ -359,7 +367,8 @@ namespace snt::dip::generate {
     } // namespace
 
     void write(const Environment& environment, ExportFormat format, const std::filesystem::path& file) {
-        const std::unique_ptr<Node> model = build_model(environment);
+        const std::unique_ptr<Node> model =
+            build_model(environment, format == ExportFormat::CPP || format == ExportFormat::C);
         std::ofstream output(file, std::ios::binary | std::ios::trunc);
         if (!output)
             throw dip::IOException(

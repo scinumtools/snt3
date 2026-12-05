@@ -1,6 +1,7 @@
-#include "argparser.h"
-#include "help.h"
-#include "main.h"
+#include "../snt/main.h"
+
+#include "../snt/argparser.h"
+#include "../snt/help.h"
 
 #include <cstddef>
 #include <iostream>
@@ -110,29 +111,43 @@ void module_report(ArgParser& argpar) {
         snt::dip::report::DocsOptions options;
         for (const auto& argument : argpar.getAllKeywords()) {
             if (argument.key == "--pdf") {
-                if (!argument.values.empty()) throw std::runtime_error("--pdf takes no value.");
+                if (!argument.values.empty())
+                    throw std::runtime_error("--pdf takes no value.");
                 options.pdf = true;
                 continue;
             }
             if (argument.values.size() != 1)
                 throw std::runtime_error(argument.key + " requires exactly one value.");
-            if (argument.key == "--root") options.root = argument.values.front();
-            else if (argument.key == "--output-dir") options.output_dir = argument.values.front();
-            else if (argument.key == "--title") options.title = argument.values.front();
-            else if (argument.key == "--pdf-engine") options.pdf_engine = argument.values.front();
+            if (argument.key == "--root")
+                options.root = argument.values.front();
+            else if (argument.key == "--output-dir")
+                options.output_dir = argument.values.front();
+            else if (argument.key == "--title")
+                options.title = argument.values.front();
+            else if (argument.key == "--pdf-engine")
+                options.pdf_engine = argument.values.front();
             else if (argument.key == "--pdf-detail") {
-                if (argument.values.front() == "full") options.pdf_full_reference = true;
+                if (argument.values.front() == "full")
+                    options.pdf_full_reference = true;
                 else if (argument.values.front() != "summary")
                     throw std::runtime_error("--pdf-detail must be summary or full.");
-            }
-            else if (argument.key == "--cheatsheet-pdf") options.cheatsheet_pdf = argument.values.front();
+            } else if (argument.key == "--cheatsheet-pdf")
+                options.cheatsheet_pdf = argument.values.front();
             else if (argument.key == "--format") {
-                if (argument.values.front() == "md") options.html = false;
-                else if (argument.values.front() == "html") options.html = true;
-                else if (argument.values.front() == "pdf") { options.html = false; options.pdf = true; }
-                else if (argument.values.front() == "all") { options.html = true; options.pdf = true; }
-                else throw std::runtime_error("Documentation format must be html, md, pdf, or all.");
-            } else throw std::runtime_error("Unknown documentation option: " + argument.key);
+                if (argument.values.front() == "md")
+                    options.html = false;
+                else if (argument.values.front() == "html")
+                    options.html = true;
+                else if (argument.values.front() == "pdf") {
+                    options.html = false;
+                    options.pdf = true;
+                } else if (argument.values.front() == "all") {
+                    options.html = true;
+                    options.pdf = true;
+                } else
+                    throw std::runtime_error("Documentation format must be html, md, pdf, or all.");
+            } else
+                throw std::runtime_error("Unknown documentation option: " + argument.key);
         }
         if (!options.cheatsheet_pdf.empty() && !options.pdf)
             throw std::runtime_error("--cheatsheet-pdf requires PDF output.");
@@ -141,7 +156,8 @@ void module_report(ArgParser& argpar) {
         const auto result = snt::dip::report::generate_docs(options);
         std::cout << "Generated " << result.pages << " pages from " << result.projects << " projects in "
                   << options.output_dir << "\n";
-        if (options.pdf) std::cout << "PDF: " << (options.output_dir / "settings-reference.pdf") << "\n";
+        if (options.pdf)
+            std::cout << "PDF: " << (options.output_dir / "settings-reference.pdf") << "\n";
         for (const auto& warning : result.warnings)
             std::cerr << "Documentation warning: " << warning << "\n";
         return;

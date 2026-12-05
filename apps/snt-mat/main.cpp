@@ -1,6 +1,7 @@
-#include "argparser.h"
-#include "help.h"
-#include "main.h"
+#include "../snt/main.h"
+
+#include "../snt/argparser.h"
+#include "../snt/help.h"
 
 #include <algorithm>
 #include <iomanip>

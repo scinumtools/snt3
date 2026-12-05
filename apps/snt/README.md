@@ -38,6 +38,13 @@ Use `snt update` to upgrade an installation made by the CLI installer to the
 latest stable release. `snt update --check` checks availability without
 installing and also works for package-manager and source builds.
 
+The shared dispatcher, argument parser, help helpers, and integration-test
+fixtures live in `apps/snt`. First-order command implementations live in sibling
+folders: `snt-dip`, `snt-puq`, `snt-mat`, `snt-report`, `snt-update`, and
+`snt-completion`, alongside the existing service and Hub folders. Each folder
+registers its sources and command-specific build steps through its own
+`CMakeLists.txt`; they all contribute to the same `snt` executable.
+
 Extract HDF5 or NetCDF-4 structure as a DIPL data pattern with the existing
 HDF5 dependency:
 

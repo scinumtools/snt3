@@ -1,11 +1,10 @@
-#include "main.h"
-#include "help.h"
-
-#include <snt/api/dip_setup.h>
+#include "../snt/help.h"
+#include "../snt/main.h"
 
 #include <cctype>
 #include <filesystem>
 #include <iostream>
+#include <snt/api/dip_setup.h>
 #include <stdexcept>
 #include <string>
 
@@ -19,7 +18,8 @@ namespace {
 write them as an unwrapped DIPL override file. The default output is
 setup-overrides.dip in the current directory. Existing files are not replaced.)";
         page.arguments = "<DIPfile>  Project manifest with !setup parameters.";
-        page.options = "-h, --help       Show this help.\n--output FILE    Write answers to FILE instead of setup-overrides.dip.";
+        page.options =
+            "-h, --help       Show this help.\n--output FILE    Write answers to FILE instead of setup-overrides.dip.";
         page.examples = "snt dip setup DIPfile\nsnt dip setup DIPfile --output run-overrides.dip";
         std::cout << snt::cli::render_help(page);
     }
@@ -64,9 +64,8 @@ setup-overrides.dip in the current directory. Existing files are not replaced.)"
     void ask_boolean(snt::api::DIPSetup& setup, const snt::dip::SetupQuestion& question) {
         while (true) {
             std::string input;
-            const std::string default_hint = question.has_value
-                                                  ? (question.current_value == "true" ? " [Y/n] " : " [y/N] ")
-                                                  : " [y/n] ";
+            const std::string default_hint =
+                question.has_value ? (question.current_value == "true" ? " [Y/n] " : " [y/N] ") : " [y/n] ";
             if (!read_line("  Enable?" + default_hint, input))
                 throw std::runtime_error("Input ended before setup was complete.");
             const std::string answer = trim_lower(input);
@@ -102,8 +101,8 @@ setup-overrides.dip in the current directory. Existing files are not replaced.)"
             std::cout << "  Current: " << question.current_value << '\n';
         while (true) {
             std::string input;
-            const std::string prompt = question.has_value ? "  Select option (Enter keeps current): "
-                                                          : "  Select option number: ";
+            const std::string prompt =
+                question.has_value ? "  Select option (Enter keeps current): " : "  Select option number: ";
             if (!read_line(prompt, input))
                 throw std::runtime_error("Input ended before setup was complete.");
             if (input.empty() && question.has_value)
@@ -133,12 +132,11 @@ setup-overrides.dip in the current directory. Existing files are not replaced.)"
             std::string input;
             if (question.has_value)
                 std::cout << "  Current: " << question.current_value << '\n';
-            const std::string prompt = question.array
-                                           ? "  Enter a DIPL value expression (Enter keeps current): "
-                                       : question.type == snt::dip::NodeDtype::Float ||
-                                                 question.type == snt::dip::NodeDtype::Integer
-                                           ? "  Enter a value (with units if needed; Enter keeps current): "
-                                           : "  Enter text (Enter keeps current): ";
+            const std::string prompt =
+                question.array ? "  Enter a DIPL value expression (Enter keeps current): "
+                : question.type == snt::dip::NodeDtype::Float || question.type == snt::dip::NodeDtype::Integer
+                    ? "  Enter a value (with units if needed; Enter keeps current): "
+                    : "  Enter text (Enter keeps current): ";
             if (!read_line(prompt, input))
                 throw std::runtime_error("Input ended before setup was complete.");
             if (input.empty() && question.has_value)

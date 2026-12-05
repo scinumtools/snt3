@@ -1,5 +1,6 @@
-#include "help.h"
-#include "main.h"
+#include "../snt/main.h"
+
+#include "../snt/help.h"
 #include "update.h"
 
 #include <algorithm>
