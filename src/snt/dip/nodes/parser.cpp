@@ -7,6 +7,7 @@
 #include <snt/dip/nodes/parser.h>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 // TODO: Using of regular expressions is not efficient, but fast to implement.
 //       In the future, this should be optimised!
@@ -35,29 +36,80 @@ namespace snt::dip {
      */
 
     void Parser::encode_escape_symbols(std::string& str) {
-        std::array<std::string, 2> ESCAPE_SYMBOLS = {"\\\"", "\\n"};
-        for (size_t i = 0; i < ESCAPE_SYMBOLS.size(); i++) {
-            std::string replace_symbol = "Z@" + std::to_string(i) + ";";
-            size_t pos = 0;
-            const std::string& symbol = ESCAPE_SYMBOLS[i];
-            while ((pos = str.find(symbol, pos)) != std::string::npos) {
-                str.replace(pos, symbol.length(), replace_symbol);
-                pos += replace_symbol.length();
-            }
+        std::string output;
+        output.reserve(str.size());
+        const std::string escaped = "\"n\\rt";
+        for (size_t i = 0; i < str.size(); ++i) {
+            if (str.compare(i, 2, "Z@") == 0) {
+                output += "Z@5;";
+                ++i;
+            } else if (str[i] == '\\' && i + 1 < str.size()) {
+                const auto kind = escaped.find(str[i + 1]);
+                if (kind != std::string::npos) {
+                    output += "Z@" + std::to_string(kind) + ';';
+                    ++i;
+                } else if (
+                    str[i + 1] == 'u' && i + 5 < str.size() &&
+                    str.find_first_not_of("0123456789abcdefABCDEF", i + 2) >= i + 6
+                ) {
+                    output += "Z@u" + str.substr(i + 2, 4) + ';';
+                    i += 5;
+                } else
+                    output += str[i];
+            } else
+                output += str[i];
         }
+        str = std::move(output);
     }
 
     void Parser::decode_escape_symbols(std::string& str) {
-        std::array<std::string, 2> ESCAPE_SYMBOLS = {"\"", "\n"};
-        for (size_t i = 0; i < ESCAPE_SYMBOLS.size(); i++) {
-            std::string replace_symbol = "Z@" + std::to_string(i) + ";";
-            size_t pos = 0;
-            const std::string& symbol = ESCAPE_SYMBOLS[i];
-            while ((pos = str.find(replace_symbol, pos)) != std::string::npos) {
-                str.replace(pos, replace_symbol.length(), symbol);
-                pos += symbol.length();
+        std::string output;
+        output.reserve(str.size());
+        const std::string decoded = "\"\n\\\r\t";
+        const auto append_unicode = [&output](unsigned code) {
+            if (code <= 0x7f)
+                output += static_cast<char>(code);
+            else if (code <= 0x7ff) {
+                output += static_cast<char>(0xc0 | (code >> 6));
+                output += static_cast<char>(0x80 | (code & 0x3f));
+            } else if (code <= 0xffff) {
+                output += static_cast<char>(0xe0 | (code >> 12));
+                output += static_cast<char>(0x80 | ((code >> 6) & 0x3f));
+                output += static_cast<char>(0x80 | (code & 0x3f));
+            } else {
+                output += static_cast<char>(0xf0 | (code >> 18));
+                output += static_cast<char>(0x80 | ((code >> 12) & 0x3f));
+                output += static_cast<char>(0x80 | ((code >> 6) & 0x3f));
+                output += static_cast<char>(0x80 | (code & 0x3f));
             }
+        };
+        for (size_t i = 0; i < str.size();) {
+            if (str.compare(i, 2, "Z@") == 0 && i + 3 < str.size() && str[i + 3] == ';' && str[i + 2] >= '0' &&
+                str[i + 2] <= '5') {
+                const auto kind = static_cast<size_t>(str[i + 2] - '0');
+                if (kind == 5)
+                    output += "Z@";
+                else
+                    output += decoded[kind];
+                i += 4;
+            } else if (str.compare(i, 3, "Z@u") == 0 && i + 7 < str.size() && str[i + 7] == ';') {
+                auto code = static_cast<unsigned>(std::stoul(str.substr(i + 3, 4), nullptr, 16));
+                i += 8;
+                if (code >= 0xd800 && code <= 0xdbff) {
+                    if (str.compare(i, 3, "Z@u") != 0 || i + 7 >= str.size() || str[i + 7] != ';')
+                        throw std::invalid_argument("A Unicode high surrogate requires a low surrogate");
+                    const auto low = static_cast<unsigned>(std::stoul(str.substr(i + 3, 4), nullptr, 16));
+                    if (low < 0xdc00 || low > 0xdfff)
+                        throw std::invalid_argument("Invalid Unicode low surrogate");
+                    code = 0x10000 + ((code - 0xd800) << 10) + low - 0xdc00;
+                    i += 8;
+                } else if (code >= 0xdc00 && code <= 0xdfff)
+                    throw std::invalid_argument("Unexpected Unicode low surrogate");
+                append_unicode(code);
+            } else
+                output += str[i++];
         }
+        str = std::move(output);
     }
 
     /*
@@ -276,8 +328,14 @@ namespace snt::dip {
 
     bool Parser::part_type(const bool required) {
         constexpr std::string_view types[] = {
-            KEYWORD_BOOLEAN, KEYWORD_INTEGER, KEYWORD_FLOAT, KEYWORD_STRING, KEYWORD_LINK, KEYWORD_TABLE,
-            KEYWORD_MAP, KEYWORD_LIST
+            KEYWORD_BOOLEAN,
+            KEYWORD_INTEGER,
+            KEYWORD_FLOAT,
+            KEYWORD_STRING,
+            KEYWORD_LINK,
+            KEYWORD_TABLE,
+            KEYWORD_MAP,
+            KEYWORD_LIST
         };
         constexpr std::string_view precisions[] = {"128", "64", "32", "16", "8"};
         const auto fail = [&] {
@@ -701,7 +759,8 @@ namespace snt::dip {
         if (start == std::string::npos || (code[start] != '('))
             return false;
         const auto first_part = code.find_first_not_of(" \t\n\r", start + 1);
-        const bool string_concat = dtype_raw[1] == std::string(KEYWORD_STRING) ||
+        const bool string_concat =
+            dtype_raw[1] == std::string(KEYWORD_STRING) ||
             (first_part != std::string::npos &&
              (code[first_part] == '"' ||
               (code[first_part] == 'f' && first_part + 1 < code.size() && code[first_part + 1] == '"')));
@@ -710,8 +769,7 @@ namespace snt::dip {
         bool in_string = false;
         // Parse parentheses from first '('
         for (; i < code.size(); ++i) {
-            if (string_concat && code[i] == '"' &&
-                (i == 0 || code[i - 1] != '\\')) {
+            if (string_concat && code[i] == '"' && (i == 0 || code[i - 1] != '\\')) {
                 in_string = !in_string;
                 continue;
             }
@@ -758,7 +816,9 @@ namespace snt::dip {
                         "Invalid string concatenation",
                         "A parenthesized string value contains an unquoted or incomplete segment.",
                         "Use adjacent quoted strings, optionally prefixed with `f`, inside the parentheses.",
-                        __FILE__, __LINE__, line
+                        __FILE__,
+                        __LINE__,
+                        line
                     );
                 value_raw.push_back(std::move(parts.value_raw.back()));
                 string_parts_formatted.push_back(parts.value_origin == ValueOrigin::Expression);
@@ -766,8 +826,12 @@ namespace snt::dip {
             }
             if (value_raw.empty())
                 throw dip::SyntaxException(
-                    "Empty string concatenation", "The parentheses contain no quoted strings.",
-                    "Add at least one quoted string.", __FILE__, __LINE__, line
+                    "Empty string concatenation",
+                    "The parentheses contain no quoted strings.",
+                    "Add at least one quoted string.",
+                    __FILE__,
+                    __LINE__,
+                    line
                 );
             value_origin = ValueOrigin::Concatenation;
             strip(code.substr(0, i + 1));

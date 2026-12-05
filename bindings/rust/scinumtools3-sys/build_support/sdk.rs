@@ -19,7 +19,7 @@ pub const LIBRARIES: [&str; 9] = [
     "snt-exs",
     "snt-core",
 ];
-const HEADERS: [&str; 3] = ["dip.h", "puq.h", "mat.h"];
+pub const HEADERS: [&str; 4] = ["dip.h", "puq.h", "mat.h", "pattern.h"];
 
 pub struct Options {
     pub version: String,

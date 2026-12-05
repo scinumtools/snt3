@@ -75,6 +75,10 @@ In DIPL, strings are enclosed in double quotes. Triple double quotes can
 contain literal line breaks.
 It is used for textual data, labels, and any form of human-readable content.
 
+Quoted strings support `\"`, `\\`, `\n`, `\r`, `\t`, and four-digit `\uXXXX`
+Unicode escapes. A supplementary Unicode character uses a UTF-16 surrogate pair.
+Escape backslashes in filenames, for example `"C:\\data\\sample.h5"`.
+
 Adjacent quoted strings inside parentheses are concatenated without adding
 spaces or newlines. Use `\n` inside a segment when a newline is wanted. A
 segment prefixed with `f` interpolates references; ordinary segments remain

@@ -53,7 +53,7 @@ impl Fixture {
         ));
         let headers = root.join("headers");
         fs::create_dir_all(&headers).unwrap();
-        for name in ["dip.h", "puq.h", "mat.h"] {
+        for name in sdk::HEADERS {
             fs::write(headers.join(name), format!("// {name}\n")).unwrap();
         }
         let options = sdk::Options {
@@ -73,7 +73,7 @@ impl Fixture {
     fn populate(&self) {
         fs::create_dir_all(self.prefix.join("include/snt/c")).unwrap();
         fs::create_dir_all(self.prefix.join("lib/cmake/snt")).unwrap();
-        for name in ["dip.h", "puq.h", "mat.h"] {
+        for name in sdk::HEADERS {
             fs::copy(
                 self.options.headers.join(name),
                 self.prefix.join("include/snt/c").join(name),
@@ -153,6 +153,34 @@ fn download_verified_sdk_and_reuse_cache_offline() {
     fs::remove_dir_all(f.root.join("mirror")).unwrap();
     f.options.offline = true;
     assert_eq!(sdk::obtain(&f.options).unwrap(), prefix);
+}
+
+#[test]
+fn cached_sdk_with_only_pre_pattern_headers_is_rejected() {
+    let mut f = Fixture::new();
+    f.populate();
+    fs::remove_file(f.prefix.join("include/snt/c/pattern.h")).unwrap();
+    assert!(sdk::validate(&f.prefix, &f.options)
+        .unwrap_err()
+        .contains("pattern.h"));
+    let cached = sdk::cache_key(&f.options).unwrap();
+    fs::create_dir_all(cached.parent().unwrap()).unwrap();
+    fs::rename(&f.prefix, &cached).unwrap();
+    f.options.offline = true;
+    assert!(sdk::obtain(&f.options).unwrap_err().contains("pattern.h"));
+}
+
+#[test]
+fn pattern_header_changes_invalidate_sdk_cache() {
+    let mut f = Fixture::new();
+    f.populate();
+    let cached = sdk::cache_key(&f.options).unwrap();
+    fs::create_dir_all(cached.parent().unwrap()).unwrap();
+    fs::rename(&f.prefix, &cached).unwrap();
+    fs::write(f.options.headers.join("pattern.h"), b"// new pattern ABI\n").unwrap();
+    assert_ne!(sdk::cache_key(&f.options).unwrap(), cached);
+    f.options.offline = true;
+    assert!(sdk::obtain(&f.options).unwrap_err().contains("offline"));
 }
 
 #[test]

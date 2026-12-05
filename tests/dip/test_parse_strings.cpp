@@ -4,6 +4,8 @@
 #include <limits>
 #include <snt/dip/cursor.h>
 #include <snt/dip/dip.h>
+#include <string>
+#include <vector>
 
 using namespace snt;
 
@@ -56,6 +58,24 @@ TEST(ParseStrings, CommentSymbol) {
     node = env.nodes.at(1);
     EXPECT_EQ(node->path.name, "baz");
     EXPECT_EQ(node->value_raw, val::Array::StringType({"foo#", "bar"}));
+}
+
+TEST(ParseStrings, ArrayValuesEndingInBackslash) {
+    dip::DIP parser;
+    parser.add_string(R"dipl(values str[3] = ["quote\"", "slash\\", "line\n"]
+)dipl");
+    const auto env = parser.parse();
+    EXPECT_EQ(env["values"].as<std::vector<std::string>>(), (std::vector<std::string>{"quote\"", "slash\\", "line\n"}));
+}
+
+TEST(ParseStrings, EscapesPreserveControlsUnicodeAndLiteralMarkers) {
+    dip::DIP parser;
+    parser.add_string(R"dipl(values str[6] = ["\t", "\r", "\u0001", "\u03b1", "\ud83d\ude00", "Z@0;"]
+)dipl");
+    const auto env = parser.parse();
+    EXPECT_EQ(
+        env["values"].as<std::vector<std::string>>(), (std::vector<std::string>{"\t", "\r", "\x01", "α", "😀", "Z@0;"})
+    );
 }
 
 TEST(ParseStrings, AdjacentQuotedSegments) {

@@ -190,7 +190,7 @@ fn select_native() -> NativeLocation {
     if !env_flag("SNT3_USE_BUNDLED") && !env_flag("SNT3_USE_SOURCE") {
         let (source, build_name) = native_source();
         let headers = source.join("bindings/c/include/snt/c");
-        for name in ["dip.h", "puq.h", "mat.h"] {
+        for name in sdk::HEADERS {
             println!("cargo:rerun-if-changed={}", headers.join(name).display());
         }
         let cargo_home = env::var_os("CARGO_HOME")

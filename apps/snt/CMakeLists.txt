@@ -164,6 +164,7 @@ if(ENABLE_UNIT_TESTS)
     add_snt_pytest(cli.dmap test_dmap.py)
   endif()
   add_snt_pytest(cli.commands test_commands.py)
+  add_snt_pytest(cli.pattern test_pattern.py)
   add_executable(snt-update-test-driver tests/update_driver.cc module_update.cpp)
   target_include_directories(snt-update-test-driver PRIVATE
     "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/external")

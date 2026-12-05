@@ -1,4 +1,5 @@
 from .._snt import dip as _dip
+from . import pattern
 
 Environment = _dip.Environment
 Cursor = _dip.Cursor

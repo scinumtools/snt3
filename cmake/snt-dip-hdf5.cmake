@@ -13,6 +13,8 @@ function(snt3_add_dip_hdf5_adapter target source_root code_version)
         "${dip_source_root}/hdf5/*.cpp"
     )
     list(APPEND hdf5_sources "${dip_source_root}/analysis/archive_edit.cpp")
+    list(APPEND hdf5_sources "${dip_source_root}/pattern/hdf5_reader.cpp")
+    list(APPEND hdf5_sources "${dip_source_root}/pattern/checker.cpp")
 
     add_library(${target} STATIC ${hdf5_sources})
     target_include_directories(${target}

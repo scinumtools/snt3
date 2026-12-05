@@ -38,6 +38,20 @@ Use `snt update` to upgrade an installation made by the CLI installer to the
 latest stable release. `snt update --check` checks availability without
 installing and also works for package-manager and source builds.
 
+Extract HDF5 or NetCDF-4 structure as a DIPL data pattern with the existing
+HDF5 dependency:
+
+```bash
+snt dip pattern extract observations.nc --format netcdf --output observations.dip
+snt dip pattern extract results.h5 --include-values
+snt dip pattern check results.h5 --pattern results.dip --json
+```
+
+Primitive patterns retain H5Jive's version-1 layout, including exact types/shapes,
+`__attrs`, NetCDF `__dims`, and `= none` for omitted dataset values. Compound,
+variable-length and fixed-array types use version-2 metadata-only descriptors
+with reusable record schemas. Both profile versions are supported by the checker.
+
 The optional [MCP adapter](../snt-mcp/README.md) exposes DIPL inspection,
 override previews, exports, reports, and PUQ operations to AI clients through
 `snt mcp`, using stdio or Streamable HTTP.

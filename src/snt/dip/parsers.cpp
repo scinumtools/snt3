@@ -155,13 +155,19 @@ namespace snt::dip {
     inline int count_group_balance(const std::string& str, char sign_open, char sign_close) {
         int balance = 0;
         bool in_string = false;
+        bool escaped = false;
         for (size_t i = 0; i < str.size(); ++i) {
             char c = str[i];
             // Handle entering/exiting string
-            if (c == '"' && (i == 0 || str[i - 1] != '\\')) {
+            if (in_string && !escaped && c == '\\') {
+                escaped = true;
+                continue;
+            }
+            if (c == '"' && !escaped) {
                 in_string = !in_string;
                 continue;
             }
+            escaped = false;
             if (in_string)
                 continue;
             if (c == sign_open)

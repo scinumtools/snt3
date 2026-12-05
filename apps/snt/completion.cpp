@@ -1,6 +1,6 @@
-#include "main.h"
-#include "help.h"
 #include "experiment_commands.h"
+#include "help.h"
+#include "main.h"
 
 #include <iostream>
 #include <map>
@@ -27,30 +27,48 @@ int module_completion(int argc, char* argv[]) {
     std::map<std::string, std::string> candidates{
         {"", "dip puq mat report dmap server view hub mcp completion update --help --version"},
         {"update", "--check --help"},
-        {"dip", "init docs format validate lint setup parse compare describe schemas sources override-contract list entries records preview package experiment --help --version --input --project --load --save --record-graph --generate --request --print --value --exists --type --path --query --tag-all --tag-any --tag-none --limit --max-value-elements --override --override-file --max-details --format"},
+        {"dip pattern", "extract check formats --help"},
+        {"dip pattern check",
+         "--help --pattern --json --max-differences --max-values --max-attribute-values --max-objects --max-depth "
+         "--max-bytes"},
+        {"dip pattern extract",
+         "--help --format --output --include-values --no-attributes --no-attribute-values --no-dimensions "
+         "--unlimited-dimensions --max-values --max-attribute-values --max-objects --max-depth --max-bytes"},
+        {"dip pattern extract --format", "auto hdf5 netcdf4 netcdf"},
+        {"dip",
+         "init docs format validate lint setup pattern parse compare describe schemas sources override-contract list "
+         "entries records preview package experiment --help --version --input --project --load --save --record-graph "
+         "--generate --request --print --value --exists --type --path --query --tag-all --tag-any --tag-none --limit "
+         "--max-value-elements --override --override-file --max-details --format"},
         {"dip docs", "--help --list"},
-        {"dip parse", "--help --input --project --load --save --record-graph --generate --request --print --value --exists --type"},
+        {"dip parse",
+         "--help --input --project --load --save --record-graph --generate --request --print --value --exists --type"},
         {"dip compare", "--help --scope --max-details --max-array-examples"},
         {"dip describe", "--help --project --input --path --format --record-graph --max-value-elements"},
         {"dip schemas", "--help --project --input --format"},
         {"dip sources", "--help --project --input --format"},
         {"dip override-contract", "--help --project --input --path --format"},
-        {"dip list", "--help --project --input --query --tag-all --tag-any --tag-none --limit --max-value-elements --format"},
+        {"dip list",
+         "--help --project --input --query --tag-all --tag-any --tag-none --limit --max-value-elements --format"},
         {"dip entries", "--help --project --input --path --format"},
-        {"dip records", "--help --project --input --collection --field --where-eq --offset --limit --format --header --record-graph"},
+        {"dip records",
+         "--help --project --input --collection --field --where-eq --offset --limit --format --header --record-graph"},
         {"dip records --format", "json tsv nul"},
         {"dip preview", "--help --project --input --override --override-file --max-details --format"},
         {"dip package", "--help --project --output --include"},
         {"dip compare --scope", "effective full"},
         {"dip --format", "json"},
-        {"report", "--help --version --input --project --load --format --output --intro --title --author --date --report-version --tex-compiler"},
+        {"report",
+         "--help --version --input --project --load --format --output --intro --title --author --date --report-version "
+         "--tex-compiler"},
         {"report --format", "tex pdf md rst html typ txt json"},
         {"dip init", "--help"},
         {"dip format", "--help --check --write"},
         {"dip validate", "--help --project --json"},
         {"dip lint", "--help --project --json"},
         {"dip setup", "--help --output"},
-        {"puq", "info list eval convert --help --input-system --output-system --output-units --output-quantity -s -S -U -Q"},
+        {"puq",
+         "info list eval convert --help --input-system --output-system --output-units --output-quantity -s -S -U -Q"},
         {"puq list", "prefix base deriv log temp const quant sys"},
         {"mat",
          "element substance material --help --natural --default-isotopes --norm --number-density --mass-density "

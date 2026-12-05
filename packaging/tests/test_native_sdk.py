@@ -10,10 +10,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 SCRIPT = Path(__file__).resolve().parents[1] / "native-sdk/package.sh"
 LIBRARIES = ("snt-c", "snt-api", "snt-dip", "snt-dip-hdf5", "snt-mat", "snt-puq", "snt-val",
              "snt-exs", "snt-core")
+HEADERS = ("dip.h", "puq.h", "mat.h", "pattern.h")
 TARGETS = {
     "x86_64-unknown-linux-gnu": "stdc++",
     "aarch64-apple-darwin": "libc++",
@@ -46,7 +46,8 @@ class NativeSdkTest(unittest.TestCase):
         prefix = root / "installed SDK μ"
         for directory in ("include/snt/c", "lib/cmake/snt"):
             (prefix / directory).mkdir(parents=True, exist_ok=True)
-        (prefix / "include/snt/c/dip.h").write_text("/* SDK μ */\n", encoding="utf-8")
+        for header in HEADERS:
+            (prefix / "include/snt/c" / header).write_text("/* SDK μ */\n", encoding="utf-8")
         (prefix / "lib/cmake/snt/snt-config.cmake").write_text("# SDK fixture\n", encoding="utf-8")
         ending = "\r\n" if "windows" in target else "\n"
         (prefix / "lib/cmake/snt/snt-cxx-runtime.txt").write_bytes((TARGETS[target] + ending).encode("utf-8"))
@@ -89,16 +90,20 @@ class NativeSdkTest(unittest.TestCase):
                         self.assertEqual(manifest["cxx_runtime"], runtime)
                         self.assertEqual(len(manifest["libraries"]), len(LIBRARIES))
                         self.assertEqual(package.extractfile(stem + "/LICENSE").read(), b"SDK license\n")
-                        self.assertIn(stem + "/include/snt/c/dip.h", package.getnames())
+                        for header in HEADERS:
+                            self.assertIn(stem + "/include/snt/c/" + header, package.getnames())
                     self.assertFalse((directory / "stage").exists())
 
     def test_rejects_incomplete_install_prefix(self):
         target = "x86_64-unknown-linux-gnu"
-        prefix, license_file = self.fixture(target, self.root)
-        (prefix / "include/snt/c/dip.h").unlink()
-        result = self.package(target, self.root, Path("dist"), prefix, license_file)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("SDK archive is missing include/snt/c/dip.h", result.stderr)
+        for header in HEADERS:
+            with self.subTest(header=header):
+                root = self.root / header
+                prefix, license_file = self.fixture(target, root)
+                (prefix / "include/snt/c" / header).unlink()
+                result = self.package(target, root, Path("dist"), prefix, license_file)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("SDK archive is missing include/snt/c/" + header, result.stderr)
 
 
 if __name__ == "__main__":

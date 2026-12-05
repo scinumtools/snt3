@@ -18,7 +18,7 @@ import pytest
 def update(tmp_path):
     driver = Path(os.environ["SNT_UPDATE_DRIVER"]).resolve()
     current = subprocess.check_output([driver, "--version"], text=True).strip()
-    prefix = tmp_path / "install 漢字 café ' $ prefix"
+    prefix = tmp_path / "install \u6f22\u5b57 Δοκιμή café ' $ prefix"
     versions = prefix / ("versions" if os.name == "nt" else "opt/snt")
     executable = versions / f"v{current}" / ("snt.exe" if os.name == "nt" else "snt")
     executable.parent.mkdir(parents=True)

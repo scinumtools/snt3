@@ -1,4 +1,5 @@
 //! DIPL parser, evaluated environment, cursors, and value nodes.
+pub mod pattern;
 use crate::{
     project::Project,
     shared::{check, path_text, text},

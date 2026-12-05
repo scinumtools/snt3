@@ -1,4 +1,4 @@
-add_library(snt-c STATIC src/puq.cpp src/dip.cpp src/dip_nodes.cpp src/comparison.cpp)
+add_library(snt-c STATIC src/puq.cpp src/dip.cpp src/dip_nodes.cpp src/comparison.cpp src/pattern.cpp src/pattern_check.cpp)
 if(ENABLE_MAT AND TARGET snt-api)
     target_sources(snt-c PRIVATE src/mat.cpp)
 endif()

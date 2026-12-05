@@ -3,8 +3,6 @@
 #include "main.h"
 #include "snt/api/dip_compare.h"
 #include "snt/api/dip_parse.h"
-#include <snt/dip/inspect/inspector.h>
-#include <snt/dip/nodes/parser.h>
 
 #include <cstddef>
 #include <deque>
@@ -12,6 +10,8 @@
 #include <iostream>
 #include <limits>
 #include <map>
+#include <snt/dip/inspect/inspector.h>
+#include <snt/dip/nodes/parser.h>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
@@ -42,6 +42,8 @@ Usage:
   snt dip preview --project DIPfile --override-file FILE [--format json]
   snt dip package --project DIPfile [--output project.bundle.json] [--include FILE ...]
   snt dip experiment <command> [options]
+  snt dip pattern extract INPUT [--format auto|hdf5|netcdf4] [--output FILE]
+  snt dip pattern check INPUT --pattern FILE [--json]
 
 Description:
   Evaluate, inspect, compare, and package DIPL projects and DIPH5 snapshots.
@@ -65,6 +67,7 @@ Commands:
   preview            Validate proposed overrides and show their effect.
   package            Bundle project source files for browser use.
   experiment         Record a DIPH5 v3 execution lifecycle.
+  pattern            Extract or validate scientific files using DIPL data patterns.
 
 Options:
   The following options apply to parse. Run 'snt dip <command> --help'
@@ -208,7 +211,8 @@ int module_dip_compare(int argc, char* argv[]) {
 --scope effective|full   Compare effective values (default) or full saved state
 --max-details N         Maximum reported differences (default 50)
 --max-array-examples N  Maximum differing indices shown per array (default 3))";
-        page.examples = "snt dip compare before.diph5 after.diph5\nsnt dip compare before.diph5 after.diph5 --scope full";
+        page.examples =
+            "snt dip compare before.diph5 after.diph5\nsnt dip compare before.diph5 after.diph5 --scope full";
         std::cout << snt::cli::render_help(page);
         return 0;
     }
@@ -269,14 +273,13 @@ namespace {
                 throw std::runtime_error("--exists requires an explicit collection item index or key.");
         return reference.front() == '?' ? reference.substr(1) : reference;
     }
-}
+} // namespace
 
 int module_dip(ArgParser& argpar) {
     if (argpar.hasKeyword("-h") || argpar.hasKeyword("--help") || argpar.numPositional() < 2 ||
         (argpar.numPositional() == 2 && argpar.getPositionalValue(1) == "parse" && !argpar.hasKeywords())) {
-        std::cout << (argpar.numPositional() >= 2 && argpar.getPositionalValue(1) == "parse"
-                          ? help_dip_parse()
-                          : help_dip());
+        std::cout
+            << (argpar.numPositional() >= 2 && argpar.getPositionalValue(1) == "parse" ? help_dip_parse() : help_dip());
         return 0;
     }
     if (argpar.getPositionalValue(1) != "parse" || argpar.numPositional() != 2) {
@@ -407,7 +410,8 @@ int module_dip(ArgParser& argpar) {
     if (value)
         cmd.argument_value(type);
     cmd.argument_record_dependency_graph(record_graph);
-    const auto saved_path = has_save ? std::filesystem::absolute(save_file).lexically_normal() : std::filesystem::path{};
+    const auto saved_path =
+        has_save ? std::filesystem::absolute(save_file).lexically_normal() : std::filesystem::path{};
     const auto output = cmd.execute();
     std::cout << output;
     if (has_save)

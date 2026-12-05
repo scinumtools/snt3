@@ -1,5 +1,10 @@
 # scinumtools3
 
+`scinumtools3::dip::pattern::{Extractor, Checker, Options, Pattern}` extracts HDF5 and
+NetCDF-4 file structure as DIPL through the native HDF5 adapter, with no Rust
+file-format dependencies. `Checker` validates a file against a saved pattern and
+returns owned, typed differences or JSON. See the [pattern guide](../../../docs/source/modules/dip/patterns.rst).
+
 Safe Rust access to SciNumTools3's DIPL, PUQ, MAT, and DIPH5 core through its
 C ABI. The parser, validation, materials calculations, and HDF5 work run in
 C++; Rust owns the handles and returns `Result` values.

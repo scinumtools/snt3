@@ -8,6 +8,8 @@ class ArgParser;
 
 /** Check for a release and update an installer-managed CLI. */
 int module_update(int argc, char* argv[]);
+/** Extract a scientific file's structure as a DIPL data pattern. */
+int module_dip_pattern(int argc, char* argv[]);
 
 /**
  * Dispatch the REST server command and return its process exit status.

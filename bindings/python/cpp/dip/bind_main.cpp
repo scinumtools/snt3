@@ -21,6 +21,7 @@ namespace snt::bind::python {
     void init_adapter(py::module_& m);
     void init_comparison(py::module_& m);
     void init_semantic(py::module_& m);
+    void init_pattern(py::module_& m);
 
     // Adding Python context manager methods to DIP
     dip::DIP& dip_enter(dip::DIP& self) {
@@ -45,6 +46,7 @@ namespace snt::bind::python {
         init_adapter(m);
         init_comparison(m);
         init_semantic(m);
+        init_pattern(m);
 
         auto dip = py::class_<dip::DIP>(m, "DIP", "Parser and evaluator for DIPL source definitions.");
         dip.def(py::init<>(), "Create an empty DIPL parser.");

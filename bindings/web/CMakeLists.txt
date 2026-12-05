@@ -33,6 +33,8 @@ file(GLOB_RECURSE SNT_SOURCES CONFIGURE_DEPENDS
   "${SNT_ROOT}/src/snt/mat/*.cpp"
   "${SNT_ROOT}/src/snt/dip/*.cpp")
 list(FILTER SNT_SOURCES EXCLUDE REGEX "/(hdf5|report|adapter|generate)/")
+list(FILTER SNT_SOURCES EXCLUDE REGEX "/pattern/hdf5_reader\\.cpp$")
+list(FILTER SNT_SOURCES EXCLUDE REGEX "/pattern/checker\\.cpp$")
 # Archive editing reopens and rewrites DIPH5 files through native HDF5.
 list(FILTER SNT_SOURCES EXCLUDE REGEX "/src/snt/dip/(input/artifact|analysis/(archive_edit|comparison|comparison_text|preview))\\.cpp$")
 

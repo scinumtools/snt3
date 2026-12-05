@@ -96,7 +96,8 @@ Modules:
                << std::setw(static_cast<int>(built_header.size())) << built << "  " << description << '\n';
     };
     row(command_header, built_header, description_header);
-    row(std::string(command_width, '-'), std::string(built_header.size(), '-'),
+    row(std::string(command_width, '-'),
+        std::string(built_header.size(), '-'),
         std::string(description_header.size(), '-'));
     for (const auto& item : modules)
         row(item.name, item.built ? "+" : "-", item.description);
@@ -183,6 +184,14 @@ static int run_main(int argc, char* argv[]) {
     if (argc > 1 && std::string(argv[1]) == "update") {
         return module_update(argc - 1, argv + 1);
     }
+    if (argc > 2 && std::string(argv[1]) == "dip" && std::string(argv[2]) == "pattern") {
+        try {
+            return module_dip_pattern(argc - 2, argv + 2);
+        } catch (const std::exception& error) {
+            std::cerr << "snt dip pattern: " << error.what() << '\n';
+            return 2;
+        }
+    }
     if (argc > 2 && std::string(argv[1]) == "dip" && std::string(argv[2]) == "init") {
         try {
             return module_init(argc - 1, argv + 1);
@@ -226,8 +235,7 @@ static int run_main(int argc, char* argv[]) {
     if (argc > 2 && std::string(argv[1]) == "dip" &&
         (std::string(argv[2]) == "describe" || std::string(argv[2]) == "override-contract" ||
          std::string(argv[2]) == "sources" || std::string(argv[2]) == "schemas" || std::string(argv[2]) == "list" ||
-         std::string(argv[2]) == "preview" || std::string(argv[2]) == "records" ||
-         std::string(argv[2]) == "entries")) {
+         std::string(argv[2]) == "preview" || std::string(argv[2]) == "records" || std::string(argv[2]) == "entries")) {
         try {
             return module_dip_semantic(argc - 2, argv + 2);
         } catch (const std::exception& error) {
@@ -289,15 +297,16 @@ int wmain(int argc, wchar_t* wide_argv[]) {
     arguments.reserve(static_cast<std::size_t>(argc));
     for (int index = 0; index < argc; ++index) {
         // Keep DIPL text as UTF-8 before the Windows code page can touch it.
-        const int size = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide_argv[index], -1,
-                                            nullptr, 0, nullptr, nullptr);
+        const int size =
+            WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide_argv[index], -1, nullptr, 0, nullptr, nullptr);
         if (size == 0) {
             std::cerr << "Unable to decode a command-line argument as UTF-8.\n";
             return 2;
         }
         std::string value(static_cast<std::size_t>(size), '\0');
-        if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide_argv[index], -1,
-                                value.data(), size, nullptr, nullptr) == 0) {
+        if (WideCharToMultiByte(
+                CP_UTF8, WC_ERR_INVALID_CHARS, wide_argv[index], -1, value.data(), size, nullptr, nullptr
+            ) == 0) {
             std::cerr << "Unable to decode a command-line argument as UTF-8.\n";
             return 2;
         }

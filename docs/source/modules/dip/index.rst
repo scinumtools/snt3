@@ -42,6 +42,8 @@ calculated*, and *what constraints it must satisfy*.
   user-facing cycle for checked parameter proposals.
 * :doc:`Static parameter generation <generation>` — exporting evaluated
   environments as native source code or data files.
+* :doc:`Scientific file patterns <patterns>` — extracting HDF5 and NetCDF-4
+  structures into the shared DIPL data-pattern profile.
 * :doc:`Application adapters <adapters>` — generating one or more
   application-specific files from an evaluated environment.
 * :doc:`C++ report generation <report>` — Brief++ reports of
@@ -68,6 +70,7 @@ calculated*, and *what constraints it must satisfy*.
    persistence
    traceability
    generation
+   patterns
    adapters
    report
    ../../integrations/cmake

@@ -4,6 +4,120 @@
 use std::ffi::{c_char, c_int, c_void};
 
 #[repr(C)]
+pub struct snt_dip_pattern_extractor {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_dip_pattern {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_dip_pattern_checker {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_dip_pattern_check_result {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_dip_pattern_difference {
+    pub path: *const c_char,
+    pub category: *const c_char,
+    pub message: *const c_char,
+}
+extern "C" {
+    pub fn snt_dip_pattern_checker_create(
+        input: *const c_char,
+        pattern: *const c_char,
+        result: *mut *mut snt_dip_pattern_checker,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_checker_argument_max_differences(
+        command: *mut snt_dip_pattern_checker,
+        count: usize,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_checker_argument_options(
+        command: *mut snt_dip_pattern_checker,
+        options: *const snt_dip_pattern_options,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_checker_execute(
+        command: *const snt_dip_pattern_checker,
+        result: *mut *mut snt_dip_pattern_check_result,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_checker_free(command: *mut snt_dip_pattern_checker);
+    pub fn snt_dip_pattern_check_result_matches(
+        result: *const snt_dip_pattern_check_result,
+    ) -> c_int;
+    pub fn snt_dip_pattern_check_result_truncated(
+        result: *const snt_dip_pattern_check_result,
+    ) -> c_int;
+    pub fn snt_dip_pattern_check_result_count(result: *const snt_dip_pattern_check_result)
+        -> usize;
+    pub fn snt_dip_pattern_check_result_to_json(
+        result: *const snt_dip_pattern_check_result,
+    ) -> *const c_char;
+    pub fn snt_dip_pattern_check_result_get(
+        result: *const snt_dip_pattern_check_result,
+        index: usize,
+        difference: *mut snt_dip_pattern_difference,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_check_result_free(result: *mut snt_dip_pattern_check_result);
+}
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct snt_dip_pattern_options {
+    pub include_dataset_values: c_int,
+    pub include_attributes: c_int,
+    pub include_attribute_values: c_int,
+    pub include_dimensions: c_int,
+    pub include_unlimited_dimensions: c_int,
+    pub max_dataset_values: usize,
+    pub max_attribute_values: usize,
+    pub max_objects: usize,
+    pub max_depth: usize,
+    pub max_bytes: usize,
+}
+extern "C" {
+    pub fn snt_dip_pattern_options_default(options: *mut snt_dip_pattern_options);
+    pub fn snt_dip_pattern_extractor_create(
+        input: *const c_char,
+        result: *mut *mut snt_dip_pattern_extractor,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_extractor_argument_format(
+        command: *mut snt_dip_pattern_extractor,
+        format: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_extractor_argument_options(
+        command: *mut snt_dip_pattern_extractor,
+        options: *const snt_dip_pattern_options,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_extractor_formats(
+        command: *const snt_dip_pattern_extractor,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_extractor_execute(
+        command: *const snt_dip_pattern_extractor,
+        result: *mut *mut snt_dip_pattern,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_pattern_extractor_free(command: *mut snt_dip_pattern_extractor);
+    pub fn snt_dip_pattern_to_dipl(pattern: *const snt_dip_pattern) -> *const c_char;
+    pub fn snt_dip_pattern_format(pattern: *const snt_dip_pattern) -> *const c_char;
+    pub fn snt_dip_pattern_source(pattern: *const snt_dip_pattern) -> *const c_char;
+    pub fn snt_dip_pattern_free(pattern: *mut snt_dip_pattern);
+}
+
+#[repr(C)]
 pub struct snt_dip {
     _private: [u8; 0],
 }

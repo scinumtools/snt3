@@ -82,7 +82,7 @@ command shim and the user ``PATH`` entry it added when no installed command
 remains. Open a new terminal to see the updated ``PATH``.
 
 Updating the installed CLI
-^^^^^^^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Once you have installed a release that includes the updater, use the same
 commands on Linux, macOS, and Windows:

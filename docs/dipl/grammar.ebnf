@@ -489,7 +489,12 @@ triple-quote
   = '"""' ;
 
 escape-sequence
-  = "\\\"" | "\\n" | "\\\\" ;
+  = "\\\"" | "\\n" | "\\\\" | "\\r" | "\\t"
+  | "\\u" hex-digit hex-digit hex-digit hex-digit ;
+
+hex-digit
+  = digit | "a" | "b" | "c" | "d" | "e" | "f"
+          | "A" | "B" | "C" | "D" | "E" | "F" ;
 
 name
   = name-character { name-character } ;

@@ -1,5 +1,10 @@
 # C binding
 
+Scientific file extraction is available through `snt/c/pattern.h`, mapping
+`snt::dip::pattern::Extractor` to an owned command and independent result.
+It supports HDF5 and NetCDF-4 through the existing native HDF5 adapter.
+See the [pattern guide](../../docs/source/modules/dip/patterns.rst).
+
 The C binding provides opaque handles over the public SNT C++ classes. Include
 ``snt/c/puq.h`` for PUQ operations, ``snt/c/dip.h`` for DIPL parsing, and
 ``snt/c/mat.h`` for native MAT objects and typed records.

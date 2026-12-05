@@ -27,6 +27,7 @@ def test_command_help_and_module_status(cli):
         (("hub", "--help"), "pinned code examples in a local SNT Hub workspace"),
         (("hub", "setup", "--help"), "override-file"),
         (("update", "--help"), "snt update [--check]"),
+        (("dip", "pattern", "--help"), "DIPL data pattern"),
     ]:
         output(*args, contains=fragment)
 
@@ -78,6 +79,7 @@ def test_help_pages_have_consistent_sections(cli):
           for suffix in ('', '--help')),
         ("hub", "--help"),
         ("update", "--help"),
+        ("dip", "pattern", "--help"),
         *(('hub', sub, suffix) for sub in ('fetch', 'setup') for suffix in ('', '--help')),
         *(("hub", sub, "--help") for sub in ('build', 'run')),
         ("dip", "init", "--help"),
