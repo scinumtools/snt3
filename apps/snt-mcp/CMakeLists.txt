@@ -7,7 +7,6 @@ target_sources(snt PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/contracts.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/execution.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/transports.cpp")
-target_include_directories(snt PRIVATE "${PROJECT_SOURCE_DIR}/external")
 
 if(ENABLE_UNIT_TESTS)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)

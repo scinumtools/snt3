@@ -1,11 +1,11 @@
 target_sources(snt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
-target_include_directories(snt PRIVATE "${PROJECT_SOURCE_DIR}/external")
 target_link_libraries(snt PRIVATE CURL::libcurl)
 
 if(ENABLE_UNIT_TESTS)
   add_executable(snt-update-test-driver tests/update_driver.cc main.cpp)
   target_include_directories(snt-update-test-driver PRIVATE
-    "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/external")
+    "${PROJECT_SOURCE_DIR}/src")
+  snt3_target_json(snt-update-test-driver "${PROJECT_SOURCE_DIR}")
   target_link_libraries(snt-update-test-driver PRIVATE snt-core CURL::libcurl)
   enable_coverage(snt-update-test-driver)
   set_target_properties(snt-update-test-driver PROPERTIES

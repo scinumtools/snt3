@@ -69,6 +69,10 @@ user's cached choice.
 `find_package(snt CONFIG REQUIRED)` exposes `SNT_EXECUTABLE` and, when the CLI
 was installed, the imported executable target `snt::snt`. The helper uses the
 executable from that installation, not an unrelated `snt` on `PATH`.
+Discovery checks the imported executable's configuration locations, including
+Release, Debug, and configuration-independent exports. This also supports
+package managers that relocate the CLI into a `tools` directory. Installations
+without an executable export fall back to their own `bin/snt`.
 
 Set `-DSNT_EXECUTABLE=/absolute/path/to/snt` to choose another host executable.
 When cross-compiling, this override is required: the target-platform executable

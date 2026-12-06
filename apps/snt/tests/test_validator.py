@@ -78,3 +78,9 @@ def test_validate_unicode_paths_and_relative_project_imports(cli, tmp_path):
     result = cli("dip", "validate", missing)
     checked(result, 2)
     assert str(missing) in result.stderr.decode("utf-8")
+
+    project.write_text("validate\n  max_syntax_errors = 0\n", encoding="utf-8")
+    result = json.loads(checked(cli("dip", "validate", "--json", source.resolve()), 1))
+    diagnostic = result["diagnostics"][0]
+    assert "Invalid validation setting" in diagnostic["message"]
+    assert normalize_path(diagnostic["location"]["source"]) == normalize_path(project)

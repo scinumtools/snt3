@@ -1,4 +1,5 @@
 include_guard(GLOBAL)
+include("${CMAKE_CURRENT_LIST_DIR}/snt-json.cmake")
 
 function(snt3_add_dip_hdf5_adapter target source_root code_version)
     if(NOT TARGET HDF5::HDF5)
@@ -30,6 +31,7 @@ function(snt3_add_dip_hdf5_adapter target source_root code_version)
             $<$<PLATFORM_ID:Windows>:NOMINMAX>
     )
     target_link_libraries(${target} PUBLIC HDF5::HDF5)
+    snt3_target_json(${target} "${source_root}")
     set_target_properties(${target} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
         ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/lib"

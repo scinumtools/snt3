@@ -275,6 +275,33 @@ Finally, install the compiled library and associated components:
 
    cmake --install build
 
+Package-managed build dependencies
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Bundled JSON, GLFW, and ImGui remain the default. Package maintainers can
+select installed CMake packages instead:
+
+.. code-block:: console
+
+   cmake -S . -B build -DSNT_USE_SYSTEM_NLOHMANN_JSON=ON \
+     -DSNT_USE_SYSTEM_VIEWER_DEPENDENCIES=ON
+
+The JSON option requires ``nlohmann_json::nlohmann_json``. The viewer option
+applies when ``ENABLE_SNT_VIEW`` is enabled and requires ``glfw`` and
+``imgui::imgui`` targets, with ImGui's GLFW and OpenGL3 backends included.
+For vcpkg, these correspond to ``nlohmann-json``, ``glfw3``, and
+``imgui[glfw-binding,opengl3-binding]``. Use the package manager's CMake
+toolchain or ``CMAKE_PREFIX_PATH`` to locate the packages. These options do not
+add dependencies to the default build.
+
+Native CLI builds generate and install Bash and Zsh completions. Set
+``SNT_GENERATE_COMPLETIONS=OFF`` to omit them. Cross-builds default to omitting
+completions unless ``SNT_HOST_EXECUTABLE`` names an existing host ``snt`` or
+``CMAKE_CROSSCOMPILING_EMULATOR`` supplies a runner for the target executable.
+Explicitly enabling generation without either stops configuration with an
+error. A host executable should match the version being built so that its
+completion metadata matches the installed CLI.
+
 
 Using the Setup Script
 ~~~~~~~~~~~~~~~~~~~~~~

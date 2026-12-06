@@ -1,5 +1,5 @@
 execute_process(
-  COMMAND "${SNT_EXECUTABLE}" completion "${SHELL}"
+  COMMAND ${SNT_RUNNER} "${SNT_EXECUTABLE}" completion "${SHELL}"
   OUTPUT_FILE "${OUTPUT_FILE}"
   RESULT_VARIABLE result
 )

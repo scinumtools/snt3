@@ -1,7 +1,6 @@
 target_sources(snt PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp"
   "${CMAKE_CURRENT_SOURCE_DIR}/hub.cpp")
-target_include_directories(snt PRIVATE "${PROJECT_SOURCE_DIR}/external")
 target_link_libraries(snt PRIVATE CURL::libcurl)
 
 if(ENABLE_UNIT_TESTS)

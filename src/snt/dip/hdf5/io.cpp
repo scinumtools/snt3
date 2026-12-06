@@ -20,7 +20,7 @@
 #include <hdf5.h>
 #include <limits>
 #include <map>
-#include "../../../../external/nlohmann/json.hpp"
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <random>
 #include <set>

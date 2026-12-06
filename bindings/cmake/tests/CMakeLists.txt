@@ -6,3 +6,16 @@ add_test(NAME cmake.dipl
         "-DTEST_GENERATOR=${CMAKE_GENERATOR}"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/integration.cmake"
 )
+
+add_test(NAME cmake.packaging
+    COMMAND "${CMAKE_COMMAND}"
+        "-DSNT_EXECUTABLE=$<TARGET_FILE:snt>"
+        "-DSNT_SOURCE=${PROJECT_SOURCE_DIR}"
+        "-DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/packaging test"
+        "-DTEST_GENERATOR=${CMAKE_GENERATOR}"
+        "-DTEST_PLATFORM=${CMAKE_GENERATOR_PLATFORM}"
+        "-DTEST_TOOLSET=${CMAKE_GENERATOR_TOOLSET}"
+        "-DTEST_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+        "-DTEST_EXECUTABLE_SUFFIX=${CMAKE_EXECUTABLE_SUFFIX}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/packaging.cmake"
+)

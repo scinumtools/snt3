@@ -56,7 +56,7 @@ namespace snt::dip::tools {
                 parser.add_project(absolute);
             } else {
                 if (const auto manifest = nearest_project_manifest(absolute)) {
-                    const auto manifest_environment = parse_project_manifest(*manifest, {}, manifest->string());
+                    const auto manifest_environment = parse_project_manifest(*manifest, {}, path_to_utf8(*manifest));
                     options.max_syntax_errors = manifest_environment["validate.max_syntax_errors"].as<int>();
                 }
                 parser.add_file(absolute, path_to_utf8(absolute), true);

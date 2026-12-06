@@ -8,6 +8,7 @@ target_include_directories(${EXEC_NAME} PRIVATE
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/src>)
 target_link_libraries(${EXEC_NAME} PRIVATE snt-api)
+snt3_target_json(${EXEC_NAME} "${PROJECT_SOURCE_DIR}")
 set_target_properties(${EXEC_NAME} PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
