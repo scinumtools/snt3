@@ -31,3 +31,17 @@ def test_formatter_preserves_values_and_bytes(cli, tmp_path):
     result = cli("dip", "format", crlf)
     checked(result)
     assert result.stdout == crlf_written.read_bytes()
+def test_format_unicode_paths(cli, tmp_path):
+    directory = tmp_path / "format μ Δοκιμή"
+    directory.mkdir()
+    source = directory / "source café.dip"
+    source.write_bytes(b"steps int=8\n")
+    check = cli("dip", "format", "--check", source.resolve())
+    assert check.returncode == 1, check.stderr
+    assert str(source) in check.stderr.decode("utf-8")
+    formatted = cli("dip", "format", source.name, cwd=directory)
+    assert formatted.returncode == 0, formatted.stderr
+    written = cli("dip", "format", "--write", source)
+    assert written.returncode == 0, written.stderr
+    assert source.read_bytes() == formatted.stdout
+    assert cli("dip", "format", "--check", source).returncode == 0

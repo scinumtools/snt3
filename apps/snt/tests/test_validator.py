@@ -54,3 +54,27 @@ def test_validate_cli(cli, tmp_path):
     missing = cli("dip", "validate", tmp_path / "missing.dip")
     checked(missing, 2)
     assert b"dip.io" in missing.stderr
+
+
+def test_validate_unicode_paths_and_relative_project_imports(cli, tmp_path):
+    directory = tmp_path / "validation μ Δοκιμή"
+    directory.mkdir()
+    source = directory / "source café.dip"
+    source.write_text("answer int = 42\n", encoding="utf-8")
+    project = directory / "DIPfile"
+    project.write_text('code[]\n  file = "source café.dip"\n', encoding="utf-8")
+
+    assert str(source) in checked(cli("dip", "validate", source.resolve()))
+    assert "valid" in checked(cli("dip", "validate", source.name, cwd=directory))
+    checked(cli("dip", "validate", "--project", project))
+    result = json.loads(checked(cli("dip", "validate", "--json", source)))
+    assert result["valid"] and result["input"] == source.as_posix()
+
+    source.write_text("answer unknown_type = 42\n", encoding="utf-8")
+    invalid = cli("dip", "validate", source)
+    checked(invalid, 1)
+    assert str(source) in invalid.stderr.decode("utf-8")
+    missing = directory / "missing café.dip"
+    result = cli("dip", "validate", missing)
+    checked(result, 2)
+    assert str(missing) in result.stderr.decode("utf-8")

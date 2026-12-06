@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <iostream>
 #include <snt/api/dip_lint.h>
+#include <snt/core/path.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -12,7 +13,7 @@
 namespace {
     void print_diagnostic(const snt::core::Diagnostic& diagnostic, const std::filesystem::path& input) {
         const auto& place = diagnostic.location;
-        std::cerr << (place && !place->source.empty() ? place->source : input.string());
+        std::cerr << (place && !place->source.empty() ? place->source : snt::core::path_to_utf8(input));
         if (place && place->line) {
             std::cerr << ':' << place->line;
             if (place->column)
@@ -69,7 +70,7 @@ int module_lint(int argc, char* argv[]) {
         else if (!positional_only && !arg.empty() && arg.front() == '-')
             throw std::invalid_argument("Unknown lint option: " + arg);
         else
-            inputs.emplace_back(arg);
+            inputs.push_back(snt::core::path_from_utf8(arg));
     }
     if (inputs.empty())
         throw std::invalid_argument("Specify at least one DIPL file or DIPfile");
@@ -82,12 +83,12 @@ int module_lint(int argc, char* argv[]) {
         const auto result = snt::api::lint_dip_file(input, project);
         if (!result.clean()) {
             for (const auto& diagnostic : result.diagnostics) {
-                status = std::max(status, diagnostic.code == "dip.io" ? 2 : 1);
+                status = (std::max)(status, diagnostic.code == "dip.io" ? 2 : 1);
                 if (!json)
                     print_diagnostic(diagnostic, input);
             }
         } else if (!json) {
-            std::cout << input.string() << ": clean\n";
+            std::cout << snt::core::path_to_utf8(input) << ": clean\n";
         }
         if (json) {
             if (i)

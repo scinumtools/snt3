@@ -7,6 +7,7 @@
 #include <iostream>
 #include <iterator>
 #include <snt/api/dip_format.h>
+#include <snt/core/path.h>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -19,7 +20,7 @@ namespace {
     std::string read_file(const std::filesystem::path& path) {
         std::ifstream stream(path, std::ios::binary);
         if (!stream)
-            throw std::runtime_error("Cannot read DIPL file: " + path.string());
+            throw std::runtime_error("Cannot read DIPL file: " + snt::core::path_to_utf8(path));
         return std::string(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
     }
 } // namespace
@@ -58,7 +59,7 @@ int module_fmt(int argc, char* argv[]) {
         else if (!arg.empty() && arg[0] == '-')
             throw std::invalid_argument("Unknown format option: " + arg);
         else
-            files.emplace_back(arg);
+            files.push_back(snt::core::path_from_utf8(arg));
     }
     if (check && write)
         throw std::invalid_argument("Use either --check or --write");
@@ -73,11 +74,11 @@ int module_fmt(int argc, char* argv[]) {
             continue;
         changed = true;
         if (check)
-            std::cerr << path.string() << " needs formatting\n";
+            std::cerr << snt::core::path_to_utf8(path) << " needs formatting\n";
         else if (write) {
             std::ofstream stream(path, std::ios::binary | std::ios::trunc);
             if (!stream || !(stream << after))
-                throw std::runtime_error("Cannot write DIPL file: " + path.string());
+                throw std::runtime_error("Cannot write DIPL file: " + snt::core::path_to_utf8(path));
         }
     }
     if (!check && !write) {

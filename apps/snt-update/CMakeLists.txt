@@ -7,6 +7,7 @@ if(ENABLE_UNIT_TESTS)
   target_include_directories(snt-update-test-driver PRIVATE
     "${PROJECT_SOURCE_DIR}/src" "${PROJECT_SOURCE_DIR}/external")
   target_link_libraries(snt-update-test-driver PRIVATE snt-core CURL::libcurl)
+  enable_coverage(snt-update-test-driver)
   set_target_properties(snt-update-test-driver PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
   add_test(NAME cli.update

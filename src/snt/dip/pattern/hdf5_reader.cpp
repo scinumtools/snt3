@@ -514,7 +514,9 @@ namespace snt::dip::pattern {
                 result.format = format();
                 result.source = input;
                 result.options = options;
-                result.root = group(file, {}, {}, budget, 0);
+                // Older HDF5 accepts attribute enumeration on groups, but not file IDs.
+                Id root(H5Gopen2(file, "/", H5P_DEFAULT), H5Gclose, "Cannot open HDF5 root group");
+                result.root = group(root, {}, {}, budget, 0);
                 return result;
             }
 

@@ -3,6 +3,21 @@ import json
 from conftest import checked
 
 
+def test_lint_unicode_paths(cli, tmp_path):
+    directory = tmp_path / "lint μ Δοκιμή"
+    directory.mkdir()
+    source = directory / "source café.dip"
+    source.write_text("steps int = 8\n", encoding="utf-8")
+    assert str(source) in checked(cli("dip", "lint", source.resolve()))
+    assert "clean" in checked(cli("dip", "lint", source.name, cwd=directory))
+    result = json.loads(checked(cli("dip", "lint", "--json", source)))
+    assert result["clean"] and result["input"] == source.as_posix()
+    source.write_text("steps unknown_type = 8\n", encoding="utf-8")
+    invalid = cli("dip", "lint", source)
+    checked(invalid, 1)
+    assert str(source) in invalid.stderr.decode("utf-8")
+
+
 def test_lint_cli(cli, tmp_path):
     clean = tmp_path / "clean.dip"
     advisory = tmp_path / "advisory.dip"

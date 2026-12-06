@@ -1,7 +1,7 @@
 import gc
+import json
 
 import pytest
-
 from scinumtools3.dip import DIP, Environment
 from scinumtools3.puq import Quantity
 
@@ -115,10 +115,10 @@ def test_schema_override_and_round_trip(tmp_path):
 
 
 def test_source_qualified_selection(tmp_path):
-    source = tmp_path / "source.dip"
-    source.write_text('physics.speed int = 2\n  !tags ["export"]\n')
+    source = tmp_path / "source μ café.dip"
+    source.write_text('physics.speed int = 2\n  !tags ["export"]\n', encoding="utf-8")
     parser = DIP()
-    parser.add_string(f'$source model = "{source}"\n')
+    parser.add_string(f'$source model = {json.dumps(str(source), ensure_ascii=False)}\n')
     env = parser.parse()
     assert env.select() == []
     for query in ("model?", "model?physics.", "model?physics.speed"):
