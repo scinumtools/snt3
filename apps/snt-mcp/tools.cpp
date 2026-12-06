@@ -102,7 +102,10 @@ namespace snt::mcp {
             }
         }
 
-        void configure_input(api::DIPParse& parser, const fs::path& path, const Json& overrides) {
+        void configure_input(
+            api::DIPParse& parser, const fs::path& path, const Json& overrides, const Json& functions
+        ) {
+            parser.argument_functions(functions.get<std::vector<std::string>>());
             switch (dip::detect_artifact(path)) {
             case dip::ArtifactKind::DIPH5:
                 if (!overrides.empty())
@@ -355,6 +358,7 @@ namespace snt::mcp {
             });
         auto export_options = environment();
         export_options["overrides"] = strings();
+        export_options["functions"] = strings();
         export_options["format"] =
             choice({"cpp", "c", "fortran", "rust", "julia", "json", "json-metadata", "yaml"}, "json");
         add("dipl_export",
@@ -367,7 +371,7 @@ namespace snt::mcp {
                 app::TemporaryDirectory scratch(storage_->workspace());
                 const auto path = scratch.path / "parameters.txt";
                 api::DIPParse parser;
-                configure_input(parser, project(args), args["overrides"]);
+                configure_input(parser, project(args), args["overrides"], args["functions"]);
                 parser.argument_generate(args["format"], path.string());
                 parser.execute();
                 Json result = {
@@ -385,6 +389,7 @@ namespace snt::mcp {
 #ifdef SNT_ENABLE_REPORT
         auto report_options = environment();
         report_options["overrides"] = strings();
+        report_options["functions"] = strings();
         report_options["format"] = choice({"tex", "md", "rst", "html", "typ", "txt", "json"}, "md");
         add("dipl_report",
             "Generate a textual parameter report without writing into the project. Optional overrides "
@@ -406,7 +411,7 @@ namespace snt::mcp {
                 app::TemporaryDirectory scratch(storage_->workspace());
                 const auto path = scratch.path / "report.txt";
                 api::DIPParse parser;
-                configure_input(parser, project(args), args["overrides"]);
+                configure_input(parser, project(args), args["overrides"], args["functions"]);
                 auto env = parser.evaluate(true);
                 api::generate_dip_report(env, formats.at(args["format"]), path);
                 Json result = {
@@ -424,6 +429,7 @@ namespace snt::mcp {
 #endif
         auto snapshot = environment();
         snapshot["overrides"] = strings();
+        snapshot["functions"] = strings();
         add("dipl_snapshot",
             "Validate inputs with optional overrides and create an immutable evaluated DIPH5 candidate. "
             "Use the returned environment identifier for inspection, comparison, export and reports. "
@@ -435,7 +441,7 @@ namespace snt::mcp {
                 app::TemporaryDirectory scratch(storage_->workspace());
                 auto path = scratch.path / "candidate.diph5";
                 api::DIPParse parser;
-                configure_input(parser, project(args), args["overrides"]);
+                configure_input(parser, project(args), args["overrides"], args["functions"]);
                 auto environment = parser.evaluate(true);
                 environment.save(path);
                 auto artifact = storage_->put_file(path, "snapshot", "application/x-hdf5", "candidate.diph5");

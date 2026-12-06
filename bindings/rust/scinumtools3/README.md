@@ -39,6 +39,11 @@ compatibility, including the old `Project::add_source(text)` convention.
 Use `format_dip_source` with explicit `FormatOptions`, or `format_dip_file` to
 apply the nearest DIPfile's formatter settings.
 
+DIPL parsers start without optional native function collections. Call
+`parser.load_functions("materials")?` to enable MAT functions, or use
+`DIP::load_with_functions(path, &["materials"])` for a one-shot source/project
+load. Repeated loads are harmless.
+
 Register host functions before parsing with `dip::DIP::add_function_value` or
 `add_function_nodes`. Closures receive a `FunctionContext` and a slice of
 standard `ValueNode` arguments, including literals converted to unnamed nodes.

@@ -1,13 +1,14 @@
-import pytest
 import numpy as np
-
+import pytest
+from scinumtools3.dip import DIP, Environment, ValueNode, ValueNodeData
 from scinumtools3.puq import Quantity
-from scinumtools3.dip import DIP, Environment, ValueNode, ValueNodeData, Cursor, PathKind
 
 
-def test_native_mat_functions_need_no_python_registration():
+def test_native_mat_functions_are_explicitly_loaded():
     pytest.importorskip("scinumtools3.mat")
     parser = DIP()
+    parser.load_functions("materials")
+    parser.load_functions("materials")
     parser.add_string(
         'formula str = "H2O"\n'
         'mass float = mat_substance_component_mass({?formula}) u\n'
@@ -17,6 +18,25 @@ def test_native_mat_functions_need_no_python_registration():
     assert env["mass"].value == pytest.approx(18.015286, abs=1e-5)
     assert env["water.electrons"].value == 10
     assert env["water.component_mass"].value == env["mass"].value
+
+
+def test_optional_function_modules_are_absent_by_default():
+    parser = DIP()
+    parser.add_string('water mat_substance("H2O")\n')
+    with pytest.raises(RuntimeError, match="Unknown"):
+        parser.parse()
+    with pytest.raises(ValueError, match="Unknown DIPL function module"):
+        DIP().load_functions("missing")
+
+
+def test_one_shot_load_selects_function_collections(tmp_path):
+    pytest.importorskip("scinumtools3.mat")
+    source = tmp_path / "material model μ.dip"
+    source.write_text('water mat_substance("H2O")\n', encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Unknown"):
+        DIP.load(source)
+    env = DIP.load(source, functions=["materials"])
+    assert env["water.protons"].value == 10
 
 
 def test_function_arguments_are_value_nodes():
@@ -117,7 +137,7 @@ def test_function_scalar_value():
         return ValueNodeData(1.234e5, "mm")
     def pop(env: Environment):
         return ValueNodeData("pop")
-    
+
     # prepare node collections
     dip = DIP()
     dip.add_function_value("jerk", jerk)
@@ -132,10 +152,10 @@ def test_function_scalar_value():
     )
     env = dip.parse()
     assert env.nodes.size() == 4
-    
+
     assert env.nodes[0].to_string() == "true"
-    assert env['jerk'].value == True
-    
+    assert env['jerk'].value
+
     assert env.nodes[1].to_string() == "1234000 g"
     assert env['snap'].value == 1234000
     assert env['snap'].units == Quantity("g")
@@ -157,7 +177,7 @@ def test_function_list_value():
         return ValueNodeData([1.234e5,2.34e5,3.4e5], "mm")
     def pop(env: Environment):
         return ValueNodeData(["pop","op","p"])
-    
+
     # prepare node collections
     dip = DIP()
     dip.add_function_value("jerk", jerk)
@@ -172,10 +192,10 @@ def test_function_list_value():
     )
     env = dip.parse()
     assert env.nodes.size() == 4
-    
+
     assert env.nodes[0].to_string() == "[true, false, true]"
     assert env['jerk'].value == [True, False, True]
-    
+
     assert env.nodes[1].to_string() == "[1234000, 2345000, 3456000] g"
     assert env['snap'].value == [1234000, 2345000, 3456000]
     assert env['snap'].units == Quantity("g")
@@ -197,7 +217,7 @@ def test_function_array_value():
         return ValueNodeData(np.array([[1.2e3,2.3e4,5.6e7],[6.7e8,7.8e9,8.9e10]]), "mm")
     def pop(env: Environment):
         return ValueNodeData(np.array([["pop","op","p"],["o","po","opo"]]))
-    
+
     # prepare node collections
     dip = DIP()
     dip.add_function_value("jerk", jerk)
@@ -212,10 +232,10 @@ def test_function_array_value():
     )
     env = dip.parse()
     assert env.nodes.size() == 4
-    
+
     assert env.nodes[0].to_string() == "[[true, false, true], [false, true, false]]"
     np.testing.assert_array_equal(env['jerk'].to_numpy(), [[True, False, True], [False, True, False]])
-    
+
     assert env.nodes[1].to_string() == "[[12000, 23000, 34000], [45000, 56000, 67000]] g"
     np.testing.assert_array_equal(env['snap'].to_numpy(), [[12000, 23000, 34000], [45000, 56000, 67000]])
     assert env['snap'].units == Quantity("g")
@@ -226,7 +246,7 @@ def test_function_array_value():
 
     assert env.nodes[3].to_string() == '[["pop", "op", "p"], ["o", "po", "opo"]]'
     np.testing.assert_array_equal(env['pop'].to_numpy(), [["pop", "op", "p"], ["o", "po", "opo"]])
-    
+
 def test_function_nodes():
 
     def bar(env: Environment):
@@ -236,18 +256,18 @@ def test_function_nodes():
             ValueNode("crackle", 1.23e4, "kg"),
             ValueNode("pop", "pop"),
         ]
-    
+
     # prepare node collections
     dip = DIP()
-    dip.add_function_nodes("bar", bar) 
+    dip.add_function_nodes("bar", bar)
     dip.add_string(
         "foo bar()"
     )
     env = dip.parse()
     assert env.nodes.size() == 4
-    
+
     assert env.nodes[0].to_string() == "false"
-    assert env['foo.jerk'].value == False
+    assert not env['foo.jerk'].value
 
     assert env.nodes[1].to_string() == "1234 m"
     assert env['foo.snap'].value == 1234

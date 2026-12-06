@@ -4,6 +4,11 @@ Command line
 ============
 
 Parse, compare, save, export, and report DIPL environments.
+Optional function collections are disabled by default. Use
+``snt dip parse --functions materials ...`` or
+``snt report --functions materials ...`` to enable MAT functions for that
+invocation. Repeat ``--functions`` to select additional collections. Saved
+DIPH5 snapshots can be inspected without enabling functions.
 
 Basic examples
 --------------

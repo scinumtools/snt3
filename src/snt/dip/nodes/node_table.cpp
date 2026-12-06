@@ -38,8 +38,10 @@ namespace snt::dip {
             ValueNode::ListType vnodes = env.request_group(
                 value_raw.at(0), RequestType::Function, {}, {}, env.hierarchy.get_current_path(indent, path.name)
             );
-            for (const auto& node : vnodes)
+            for (const auto& node : vnodes) {
+                node->line = line;
                 nodes.push_back(node);
+            }
             break;
         }
         case ValueOrigin::Reference: {

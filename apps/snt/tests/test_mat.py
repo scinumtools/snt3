@@ -1,7 +1,6 @@
 import re
 
 import pytest
-
 from conftest import checked
 
 
@@ -34,6 +33,31 @@ def test_mat_help(cli):
         assert fragment in page
     for command in ("element", "substance", "material"):
         assert command in page
+
+
+def test_dipl_materials_collection_is_explicit(cli, tmp_path):
+    code = 'formula str = "H2O"\nwater mat_substance({?formula})\n'
+    baseline = cli("dip", "parse", "--input", "string", code, "--print")
+    assert baseline.returncode != 0 and b"Unknown" in baseline.stderr
+    result = checked(cli("dip", "parse", "--functions", "materials", "--input", "string", code,
+                         "--request", "water.protons", "--value"))
+    assert float(result) == 10
+    for collection in ("missing", "mat"):
+        invalid = cli("dip", "parse", "--functions", collection, "--input", "string", "value int = 1")
+        assert invalid.returncode != 0 and b"Unknown DIPL function module" in invalid.stderr
+    assert cli("dip", "parse", "--functions", "--input", "string", "value int = 1").returncode != 0
+    path = tmp_path / "material model μ.dip"
+    path.write_text(code, encoding="utf-8")
+    snapshot = tmp_path / "material snapshot.diph5"
+    checked(cli("dip", "parse", "--input", "file", path, "--functions", "materials",
+                "--functions", "materials", "--save", snapshot))
+    result = checked(cli("dip", "parse", "--load", snapshot, "--request", "water.protons", "--value"))
+    assert float(result) == 10
+    invalid = cli("dip", "parse", "--load", snapshot, "--functions", "materials")
+    assert invalid.returncode != 0
+    output = tmp_path / "materials.json"
+    checked(cli("report", "--input", "file", path, "--functions", "materials", "--format", "json", "--output", output))
+    assert "water.protons" in output.read_text(encoding="utf-8")
 
 
 def test_mat_element(cli):

@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,22 @@ TEST(DIPParse, RejectsInvalidAddArguments) {
 TEST(DIPParse, RejectsInvalidScalarTypeArgument) {
     api::DIPParse command;
     EXPECT_THROW(command.argument_value("number"), api::ArgumentException);
+}
+
+TEST(DIPParse, FunctionCollectionsAreExplicitAndCannotAccompanySnapshots) {
+    api::DIPParse plain;
+    plain.argument_add("string", {"water mat_substance(\"H2O\")\n"});
+    EXPECT_THROW(plain.execute(), dip::EnvironmentException);
+    api::DIPParse unknown;
+    unknown.argument_functions({"missing"});
+    unknown.argument_add("string", {"value int = 1\n"});
+    EXPECT_THROW(unknown.execute(), std::invalid_argument);
+    api::DIPParse snapshot;
+    snapshot.argument_load("unused.diph5");
+    EXPECT_THROW(snapshot.argument_functions({"materials"}), api::ArgumentException);
+    api::DIPParse selected;
+    selected.argument_functions({"materials"});
+    EXPECT_THROW(selected.argument_load("unused.diph5"), api::ArgumentException);
 }
 
 TEST_F(DIPCommands, AddFile) {

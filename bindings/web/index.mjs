@@ -26,23 +26,27 @@ export class DIPLModel {
 }
 
 export async function loadDIPL(options = {}) {
-  const runtime = await createDIPLRuntime(options);
+  const { functions = [], ...runtimeOptions } = options;
+  if (!Array.isArray(functions) || functions.some(name => typeof name !== "string"))
+    throw new TypeError("functions must be an array of module names");
+  const modules = [...functions];
+  const runtime = await createDIPLRuntime(runtimeOptions);
   return {
-    parse(source) { return new DIPLModel(runtime, new runtime.NativeModel(source, "")); },
+    parse(source) { return new DIPLModel(runtime, runtime.parseDIPL(source, "", modules)); },
     parseProject(project) {
-      return new DIPLModel(runtime, runtime.parseProjectDIPL(project, ""));
+      return new DIPLModel(runtime, runtime.parseProjectDIPL(project, "", modules));
     },
     parseBundle(bundle) {
-      return new DIPLModel(runtime, runtime.parseBundleDIPL(bundle, ""));
+      return new DIPLModel(runtime, runtime.parseBundleDIPL(bundle, "", modules));
     },
     validate(source, overrideBody = "") {
-      return runtime.validateDIPL(source, overrideBody);
+      return runtime.validateDIPL(source, overrideBody, modules);
     },
     validateProject(project, overrideBody = "") {
-      return runtime.validateProjectDIPL(project, overrideBody);
+      return runtime.validateProjectDIPL(project, overrideBody, modules);
     },
     validateBundle(bundle, overrideBody = "") {
-      return runtime.validateBundleDIPL(bundle, overrideBody);
+      return runtime.validateBundleDIPL(bundle, overrideBody, modules);
     },
   };
 }

@@ -169,6 +169,23 @@ TEST(Project, StaticLoadAcceptsSourceProjectAndSnapshot) {
     EXPECT_THROW(dip::DIP::load(project.path() / "unsupported.txt"), std::invalid_argument);
 }
 
+#ifdef SNT_DIP_ENABLE_MAT
+TEST(Project, StaticLoadUsesOnlyExplicitFunctionCollections) {
+    ProjectDirectory project("explicit-function-collections");
+    project.write("model.dip", "water mat_substance(\"H2O\")\n");
+    project.write("DIPfile", "code[]\n  file = \"model.dip\"\n");
+    EXPECT_THROW(dip::DIP::load(project.path() / "model.dip"), dip::EnvironmentException);
+    for (const auto* name : {"model.dip", "DIPfile"}) {
+        const auto env = dip::DIP::load(project.path() / name, true, false, {"materials"});
+        EXPECT_DOUBLE_EQ(env["water.protons"].as<double>(), 10);
+    }
+    const auto env = dip::DIP::load(project.path() / "model.dip", false, false, {"materials"});
+    env.save(project.path() / "snapshot.diph5");
+    EXPECT_DOUBLE_EQ(dip::DIP::load(project.path() / "snapshot.diph5")["water.protons"].as<double>(), 10);
+    EXPECT_THROW(dip::DIP::load(project.path() / "snapshot.diph5", false, false, {"materials"}), std::invalid_argument);
+}
+#endif
+
 TEST(Project, InitializePreservesExistingProjectFiles) {
     ProjectDirectory project("initialize-existing");
     project.write("main.dip", "existing int = 7\n");

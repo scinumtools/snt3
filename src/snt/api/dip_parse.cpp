@@ -9,6 +9,18 @@
 
 namespace snt::api {
 
+    void DIPParse::argument_functions(const std::vector<std::string>& modules) {
+        if (!load_file.empty())
+            throw api::ArgumentException(
+                "Invalid function modules",
+                "DIPH5 snapshots do not evaluate functions.",
+                "Enable function modules only for DIPL source or project input.",
+                __FILE__,
+                __LINE__
+            );
+        function_modules.insert(function_modules.end(), modules.begin(), modules.end());
+    }
+
     void DIPParse::argument_add(const std::string& add_type, const std::vector<std::string>& add_values) {
         if (!load_file.empty()) {
             throw api::ArgumentException(
@@ -72,6 +84,14 @@ namespace snt::api {
     }
 
     void DIPParse::argument_load(const std::string& file) {
+        if (!function_modules.empty())
+            throw api::ArgumentException(
+                "Invalid function modules",
+                "Function modules are configured for DIPL input.",
+                "Use DIPL input or omit function modules when loading a snapshot.",
+                __FILE__,
+                __LINE__
+            );
         if (has_input) {
             throw api::ArgumentException(
                 "Conflicting DIP inputs",
@@ -160,6 +180,8 @@ namespace snt::api {
 
     dip::Environment DIPParse::evaluate(bool record_dependency_graph) {
         dip::Environment env;
+        for (const auto& module : function_modules)
+            dip.load_functions(module);
         if (load_file.empty())
             env = dip.parse(record_dependency_graph);
         else

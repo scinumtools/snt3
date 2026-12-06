@@ -33,8 +33,16 @@ impl DIP {
     pub fn load(path: impl AsRef<Path>) -> Result<Environment> {
         Environment::load(path)
     }
+    /// One-shot source/project load with explicitly selected native function modules.
+    pub fn load_with_functions(path: impl AsRef<Path>, functions: &[&str]) -> Result<Environment> {
+        Project::load_with_functions(path, functions).map(|project| Environment { project })
+    }
     pub fn add_string(&mut self, source: &str) -> Result<()> {
         self.project.add_source(source)
+    }
+    /// Explicitly load an optional native function module, such as "materials".
+    pub fn load_functions(&mut self, module: &str) -> Result<()> {
+        self.project.load_functions(module)
     }
     pub fn add_file(&mut self, path: impl AsRef<Path>) -> Result<()> {
         self.project.add_file(path)

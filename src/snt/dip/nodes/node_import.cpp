@@ -25,6 +25,8 @@ namespace snt::dip {
             vnodes = env.request_group(
                 value_raw.at(0), RequestType::Function, {}, {}, env.hierarchy.get_current_path(indent, path.name)
             );
+            for (const auto& node : vnodes)
+                node->line = line;
             break;
         }
         case ValueOrigin::Reference: {

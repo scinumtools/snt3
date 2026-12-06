@@ -41,6 +41,19 @@ int multiply_callback(const snt_dip_function_context* ctx, snt_dip_function_resu
     value *= multiplier;
     return snt_dip_function_result_set_value(out, SNT_DIP_VALUE_FLOAT64, &value, 1, nullptr, 0, "cm", &error);
 }
+
+TEST(DIPCallbacks, OptionalCollectionsAreAbsentAndInvalidLoadsFail) {
+    snt_dip_error error{};
+    snt_dip* raw = nullptr;
+    ASSERT_EQ(snt_dip_parser_create(&raw, &error), 0);
+    std::unique_ptr<snt_dip, decltype(&snt_dip_parser_free)> parser(raw, snt_dip_parser_free);
+    EXPECT_NE(snt_dip_parser_load_functions(nullptr, "materials", &error), 0);
+    EXPECT_NE(snt_dip_parser_load_functions(parser.get(), nullptr, &error), 0);
+    EXPECT_NE(snt_dip_parser_load_functions(parser.get(), "missing", &error), 0);
+    EXPECT_NE(snt_dip_parser_load_functions(parser.get(), "", &error), 0);
+    ASSERT_EQ(snt_dip_parser_add_string(parser.get(), "water mat_substance(\"H2O\")\n", &error), 0);
+    EXPECT_NE(snt_dip_parser_parse(parser.get(), &error), 0);
+}
 void release_callback(void* data) { ++static_cast<CallbackTestState*>(data)->releases; }
 }
 

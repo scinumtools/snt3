@@ -4,6 +4,9 @@ REST API server
 The optional ``snt server`` command exposes the command-oriented C++ API
 over HTTP. It uses the same ``snt::api`` commands as the command-line tool;
 PUEL evaluation and DIPL parsing therefore retain the same semantics.
+Optional DIPL function collections are disabled by default. The parse and
+report endpoints accept ``?functions=materials`` to enable MAT functions for
+that request; multiple collection names are comma-separated.
 
 Getting started
 ---------------

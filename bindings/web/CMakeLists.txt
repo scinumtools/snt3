@@ -46,6 +46,7 @@ add_executable(dipl_web
   "${SNT_ROOT}/src/snt/api/mat_json.cpp"
   ${SNT_SOURCES})
 target_include_directories(dipl_web PRIVATE "${SNT_ROOT}/include" "${SNT_ROOT}/src")
+target_compile_definitions(dipl_web PRIVATE SNT_DIP_ENABLE_MAT)
 target_compile_options(dipl_web PRIVATE -fexceptions)
 target_link_options(dipl_web PRIVATE
   --bind

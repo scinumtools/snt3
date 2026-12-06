@@ -92,6 +92,8 @@ Options:
       Request and tag filters affect printed output only.
   --record-graph
       Record evaluation dependencies for inspection and include them in --save output.
+  --functions <module> ...
+      Explicitly load optional function collections (available: materials). None load by default.
   --generate <cpp|c|fortran|rust|julia|json|json-metadata|yaml> <file>
       Generate static parameters in the selected format, overwriting the file.
       json-metadata writes versioned value records with metadata and provenance.
@@ -168,6 +170,8 @@ Options:
       Request and tag filters affect printed output only.
   --record-graph
       Record evaluation dependencies for inspection and include them in --save output.
+  --functions <module> ...
+      Explicitly load optional function collections (available: materials). None load by default.
   --generate <cpp|c|fortran|rust|julia|json|json-metadata|yaml> <file>
       Generate static parameters in the selected format, overwriting the file.
       json-metadata writes versioned value records with metadata and provenance.
@@ -325,6 +329,10 @@ int module_dip(ArgParser& argpar) {
                 i += count + 1;
             }
             has_input = true;
+        } else if (key == "--functions") {
+            if (values.empty())
+                throw std::runtime_error("--functions requires at least one module name.");
+            cmd.argument_functions(values);
         } else if (key == "--project") {
             if (values.size() != 1 || has_project)
                 throw std::runtime_error("Specify exactly one --project file.");

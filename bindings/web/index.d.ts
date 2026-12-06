@@ -97,7 +97,11 @@ export class DIPLModel {
   withOverride(body: string): DIPLModel;
   dispose(): void;
 }
-export function loadDIPL(options?: Record<string, unknown>): Promise<{
+export interface DIPLLoadOptions extends Record<string, unknown> {
+  /** Optional native function modules; none are loaded by default. */
+  functions?: string[];
+}
+export function loadDIPL(options?: DIPLLoadOptions): Promise<{
   parse(source: string): DIPLModel;
   parseProject(project: ProjectInput): DIPLModel;
   parseBundle(bundle: ProjectBundle): DIPLModel;

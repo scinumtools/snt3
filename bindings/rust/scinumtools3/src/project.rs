@@ -35,6 +35,11 @@ impl Project {
 
     /// Load DIPfile, a directory containing DIPfile, .dip, .dipl, or .diph5.
     pub fn load(path: impl AsRef<Path>) -> Result<Self> {
+        Self::load_with_functions(path, &[])
+    }
+
+    /// Load source/project input with explicitly selected native function modules.
+    pub fn load_with_functions(path: impl AsRef<Path>, functions: &[&str]) -> Result<Self> {
         let path = path.as_ref();
         let mut project = Self::new()?;
         let artifact = if path.is_dir() {
@@ -43,6 +48,19 @@ impl Project {
             path.to_path_buf()
         };
         let name = artifact.file_name().and_then(|s| s.to_str()).unwrap_or("");
+        if !functions.is_empty()
+            && artifact
+                .extension()
+                .and_then(|s| s.to_str())
+                .is_some_and(|s| s.eq_ignore_ascii_case("diph5"))
+        {
+            return Err(Error(
+                "function modules apply only to DIPL source or project input".into(),
+            ));
+        }
+        for module in functions {
+            project.load_functions(module)?;
+        }
         if name == "DIPfile" {
             project.add_project(&artifact)?;
             project.parse()?;
@@ -73,6 +91,19 @@ impl Project {
             ));
         }
         Ok(project)
+    }
+
+    /// Load an optional native function module before parsing; none are enabled by default.
+    pub fn load_functions(&mut self, module: &str) -> Result<()> {
+        self.ensure_unparsed()?;
+        let module = text(module)?;
+        let mut error = ffi::snt_dip_error::default();
+        check(
+            unsafe {
+                ffi::snt_dip_parser_load_functions(self.raw.as_ptr(), module.as_ptr(), &mut error)
+            },
+            error,
+        )
     }
 
     pub fn add_source(&mut self, source: &str) -> Result<()> {

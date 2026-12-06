@@ -111,6 +111,7 @@ namespace snt::server {
         "description": "Send DIPL text directly, or use multipart uploads with one project part containing a DIPfile and file parts for its referenced relative files.",
         "parameters": [
           {"$ref": "#/components/parameters/request"}, {"$ref": "#/components/parameters/tags"},
+          {"$ref": "#/components/parameters/functions"},
           {"$ref": "#/components/parameters/value"}, {"$ref": "#/components/parameters/type"},
           {"name": "output", "in": "query", "schema": {"type": "string", "enum": ["diph5"]}}
         ],
@@ -159,6 +160,7 @@ namespace snt::server {
         "summary": "Generate a report from client-supplied DIPL",
         "description": "Accepts the same DIPL text or multipart project bundle as /snt/dip/parse. The complete evaluated environment is documented.",
         "parameters": [
+          {"$ref": "#/components/parameters/functions"},
           {"name": "format", "in": "query", "schema": {"type": "string", "enum": ["tex", "pdf", "md", "rst", "html", "typ", "txt", "json"], "default": "tex"}},
           {"name": "input_label", "in": "query", "schema": {"type": "string"}},
           {"name": "title", "in": "query", "schema": {"type": "string"}},
@@ -208,6 +210,7 @@ namespace snt::server {
       "outputQuantity": {"name": "output_quantity", "in": "query", "schema": {"type": "string"}},
       "request": {"name": "request", "in": "query", "schema": {"type": "string"}},
       "tags": {"name": "tags", "in": "query", "schema": {"type": "string"}, "description": "Comma-separated DIPL tags."},
+      "functions": {"name": "functions", "in": "query", "schema": {"type": "string"}, "description": "Explicit comma-separated optional function collections, for example materials. None load by default."},
       "value": {"name": "value", "in": "query", "schema": {"type": "boolean"}, "description": "Return one unitless scalar."},
       "type": {"name": "type", "in": "query", "schema": {"type": "string", "enum": ["bool", "integer", "float", "string"]}},
       "natural": {"name": "natural", "in": "query", "schema": {"type": "boolean", "default": true}, "description": "Use natural isotope abundances. Set to false for the deterministic default isotope."},

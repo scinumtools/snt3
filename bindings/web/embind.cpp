@@ -314,12 +314,20 @@ snt::dip::ProjectBundle project_bundle(const val& input) {
     return bundle;
 }
 
-snt::web::Model parse_project(const val& project, const std::string& override_body) {
-    return snt::web::Model(project_input(project), override_body);
+std::vector<std::string> function_modules(const val& modules) {
+    return emscripten::vecFromJSArray<std::string>(modules);
 }
 
-snt::web::Model parse_bundle(const val& bundle, const std::string& override_body) {
-    return snt::web::Model(project_bundle(bundle), override_body);
+snt::web::Model parse(const std::string& source, const std::string& override_body, const val& modules) {
+    return snt::web::Model(source, override_body, function_modules(modules));
+}
+
+snt::web::Model parse_project(const val& project, const std::string& override_body, const val& modules) {
+    return snt::web::Model(project_input(project), override_body, function_modules(modules));
+}
+
+snt::web::Model parse_bundle(const val& bundle, const std::string& override_body, const val& modules) {
+    return snt::web::Model(project_bundle(bundle), override_body, function_modules(modules));
 }
 
 val validation_result(const snt::web::Validation& result) {
@@ -338,17 +346,17 @@ val validation_result(const snt::web::Validation& result) {
     return output;
 }
 
-val validate(const std::string& source, const std::string& override_body) {
-    return validation_result(snt::web::validate(source, override_body));
+val validate(const std::string& source, const std::string& override_body, const val& modules) {
+    return validation_result(snt::web::validate(source, override_body, function_modules(modules)));
 }
 
-val validate_project(const val& project, const std::string& override_body) {
-    return validation_result(snt::web::validate(project_input(project), override_body));
+val validate_project(const val& project, const std::string& override_body, const val& modules) {
+    return validation_result(snt::web::validate(project_input(project), override_body, function_modules(modules)));
 }
 
-val validate_bundle(const val& bundle, const std::string& override_body) {
+val validate_bundle(const val& bundle, const std::string& override_body, const val& modules) {
     try {
-        return validation_result(snt::web::validate(project_bundle(bundle), override_body));
+        return validation_result(snt::web::validate(project_bundle(bundle), override_body, function_modules(modules)));
     } catch (const std::exception& error) {
         return validation_result({false, snt::dip::diagnostic_from_exception(error)});
     }
@@ -364,6 +372,7 @@ EMSCRIPTEN_BINDINGS(snt_dipl_web) {
         .function("schemas", &schemas)
         .function("withOverride", &snt::web::Model::with_override);
     emscripten::function("validateDIPL", &validate);
+    emscripten::function("parseDIPL", &parse);
     emscripten::function("parseProjectDIPL", &parse_project);
     emscripten::function("parseBundleDIPL", &parse_bundle);
     emscripten::function("validateProjectDIPL", &validate_project);

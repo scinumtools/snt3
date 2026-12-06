@@ -8,8 +8,12 @@ and is not installed. Its C++ examples require the matching source checkout's
 ``src`` directory on the include path; see :doc:`workflows`. Installed C++
 consumers can use the native :doc:`DIP API <../dip/getting-started>` directly.
 
-``DIPParse`` accepts DIPL inputs and requests, then executes them once. For
-example, parse a file and request one formatted value:
+``DIPParse`` accepts DIPL inputs and requests, then executes them once.
+Optional native function collections start disabled. Call
+``parse.argument_functions({"materials"})`` before execution to enable MAT
+functions for source or project input. It cannot accompany a DIPH5 load.
+
+For example, parse a file and request one formatted value:
 
 .. code-block:: cpp
 

@@ -144,13 +144,29 @@ DIPL Functions chapter for syntax and supported argument forms.
 The complete class and function reference is available
 in the :doc:`C++ DIP API <../../api/cpp_dip>` documentation.
 
-Default MAT functions
----------------------
+Optional materials functions
+----------------------------
 
-When SNT is built with ``ENABLE_MAT=ON``, every native ``DIP`` parser registers
-the following functions automatically. They are available through C++, Python,
-the C ABI, Rust, and the CLI without host-side callback registration. A build
-with ``ENABLE_MAT=OFF`` omits these functions and the MAT dependency.
+When SNT is built with ``ENABLE_MAT=ON``, the ``materials`` collection provides
+the MAT functions below. Parsers start without optional collections. Enable it
+before parsing with ``parser.load_functions("materials")`` in C++ or Python,
+``parser.load_functions("materials")?`` in Rust, or
+``snt_dip_parser_load_functions(parser, "materials", &error)`` in C.
+The CLI accepts ``snt dip parse --functions materials ...`` and
+``snt report --functions materials ...``. JavaScript selects collections with
+``await loadDIPL({functions: ["materials"]})``.
+
+Loading the same collection twice is harmless. Unknown or unavailable
+collections fail explicitly. A collision with a registered function leaves
+the registry unchanged. A build with ``ENABLE_MAT=OFF`` omits these functions
+and the MAT dependency. Importing the Python MAT module does not enable its
+DIPL functions. Callers migrating from automatic MAT registration must add
+the explicit collection selection.
+
+For one-shot loading, use ``DIP::load(path, false, false, {"materials"})`` in
+C++ or ``DIP.load(path, functions=["materials"])`` in Python. DIPH5 snapshots
+already contain evaluated values and load without function collections;
+supplying collections for a snapshot is rejected.
 
 Use a scalar function to fill a declared node, or a node-producing function to
 import several properties from one MAT object:

@@ -8,6 +8,13 @@ PUQ — Physical Units & Quantities
 DIP — Dimensional Input Parameters  
 MAT — Materials Properties
 
+DIPL optional function collections are loaded explicitly for each parser or
+command. Use `snt dip parse --functions materials -i file parameters.dip --print`
+to enable the existing `mat_*` functions, or add `--functions materials` to
+`snt report`. No optional collection is loaded by default. See the
+[DIP guide](../../docs/source/modules/dip/basic-usage.rst) for binding APIs
+and migration from automatic MAT registration.
+
 This executable is built together with the `SNT` library and provides the command-line interface implemented in the `src/snt/api` and `include/snt/api` directories.
 
 ## Example of use

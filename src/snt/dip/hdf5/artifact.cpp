@@ -4,7 +4,9 @@
 #include <snt/dip/artifact.h>
 #include <snt/dip/dip.h>
 #include <stdexcept>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace snt::dip {
 
@@ -39,8 +41,22 @@ namespace snt::dip {
     }
 
     Environment DIP::load(
-        const std::filesystem::path& path, bool record_dependency_graph, bool retain_block_inputs
+        const std::filesystem::path& path,
+        bool record_dependency_graph,
+        bool retain_block_inputs,
+        const std::vector<std::string>& functions
     ) {
+        if (!functions.empty()) {
+            if (detect_artifact(path) == ArtifactKind::DIPH5)
+                throw std::invalid_argument(
+                    "Function modules apply to DIPL inputs; DIPH5 snapshots do not evaluate functions."
+                );
+            DIP parser;
+            for (const auto& module : functions)
+                parser.load_functions(module);
+            detail::register_parse_input(parser, path);
+            return parser.parse(record_dependency_graph, retain_block_inputs);
+        }
         return open_artifact(path, record_dependency_graph, retain_block_inputs);
     }
 

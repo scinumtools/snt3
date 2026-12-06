@@ -200,6 +200,11 @@ findings[second]
         self.assertEqual((mixture["kind"], mixture["normalization"]), ("material", "mass_fraction"))
         self.assertAlmostEqual(mixture["matter"]["mass"]["value"], 1020, places=9)
         self.assertEqual(mixture["matter"]["mass"]["units"], "g")
+        self.source.write_text(SOURCE + '\nwater mat_substance("H2O")\n', encoding="utf-8")
+        snapshot = self.call("dipl_snapshot", functions=["materials"])
+        exported = self.call("dipl_export", environment=snapshot["environment"], format="json")
+        self.assertIn("water", exported["content"])
+        self.assertIn("water", self.call("dipl_export", functions=["materials"], format="json")["content"])
 
     def test_tool_errors_are_actionable(self):
         for tool, args, expected in [

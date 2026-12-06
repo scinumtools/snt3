@@ -5,7 +5,7 @@ if(ENABLE_SNT_REPORT)
   list(APPEND SERVER_TESTS DIPReport)
 endif()
 if(ENABLE_MAT)
-  list(APPEND SERVER_TESTS MATElement MATSubstance MATMaterial MATOpenAPI)
+  list(APPEND SERVER_TESTS MATElement MATSubstance MATMaterial MATOpenAPI DIPFunctionCollectionsAreExplicit)
 endif()
 foreach(TEST_NAME ${SERVER_TESTS})
   add_test(

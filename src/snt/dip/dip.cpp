@@ -220,7 +220,6 @@ lint : snt_project_lint
 
     DIP::DIP(const Source& src) : instance_number(num_instances++), source(src) {
         env.sources.append(source.name, "", "", {"", 0});
-        register_default_functions(env.functions);
 
         // populate node lists
         nodes_nohierarchy.insert(nodes_nohierarchy.end(), nodes_special.begin(), nodes_special.end());
@@ -566,6 +565,18 @@ lint : snt_project_lint
             add_override_string(entry.text, entry.name);
         for (const auto& entry : project.code)
             add_string(entry.text, entry.name);
+    }
+
+    void DIP::load_functions(const std::string& module) {
+        if (function_modules.count(module))
+            return;
+        auto functions = env.functions;
+        register_function_module(functions, module);
+        // Nobody gets half a chemistry set if registration hits a name collision.
+        auto modules = function_modules;
+        modules.insert(module);
+        env.functions = std::move(functions);
+        function_modules = std::move(modules);
     }
 
     void DIP::add_function_value(const std::string& name, FunctionList::DataFunctionType func) {

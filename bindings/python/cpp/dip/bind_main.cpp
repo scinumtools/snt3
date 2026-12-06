@@ -50,18 +50,26 @@ namespace snt::bind::python {
 
         auto dip = py::class_<dip::DIP>(m, "DIP", "Parser and evaluator for DIPL source definitions.");
         dip.def(py::init<>(), "Create an empty DIPL parser.");
+        dip.def(
+            "load_functions",
+            &dip::DIP::load_functions,
+            py::arg("module"),
+            "Explicitly load an optional native function module, such as materials. Repeated loads are harmless."
+        );
         dip.def_static(
             "load",
             &dip::DIP::load,
             py::arg("path"),
             py::arg("record_dependency_graph") = false,
             py::arg("retain_block_inputs") = false,
+            py::arg("functions") = std::vector<std::string>{},
             R"doc(Load a .dip/.dipl source, DIPfile project, or .diph5 snapshot in one call.
 
 Args:
     path: Input artifact to load.
     record_dependency_graph: Record dependencies while parsing source input.
     retain_block_inputs: Keep parsed string blocks for a live source input.
+    functions: Optional native function modules to load for source/project input; empty by default.
 
 Returns:
     An evaluated or restored Environment.

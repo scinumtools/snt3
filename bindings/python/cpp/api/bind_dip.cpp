@@ -14,6 +14,12 @@ namespace snt::bind::python {
         auto command = py::class_<api::DIPParse>(m, "DIPParse", "Command object for parsing and querying DIPL input.");
 
         command.def(py::init<>(), "Create an empty DIPL command.");
+        command.def(
+            "argument_functions",
+            &api::DIPParse::argument_functions,
+            py::arg("modules"),
+            "Explicitly enable optional native function modules for DIPL input."
+        );
 
         command.def(
             "argument_add",

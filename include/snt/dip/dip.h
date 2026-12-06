@@ -8,7 +8,9 @@
 #include <iostream>
 #include <optional>
 #include <queue>
+#include <set>
 #include <snt/core/diagnostic.h>
+#include <string>
 #include <vector>
 
 namespace snt::dip {
@@ -49,6 +51,7 @@ namespace snt::dip {
         static int num_instances; ///< counter of DIP class instances
         int instance_number;      ///< instance number of the current class object
         Environment env;          ///< node environment object
+        std::set<std::string> function_modules; ///< Explicitly loaded optional function modules.
         std::queue<Line> lines;   ///< list of code lines that are being processed
 
         Source source; ///< source information of this class
@@ -129,12 +132,14 @@ namespace snt::dip {
          * @param path Path to the input artifact.
          * @param record_dependency_graph Record evaluation dependencies when parsing source.
          * @param retain_block_inputs Retain parsed string blocks in a live environment.
+         * @param functions Optional function collections, e.g. {"materials"}; rejected for snapshots.
          * @return The evaluated or restored environment.
          */
         static Environment load(
             const std::filesystem::path& path,
             bool record_dependency_graph = false,
-            bool retain_block_inputs = false
+            bool retain_block_inputs = false,
+            const std::vector<std::string>& functions = {}
         );
 
         /**
@@ -227,6 +232,12 @@ namespace snt::dip {
          */
         void add_project(const ProjectInput& project);
         void set_project_file_reader(ProjectFileReader reader) { env.set_project_file_reader(std::move(reader)); }
+
+        /** Load an optional built-in function module, such as "materials".
+         * No optional modules are loaded by default. Repeated loads are harmless.
+         * Unknown/unavailable modules and name collisions throw without changing the registry.
+         */
+        void load_functions(const std::string& module);
 
         /**
          * Add function that returns a value

@@ -26,6 +26,11 @@ pub struct snt_dip_pattern_difference {
     pub message: *const c_char,
 }
 extern "C" {
+    pub fn snt_dip_parser_load_functions(
+        dip: *mut snt_dip,
+        module: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
     pub fn snt_dip_pattern_checker_create(
         input: *const c_char,
         pattern: *const c_char,

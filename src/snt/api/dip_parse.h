@@ -22,6 +22,7 @@ namespace snt::api {
 
       private:
         dip::DIP dip;                                     ///< DIP object handle
+        std::vector<std::string> function_modules;        ///< Optional native function modules.
         std::string request;                              ///< Node request query
         std::vector<std::string> tags;                    ///< List of node tags that should be selected
         PrintOptions print;                               ///< Printing option
@@ -49,6 +50,9 @@ namespace snt::api {
          * @param add_values Code input values
          **/
         void argument_add(const std::string& add_type, const std::vector<std::string>& add_values);
+
+        /// Explicitly enable native function modules for DIPL evaluation (none by default).
+        void argument_functions(const std::vector<std::string>& modules);
 
         /// Load an evaluated DIPH5 environment during execute(), instead of parsing.
         /// Cannot be combined with argument_add(). The file path must be nonempty.

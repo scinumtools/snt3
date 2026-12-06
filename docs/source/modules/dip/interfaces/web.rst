@@ -4,6 +4,10 @@ WebAssembly and JavaScript
 ==========================
 
 ``loadDIPL`` parses text and projects and exposes the inspection model.
+Optional native function collections are disabled by default. Select the
+materials collection with ``await loadDIPL({functions: ["materials"]})``.
+The selection applies to parsing and validation of text, projects, and bundles,
+and is retained by ``withOverride()``. See :doc:`../basic-usage` for its functions.
 
 Basic examples
 --------------

@@ -60,6 +60,8 @@ Options:
       Unit, source, and schema inputs require a name and value.
   --project <file>
       Load a DIPfile project. Override inputs may tune its values.
+  --functions <module> ...
+      Explicitly load optional function collections, such as materials.
   --load <file>
       Load an evaluated DIPH5 environment instead of DIPL inputs.
   --format <tex|pdf|md|rst|html|typ|txt|json>
@@ -202,6 +204,10 @@ void module_report(ArgParser& argpar) {
             has_input = true;
             if (input_label.empty())
                 input_label = "DIPL inputs";
+        } else if (key == "--functions") {
+            if (values.empty())
+                throw std::runtime_error("--functions requires at least one module name.");
+            command.argument_functions(values);
         } else if (key == "--project") {
             if (values.size() != 1 || has_project)
                 throw std::runtime_error("Specify exactly one --project file.");

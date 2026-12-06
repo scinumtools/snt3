@@ -87,6 +87,8 @@ namespace snt::server {
         }
 
         void add_dip_input(const httplib::Request& request, api::DIPParse& command, ProjectBundle& bundle) {
+            if (request.has_param("functions"))
+                command.argument_functions(split_tags(request.get_param_value("functions")));
             if (!request.form.fields.empty() || !request.form.files.empty()) {
                 if (request.form.files.count("project") || request.form.fields.count("project")) {
                     command.argument_add("project", {add_project_bundle(request, bundle).string()});

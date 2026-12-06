@@ -1,6 +1,17 @@
 import { loadDIPL, loadMAT, loadPUQ } from "../index.mjs";
 
 const dipl = await loadDIPL();
+if (dipl.validate('water mat_substance("H2O")').valid)
+  throw new Error("DIPL loaded optional functions automatically");
+const materials = await loadDIPL({ functions: ["materials"] });
+const materialModel = materials.parse('formula str = "H2O"\nwater mat_substance({?formula})');
+if (materialModel.describe("water.protons").valueText !== "10")
+  throw new Error("Explicit materials collection failed");
+const materialChanged = materialModel.withOverride('formula = "CO2"');
+if (materialChanged.describe("water.protons").valueText !== "22")
+  throw new Error("Override lost the selected function collection");
+materialChanged.dispose();
+materialModel.dispose();
 const source = [
   "$schema settings",
   "  distance float = 24 m",

@@ -201,6 +201,10 @@ DIPL objects and lifecycle
   ``add_source(name, path)``, and ``add_unit(name, expression)``.
 - ``add_schema_string(name, body)`` and ``add_override_string(body)``.
 - ``add_function_value(name, closure)`` and ``add_function_nodes(name, closure)``.
+- ``load_functions("materials")`` explicitly enables the optional materials
+  collection before parsing; no optional collections are enabled by default.
+  ``DIP::load_with_functions(path, &["materials"])`` selects collections for
+  a one-shot source or project load. Repeated loads are harmless.
 - ``parse(self)`` returns ``Environment`` and consumes the parser.
 - ``Environment::get_node(path)``, ``cursor(path)``, ``save(path)``, and
   ``source_files()``.

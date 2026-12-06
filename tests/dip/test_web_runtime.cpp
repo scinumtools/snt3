@@ -2,6 +2,23 @@
 
 #include <gtest/gtest.h>
 
+TEST(WebRuntime, FunctionCollectionsRequireOptIn) {
+    EXPECT_FALSE(snt::web::validate("water mat_substance(\"H2O\")\n").valid);
+    EXPECT_FALSE(snt::web::validate("value int = 1\n", "", {"missing"}).valid);
+#ifdef SNT_DIP_ENABLE_MAT
+    const std::string source = "formula str = \"H2O\"\nwater mat_substance({?formula})\n";
+    const snt::web::Model model(source, "", {"materials"});
+    EXPECT_EQ(model.describe("water.protons").value_text, "10");
+    EXPECT_EQ(model.with_override("formula = \"CO2\"").describe("water.protons").value_text, "22");
+    EXPECT_TRUE(snt::web::validate(source, "", {"materials"}).valid);
+    const snt::dip::ProjectBundle bundle{
+        "DIPfile", {{"DIPfile", "code[]\n  file = \"model.dip\"\n"}, {"model.dip", source}}
+    };
+    const snt::web::Model bundled(bundle, "", {"materials"});
+    EXPECT_EQ(bundled.with_override("").describe("water.protons").value_text, "10");
+#endif
+}
+
 TEST(WebRuntime, ParsesInspectsAndReevaluatesOverrides) {
     const std::string source = "simulation\n"
                                "  distance float = 24 m\n"

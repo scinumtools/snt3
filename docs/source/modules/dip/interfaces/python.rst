@@ -4,6 +4,10 @@ Python
 ======
 
 Parse DIPL text or load a source, DIPfile project, or DIPH5 snapshot.
+Optional function collections are disabled by default. Before parsing, call
+``parser.load_functions("materials")`` to enable the MAT functions described
+in :doc:`../basic-usage`. A one-shot source/project load accepts
+``DIP.load(path, functions=["materials"])``.
 
 Basic examples
 --------------

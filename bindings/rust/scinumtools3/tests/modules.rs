@@ -29,8 +29,10 @@ fn independent_quantities_and_materials_work_on_parallel_threads() {
 }
 
 #[test]
-fn native_mat_functions_are_available_without_host_registration() {
+fn native_mat_functions_are_explicitly_loaded() {
     let mut parser = DIP::new().unwrap();
+    parser.load_functions("materials").unwrap();
+    parser.load_functions("materials").unwrap();
     parser
         .add_string(
             "formula str = \"H2O\"\n\
@@ -48,6 +50,14 @@ fn native_mat_functions_are_available_without_host_registration() {
             .unwrap(),
         10.0
     );
+}
+
+#[test]
+fn optional_function_collections_are_absent_by_default() {
+    let mut parser = DIP::new().unwrap();
+    assert!(parser.load_functions("missing").is_err());
+    parser.add_string("water mat_substance(\"H2O\")\n").unwrap();
+    assert!(parser.parse().is_err());
 }
 
 #[test]

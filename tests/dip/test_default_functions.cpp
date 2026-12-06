@@ -5,6 +5,7 @@
 #include <snt/dip/exceptions.h>
 #include <snt/dip/inspect/inspector.h>
 #include <snt/puq/exceptions.h>
+#include <stdexcept>
 
 #ifdef SNT_DIP_ENABLE_MAT
 #include <snt/mat/element.h>
@@ -13,6 +14,24 @@
 #endif
 
 using namespace snt;
+
+TEST(DefaultFunctions, OptionalModulesAreAbsentByDefault) {
+    dip::DIP parser;
+    EXPECT_TRUE(parser.parse().functions.entries().empty());
+    dip::DIP scalar;
+    scalar.add_string("mass float = mat_substance_component_mass(\"H2O\") u\n");
+    EXPECT_THROW(scalar.parse(), dip::EnvironmentException);
+    dip::DIP nodes;
+    nodes.add_string("water mat_substance(\"H2O\")\n");
+    EXPECT_THROW(nodes.parse(), dip::EnvironmentException);
+}
+
+TEST(DefaultFunctions, UnknownModulesFailWithoutRegisteringFunctions) {
+    dip::DIP parser;
+    EXPECT_THROW(parser.load_functions(""), std::invalid_argument);
+    EXPECT_THROW(parser.load_functions("missing"), std::invalid_argument);
+    EXPECT_TRUE(parser.parse().functions.entries().empty());
+}
 
 #ifdef SNT_DIP_ENABLE_MAT
 
@@ -23,8 +42,9 @@ namespace {
     }
 }
 
-TEST(DefaultFunctions, MatScalarsAreRegisteredAutomaticallyAndPreserveUnits) {
+TEST(DefaultFunctions, ExplicitMatScalarsPreserveUnits) {
     dip::DIP parser;
+    parser.load_functions("materials");
     parser.add_string(R"DIPL(
 formula str = "H2O"
 natural bool = false
@@ -52,6 +72,7 @@ group
 
 TEST(DefaultFunctions, MatNodeImportsUseTheSamePropertiesAsScalarFunctions) {
     dip::DIP parser;
+    parser.load_functions("materials");
     parser.add_string(R"DIPL(
 carbon mat_element("C")
 water mat_substance("H2O")
@@ -75,6 +96,7 @@ copied float = {?water.component_mass} kg
 TEST(DefaultFunctions, MaterialNormalizationAndNaturalSelectionFollowMat) {
     for (const auto norm : {"number", "number_fraction", "mass_fraction"}) {
         dip::DIP parser;
+        parser.load_functions("materials");
         parser.add_string(
             std::string("norm str = \"") + norm + "\"\n"
             "result float = mat_material_composite_mass(\"2 <H2O> 3 <NaCl>\", {?norm}, false) u\n"
@@ -103,6 +125,7 @@ TEST(DefaultFunctions, MatRejectsInvalidArgumentCountsTypesShapesAndResults) {
          }) {
         SCOPED_TRACE(call);
         dip::DIP parser;
+        parser.load_functions("materials");
         parser.add_string(
             std::string("formulas str[1] = [\"H2O\"]\nabsent str = none\nflags bool[1] = [true]\nresult float = ") +
             call + " u\n"
@@ -110,20 +133,24 @@ TEST(DefaultFunctions, MatRejectsInvalidArgumentCountsTypesShapesAndResults) {
         EXPECT_THROW(parser.parse(), std::exception);
     }
     dip::DIP wrong_units;
+    wrong_units.load_functions("materials");
     wrong_units.add_string("result float = mat_substance_component_mass(\"H2O\") m\n");
     EXPECT_THROW(wrong_units.parse(), puq::Exception);
 
     dip::DIP wrong_context;
+    wrong_context.load_functions("materials");
     wrong_context.add_string("result float = mat_substance(\"H2O\") u\n");
     EXPECT_THROW(wrong_context.parse(), dip::EnvironmentException);
 }
 
-TEST(DefaultFunctions, EveryParserGetsBuiltinsWithoutReplacingCustomFunctions) {
+TEST(DefaultFunctions, ExplicitModulesPreserveCustomFunctionsAndLoadOnce) {
     for (int index = 0; index < 2; ++index) {
         dip::DIP parser;
         parser.add_function_value("custom", [](const dip::Environment&) -> dip::ValueNodeData {
             return {std::make_unique<val::ArrayValueFloat64>(7), std::nullopt};
         });
+        parser.load_functions("materials");
+        parser.load_functions("materials");
         parser.add_string("mass float = mat_substance_component_mass(\"H2O\") u\ncustom float = custom()\n");
         const auto env = parser.parse();
         EXPECT_DOUBLE_EQ(env["custom"].as<double>(), 7);
@@ -134,10 +161,22 @@ TEST(DefaultFunctions, EveryParserGetsBuiltinsWithoutReplacingCustomFunctions) {
     }
 }
 
+TEST(DefaultFunctions, FailedModuleRegistrationIsAtomic) {
+    dip::DIP parser;
+    // This collides after several earlier MAT registrations have succeeded in the staged registry.
+    parser.add_function_nodes("mat_material", [](const dip::Environment&) -> dip::ValueNode::ListType { return {}; });
+    EXPECT_THROW(parser.load_functions("materials"), dip::EnvironmentException);
+    EXPECT_THROW(parser.load_functions("materials"), dip::EnvironmentException);
+    const auto env = parser.parse();
+    ASSERT_EQ(env.functions.entries().size(), 1U);
+    EXPECT_EQ(env.functions.entries().front().name, "mat_material");
+}
+
 #else
 
 TEST(DefaultFunctions, MatFunctionsAreAbsentWhenMatIsDisabled) {
     dip::DIP parser;
+    EXPECT_THROW(parser.load_functions("materials"), std::invalid_argument);
     parser.add_string("result float = mat_substance_component_mass(\"H2O\") u\n");
     EXPECT_THROW(parser.parse(), dip::EnvironmentException);
     dip::DIP importer;

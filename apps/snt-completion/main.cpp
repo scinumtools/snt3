@@ -43,7 +43,8 @@ int module_completion(int argc, char* argv[]) {
          "--max-value-elements --override --override-file --max-details --format"},
         {"dip docs", "--help --list"},
         {"dip parse",
-         "--help --input --project --load --save --record-graph --generate --request --print --value --exists --type"},
+         "--help --input --project --load --save --record-graph --functions --generate --request --print --value "
+         "--exists --type"},
         {"dip compare", "--help --scope --max-details --max-array-examples"},
         {"dip describe", "--help --project --input --path --format --record-graph --max-value-elements"},
         {"dip schemas", "--help --project --input --format"},
@@ -60,8 +61,11 @@ int module_completion(int argc, char* argv[]) {
         {"dip compare --scope", "effective full"},
         {"dip --format", "json"},
         {"report",
-         "--help --version --input --project --load --format --output --intro --title --author --date --report-version "
+         "--help --version --input --project --functions --load --format --output --intro --title --author --date "
+         "--report-version "
          "--tex-compiler"},
+        {"dip parse --functions", "materials"},
+        {"report --functions", "materials"},
         {"report --format", "tex pdf md rst html typ txt json"},
         {"dip init", "--help"},
         {"dip format", "--help --check --write"},

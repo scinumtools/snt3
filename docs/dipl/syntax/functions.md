@@ -99,12 +99,13 @@ parser.add_function_value("calculate", calculate)
 The examples assume the usual C++ DIP includes (and `<stdexcept>`) or Python
 imports of `DIP` and `ValueNodeData` from `scinumtools3.dip`.
 
-### Native default functions
+### Optional native function collections
 
-The SNT reference implementation automatically registers its MAT functions
-when compiled with `ENABLE_MAT=ON`. They use the same function registry and
-argument evaluation as application-defined callbacks, without registration in
-each language binding:
+The SNT reference implementation provides the `materials` function collection
+when compiled with `ENABLE_MAT=ON`. Optional collections are absent by default.
+Before parsing, explicitly call `parser.load_functions("materials")` in C++ or
+Python, or pass `--functions materials` to `snt dip parse`. These functions use
+the same registry and argument evaluation as application-defined callbacks:
 
 ```DIPL
 formula str = "H2O"
@@ -117,7 +118,10 @@ The scalar call fills `mass`; the node import generates properties including
 `mat_element` and `mat_material` provide corresponding operations.
 These are reference-implementation extensions rather than requirements for
 other DIPL implementations. The DIP native guide documents their signatures
-and complete property lists. Builds without MAT do not register them.
+and complete property lists. Loading a collection twice is harmless. Unknown
+collections and collections unavailable in a build produce errors. A function
+name collision leaves the registry unchanged. Earlier SNT versions registered
+MAT functions automatically; callers must now explicitly enable `materials`.
 
 ## Function Results
 

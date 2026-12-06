@@ -214,6 +214,14 @@ extern "C" int snt_dip_parser_create(snt_dip** result, snt_dip_error* error) {
     }
 }
 
+extern "C" int snt_dip_parser_load_functions(snt_dip* dip, const char* module, snt_dip_error* error) {
+    return node_call(error, [&] {
+        if (!dip || dip->parsed || !module)
+            throw std::invalid_argument("unparsed DIP and module name are required");
+        dip->parser.load_functions(module);
+    });
+}
+
 extern "C" int snt_dip_parser_add_function_value(
     snt_dip* dip, const char* name, snt_dip_function_callback callback,
     void* user_data, snt_dip_function_destroy destroy, snt_dip_error* error

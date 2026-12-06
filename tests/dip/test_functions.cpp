@@ -90,10 +90,16 @@ TEST_F(Functions, NodeImportsAndTablesAcceptArguments) {
         auto node = std::dynamic_pointer_cast<dip::ValueNode>(args.at(0)->clone(dip::Path("value")));
         return dip::ValueNode::ListType{node};
     });
-    parser.add_string("source int = 7\nimported make_nodes({?source})\ntabulated table = make_nodes(9)\n");
+    parser.add_string(
+        "source int = 7\nimported make_nodes({?source})\ntabulated table = make_nodes(9)\n", "function_calls.dip"
+    );
     const auto env = parser.parse();
     EXPECT_EQ(env.get_node("imported.value")->value->to_string(), "7");
     EXPECT_EQ(env.get_node("tabulated.value")->value->to_string(), "9");
+    EXPECT_EQ(env.get_node("imported.value")->line.source.name, "function_calls.dip");
+    EXPECT_EQ(env.get_node("tabulated.value")->line.source.name, "function_calls.dip");
+    EXPECT_EQ(env.get_node("imported.value")->line.source.line_number, 2U);
+    EXPECT_EQ(env.get_node("tabulated.value")->line.source.line_number, 3U);
 }
 
 TEST_F(Functions, InvalidArgumentsFailBeforeCallbackExecution) {

@@ -17,16 +17,19 @@ namespace {
     }
 } // namespace
 
-TEST(MAT, NativeDipFunctionsNeedNoCRegistration) {
+TEST(MAT, NativeDipFunctionsAreExplicitlyLoaded) {
     snt_dip_error error{};
     snt_dip* raw = nullptr;
     ASSERT_EQ(snt_dip_parser_create(&raw, &error), 0);
     std::unique_ptr<snt_dip, decltype(&snt_dip_parser_free)> parser(raw, snt_dip_parser_free);
+    ASSERT_EQ(snt_dip_parser_load_functions(parser.get(), "materials", &error), 0) << error.message;
+    ASSERT_EQ(snt_dip_parser_load_functions(parser.get(), "materials", &error), 0) << error.message;
     ASSERT_EQ(snt_dip_parser_add_string(parser.get(),
         "formula str = \"H2O\"\n"
         "mass float = mat_substance_component_mass({?formula}) u\n"
         "water mat_substance({?formula})\n", &error), 0);
     ASSERT_EQ(snt_dip_parser_parse(parser.get(), &error), 0) << error.message;
+    EXPECT_NE(snt_dip_parser_load_functions(parser.get(), "materials", &error), 0);
     for (const auto* path : {"mass", "water.component_mass", "water.electrons"}) {
         snt_dip_node* raw_node = nullptr;
         ASSERT_EQ(snt_dip_environment_get_node(parser.get(), path, &raw_node, &error), 0) << error.message;

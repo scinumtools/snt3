@@ -136,6 +136,8 @@ typedef struct {
 
 /** Create a DIPL parser. */
 int snt_dip_parser_create(snt_dip** result, snt_dip_error* error);
+/** Load an optional native function module ("materials") before parsing. Repeated loads are harmless. */
+int snt_dip_parser_load_functions(snt_dip* dip, const char* module, snt_dip_error* error);
 /** Register before parsing. On success, user_data is owned by the registration
  * and destroy (if non-NULL) runs once when its last native owner is released.
  * On failure, ownership remains with the caller. Executable callbacks are not persisted.

@@ -11,6 +11,11 @@ The C binding provides opaque handles over the public SNT C++ classes. Include
 The interface supports expression evaluation, unit conversion, formatted
 output, explicit destruction, and C-compatible error reporting.
 
+DIPL parsers start without optional function collections. Call
+`snt_dip_parser_load_functions(parser, "materials", &error)` before parsing
+to enable MAT functions. Repeated loads are harmless; errors use the usual
+status/error contract.
+
 Native MAT constructors `snt_mat_element_create`, `snt_mat_substance_create`,
 and `snt_mat_material_create` correspond to C++ `Element`, `Substance`, and
 `Material`. Their mass getters return owned `snt_puq_quantity` handles, shared

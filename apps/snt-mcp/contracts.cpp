@@ -223,6 +223,8 @@ namespace snt::mcp {
     void describe_arguments(Json& properties) {
         const std::map<std::string, std::string> descriptions = {
             {"environment", "Configured input name or environment identifier returned by dipl_snapshot."},
+            {"functions",
+             "Explicit optional function collections, e.g. [\"materials\"]. Source inputs only; none load by default."},
             {"overrides",
              "Unwrapped DIPL override bodies, e.g. simulation.distance = 48 m. Source inputs only; never saved to "
              "source files."},

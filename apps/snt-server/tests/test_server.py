@@ -159,6 +159,15 @@ class ServerTests(unittest.TestCase):
             result = json.loads(response.read())
         self.assertEqual(result["result"], "42\n")
 
+    def test_DIPFunctionCollectionsAreExplicit(self):
+        code = b'water mat_substance("H2O")\n'
+        with self.assertRaises(urllib.error.HTTPError):
+            self.request("/snt/dip/parse?request=water.protons&value=true", code)
+        with self.request("/snt/dip/parse?functions=materials&request=water.protons&value=true", code) as response:
+            self.assertEqual(json.loads(response.read())["result"], "10\n")
+        with self.assertRaises(urllib.error.HTTPError):
+            self.request("/snt/dip/parse?functions=missing", b"value int = 1\n")
+
     def test_DIPCompare(self):
         def snapshot(value):
             with self.request("/snt/dip/parse?output=diph5", f"value int = {value}\n".encode()) as response:

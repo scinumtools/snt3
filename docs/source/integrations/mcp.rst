@@ -7,6 +7,10 @@ and constraints, validate proposed changes, create immutable evaluated
 candidates, compare them, and retrieve exports and reports. These operations
 use the same C++ APIs as the :doc:`CLI <cli>` and :doc:`REST server <rest>`.
 Scientific review remains necessary when choosing a model and its parameters.
+Optional DIPL function collections are disabled by default. ``dipl_export``,
+``dipl_report``, and ``dipl_snapshot`` accept ``functions: ["materials"]`` for
+source/project evaluation. Saved snapshots contain evaluated values and do
+not need function collections when inspected.
 
 The server is native C++, with no Python or MCP SDK runtime dependency.
 It uses cpp-httplib for HTTP and nlohmann/json for JSON. Tool execution runs

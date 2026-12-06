@@ -6,24 +6,34 @@
 
 namespace snt::web {
 
-Model::Model(std::string source, std::string override_body)
-    : Model(dip::ProjectInput{{}, {}, {{"source", std::move(source)}}, {}}, std::move(override_body)) {}
+    Model::Model(std::string source, std::string override_body, std::vector<std::string> functions)
+        : Model(
+              dip::ProjectInput{{}, {}, {{"source", std::move(source)}}, {}},
+              std::move(override_body),
+              std::move(functions)
+          ) {}
 
-Model::Model(dip::ProjectInput project, std::string override_body)
-    : project_(std::move(project)), override_body_(std::move(override_body)) {
-    dip::DIP parser;
-    parser.add_project(project_);
-    if (!override_body_.empty()) parser.add_override_string(override_body_);
-    environment_ = parser.parse(true);
-}
+    Model::Model(dip::ProjectInput project, std::string override_body, std::vector<std::string> functions)
+        : project_(std::move(project)), override_body_(std::move(override_body)), functions_(std::move(functions)) {
+        dip::DIP parser;
+        for (const auto& module : functions_)
+            parser.load_functions(module);
+        parser.add_project(project_);
+        if (!override_body_.empty())
+            parser.add_override_string(override_body_);
+        environment_ = parser.parse(true);
+    }
 
-Model::Model(dip::ProjectBundle bundle, std::string override_body)
-    : bundle_(std::move(bundle)), override_body_(std::move(override_body)) {
-    dip::DIP parser;
-    parser.add_project(*bundle_);
-    if (!override_body_.empty()) parser.add_override_string(override_body_);
-    environment_ = parser.parse(true);
-}
+    Model::Model(dip::ProjectBundle bundle, std::string override_body, std::vector<std::string> functions)
+        : bundle_(std::move(bundle)), override_body_(std::move(override_body)), functions_(std::move(functions)) {
+        dip::DIP parser;
+        for (const auto& module : functions_)
+            parser.load_functions(module);
+        parser.add_project(*bundle_);
+        if (!override_body_.empty())
+            parser.add_override_string(override_body_);
+        environment_ = parser.parse(true);
+    }
 
 std::vector<std::string> Model::paths() const {
     return dip::Inspector{environment_}.select_paths();
@@ -48,26 +58,33 @@ dip::SchemaHierarchyInspection Model::schemas() const {
 }
 
 Model Model::with_override(std::string body) const {
-    if (bundle_) return Model(*bundle_, std::move(body));
-    return Model(project_, std::move(body));
+    if (bundle_)
+        return Model(*bundle_, std::move(body), functions_);
+    return Model(project_, std::move(body), functions_);
 }
 
-Validation validate(const std::string& source, const std::string& override_body) {
-    return validate(dip::ProjectInput{{}, {}, {{"source", source}}, {}}, override_body);
+Validation validate(
+    const std::string& source, const std::string& override_body, const std::vector<std::string>& functions
+) {
+    return validate(dip::ProjectInput{{}, {}, {{"source", source}}, {}}, override_body, functions);
 }
 
-Validation validate(const dip::ProjectInput& project, const std::string& override_body) {
+Validation validate(
+    const dip::ProjectInput& project, const std::string& override_body, const std::vector<std::string>& functions
+) {
     try {
-        Model model(project, override_body);
+        Model model(project, override_body, functions);
         return {true, std::nullopt};
     } catch (const std::exception& error) {
         return {false, dip::diagnostic_from_exception(error)};
     }
 }
 
-Validation validate(const dip::ProjectBundle& bundle, const std::string& override_body) {
+Validation validate(
+    const dip::ProjectBundle& bundle, const std::string& override_body, const std::vector<std::string>& functions
+) {
     try {
-        Model model(bundle, override_body);
+        Model model(bundle, override_body, functions);
         return {true, std::nullopt};
     } catch (const std::exception& error) {
         return {false, dip::diagnostic_from_exception(error)};
