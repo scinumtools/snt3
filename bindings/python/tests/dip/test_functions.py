@@ -1,7 +1,63 @@
+import json
+
 import numpy as np
 import pytest
 from scinumtools3.dip import DIP, Environment, ValueNode, ValueNodeData
 from scinumtools3.puq import Quantity
+
+
+def test_native_hdf5_functions_read_values_attributes_and_expressions(tmp_path):
+    h5py = pytest.importorskip("h5py")
+    filename = tmp_path / "scientific data μ.nc"
+    with h5py.File(filename, "w") as output:
+        # NetCDF-4 stores its variables in the same HDF5 datasets we read here.
+        output.attrs["_NCProperties"] = "version=2,netcdf=4.9.2,hdf5=1.14.6"
+        output.create_dataset("time", data=np.array([0.0, 1.0])).make_scale("time")
+        samples = output.create_dataset("samples", data=np.array([10, 20], dtype="i2"))
+        samples.dims[0].attach_scale(output["time"])
+        samples.attrs["scale_factor"] = 0.1
+        samples.attrs["add_offset"] = 273.15
+        samples.attrs["_FillValue"] = -999
+        samples.attrs["units"] = "K"
+        output.create_dataset("enabled", data=np.bool_(True))
+        output.create_dataset("labels", data=np.array(["a,)", "café"], dtype=object), dtype=h5py.string_dtype())
+    path = json.dumps(str(filename), ensure_ascii=False)
+    parser = DIP()
+    parser.load_functions("hdf5")
+    parser.load_functions("hdf5")
+    parser.add_string(
+        f"file str = {path}\n"
+        'samples int[2] = hdf5_dataset({?file}, "/samples")\n'
+        'scaled float[2] = (hdf5_dataset({?file}, "/samples") * hdf5_attribute({?file}, "/samples@scale_factor"))\n'
+        'labels str[2] = hdf5_dataset({?file}, "/labels")\n'
+        'enabled bool = (hdf5_dataset({?file}, "/enabled") && hdf5_attribute({?file}, "/samples@units") == "K")\n'
+    )
+    env = parser.parse(record_dependency_graph=True)
+    np.testing.assert_array_equal(env["samples"].to_numpy(), [10, 20])
+    np.testing.assert_allclose(env["scaled"].to_numpy(), [1.0, 2.0])
+    np.testing.assert_array_equal(env["labels"].to_numpy(), ["a,)", "café"])
+    assert env["enabled"].value is True
+    filename.rename(tmp_path / "closed.nc")
+
+
+@pytest.mark.parametrize("dtype", ["i1", "i2", "i4", "i8", "u1", "u2", "u4", "u8", "f4", "f8"])
+def test_native_hdf5_numeric_storage_types(tmp_path, dtype):
+    h5py = pytest.importorskip("h5py")
+    filename = tmp_path / "types.h5"
+    expected = np.array([1, 2], dtype=dtype)
+    with h5py.File(filename, "w") as output:
+        output.create_dataset("data", data=expected)
+        output.attrs["data"] = expected
+    path = json.dumps(str(filename))
+    parser = DIP()
+    parser.load_functions("hdf5")
+    parser.add_string(
+        f'data float[2] = hdf5_dataset({path}, "/data")\n'
+        f'attr float[2] = hdf5_attribute({path}, "/@data")\n'
+    )
+    env = parser.parse()
+    np.testing.assert_array_equal(env["data"].to_numpy(), expected)
+    np.testing.assert_array_equal(env["attr"].to_numpy(), expected)
 
 
 def test_native_mat_functions_are_explicitly_loaded():

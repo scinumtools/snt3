@@ -55,6 +55,16 @@ expressions. It preserves physical units without requiring MAT. Build and run
 ``materials.dip`` file demonstrates the optional native ``materials`` collection
 when MAT is compiled and the collection is explicitly enabled.
 
+HDF5 values
+-----------
+
+The `Hdf5Functions directory
+<https://github.com/scinumtools/snt3/tree/main/examples/dip/Hdf5Functions>`_
+reads datasets and attributes directly and inside expressions after explicitly
+loading the ``hdf5`` collection. Its README creates a small fixture and shows
+the CLI invocation. The functions require the native HDF5 adapter and also read
+raw values from NetCDF-4 files; see :doc:`../modules/dip/basic-usage` for limits.
+
 .. _dip-devtools-example:
 
 Developer Tools

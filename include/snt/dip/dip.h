@@ -233,7 +233,7 @@ namespace snt::dip {
         void add_project(const ProjectInput& project);
         void set_project_file_reader(ProjectFileReader reader) { env.set_project_file_reader(std::move(reader)); }
 
-        /** Load an optional built-in function module, such as "materials".
+        /** Load an optional function module, such as "materials" or "hdf5".
          * No optional modules are loaded by default. Repeated loads are harmless.
          * Unknown/unavailable modules and name collisions throw without changing the registry.
          */

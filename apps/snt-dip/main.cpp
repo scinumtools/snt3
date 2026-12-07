@@ -93,7 +93,7 @@ Options:
   --record-graph
       Record evaluation dependencies for inspection and include them in --save output.
   --functions <module> ...
-      Explicitly load optional function collections (available: materials). None load by default.
+      Explicitly load optional function collections (materials, hdf5). None load by default.
   --generate <cpp|c|fortran|rust|julia|json|json-metadata|yaml> <file>
       Generate static parameters in the selected format, overwriting the file.
       json-metadata writes versioned value records with metadata and provenance.
@@ -171,7 +171,7 @@ Options:
   --record-graph
       Record evaluation dependencies for inspection and include them in --save output.
   --functions <module> ...
-      Explicitly load optional function collections (available: materials). None load by default.
+      Explicitly load optional function collections (materials, hdf5). None load by default.
   --generate <cpp|c|fortran|rust|julia|json|json-metadata|yaml> <file>
       Generate static parameters in the selected format, overwriting the file.
       json-metadata writes versioned value records with metadata and provenance.

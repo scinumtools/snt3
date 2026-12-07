@@ -156,6 +156,16 @@ MAT functions automatically; callers must now explicitly enable `materials`.
 
 ## Function Results
 
+The optional `hdf5` collection is available when the native HDF5 adapter is
+linked and the host explicitly loads `hdf5`. It provides
+`hdf5_dataset(filename, "/dataset/path")` and
+`hdf5_attribute(filename, "/object/path@attribute")`, usable as direct values
+and in numerical/logical expressions. Use `/@attribute` for root attributes
+and `@@` for a literal `@` in attribute selectors. Reads return raw typed values
+and shapes, including from NetCDF-4 files, without interpreting scientific
+metadata such as fill values, scaling, units, or calendars. See the DIP native
+guide for supported types, path handling, and reader limits.
+
 A function can be used either as a **value injection** or as a **node import**.
 
 When used as a value injection, the function MUST return a value compatible with the declared DIPL node type. In the reference implementation, this is represented by `dip::ValueNodeData`.

@@ -16,6 +16,7 @@ function(snt3_add_dip_hdf5_adapter target source_root code_version)
     list(APPEND hdf5_sources "${dip_source_root}/analysis/archive_edit.cpp")
     list(APPEND hdf5_sources "${dip_source_root}/pattern/hdf5_reader.cpp")
     list(APPEND hdf5_sources "${dip_source_root}/pattern/checker.cpp")
+    list(APPEND hdf5_sources "${dip_source_root}/functions/hdf5.cpp")
 
     add_library(${target} STATIC ${hdf5_sources})
     target_include_directories(${target}
@@ -31,6 +32,18 @@ function(snt3_add_dip_hdf5_adapter target source_root code_version)
             $<$<PLATFORM_ID:Windows>:NOMINMAX>
     )
     target_link_libraries(${target} PUBLIC HDF5::HDF5)
+    # Keep the optional provider in static links even when only DIP::load_functions is used.
+    if(MSVC)
+        if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+            target_link_options(${target} INTERFACE "/INCLUDE:_snt_dip_hdf5_function_module")
+        else()
+            target_link_options(${target} INTERFACE "/INCLUDE:snt_dip_hdf5_function_module")
+        endif()
+    elseif(APPLE OR (WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 4))
+        target_link_options(${target} INTERFACE "LINKER:-u,_snt_dip_hdf5_function_module")
+    else()
+        target_link_options(${target} INTERFACE "LINKER:-u,snt_dip_hdf5_function_module")
+    endif()
     snt3_target_json(${target} "${source_root}")
     set_target_properties(${target} PROPERTIES
         ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"

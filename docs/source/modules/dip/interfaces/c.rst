@@ -226,6 +226,8 @@ Host function callbacks
 - ``snt_dip_parser_load_functions(parser, "materials", &error)`` explicitly
   enables the optional materials collection before parsing. No optional
   collections are enabled by default; repeated loads are harmless.
+  The name ``"hdf5"`` enables dataset and attribute reads from the HDF5 adapter;
+  see :doc:`../basic-usage` for signatures and raw-read behavior.
 - ``snt_dip_parser_add_function_value`` and ``snt_dip_parser_add_function_nodes``
   register a ``snt_dip_function_callback`` with optional
   ``snt_dip_function_destroy`` and user data.

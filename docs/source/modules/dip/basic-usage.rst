@@ -182,6 +182,60 @@ arguments, while referenced values and reads made through the callback's
 environment contribute the usual dependency edges. DIPH5 stores evaluated
 results and recorded composition, without executable callbacks.
 
+Optional HDF5 functions
+~~~~~~~~~~~~~~~~~~~~~~~
+
+The ``hdf5`` collection is provided by ``snt-dip-hdf5``. Enable it before
+parsing with ``parser.load_functions("hdf5")`` in C++ or Python, or with
+``--functions hdf5`` in the CLI. The existing collection-loading methods in
+C and Rust accept the same name. Loading a collection twice is harmless;
+functions remain absent until explicitly selected.
+
+.. code-block:: dipl
+
+   file str = "data.h5"
+   scale float = hdf5_dataset({?file}, "/scale")
+   values float[2,2] = hdf5_dataset({?file}, "/experiment/values")
+   title str = hdf5_attribute({?file}, "/@title")
+   scaled float = (2 * hdf5_dataset({?file}, "/scale"))
+   valid bool = (hdf5_attribute({?file}, "/scale@valid") == 1)
+
+Both functions require exactly two nonempty scalar strings: a filename and a
+selector. Dataset selectors are absolute HDF5 paths. Attribute selectors use
+``/object/path@attribute``; ``/@attribute`` selects a root attribute. Escape a
+literal ``@`` as ``@@`` in either part of an attribute selector. Filenames may
+be absolute or relative to the process working directory. Unicode filenames
+and HDF5 object names use UTF-8. Each call opens the file read-only and closes
+all handles before returning; files are not cached.
+
+Reads preserve the value's type and array shape. Supported types are signed
+and unsigned integers of 8, 16, 32, or 64 bits, IEEE float32/float64, fixed or
+variable-length strings, and one-byte ``FALSE=0``/``TRUE=1`` boolean enums.
+Integer and float storage follows VAL's existing internal representation.
+Fixed strings drop their declared padding. Empty arrays are supported; null
+dataspaces, compound records, numeric variable-length data, references, and
+other unsupported types fail explicitly. Size products are checked before
+allocation. Reads enforce an element-count limit and a 256 MiB limit per
+numeric/string buffer, including converted numeric storage; variable-length
+string payload totals are checked after HDF5 has allocated them.
+
+These are raw reads, including for NetCDF-4 files. Dimension names, fill values,
+``scale_factor``, ``add_offset``, units, and calendars are not interpreted.
+Returned values have no inferred physical units. To attach known units in a
+numerical expression, multiply the raw result by a quantity such as ``1 K``
+and declare the resulting node in ``K``. No NetCDF library is required.
+Dependency recording captures ordinary DIPL reference reads and function-call
+composition; it does not fingerprint external HDF5 contents. DIPH5 saves the
+evaluated values, without embedding the external file automatically.
+
+CMake consumers linking ``snt-dip-hdf5`` get collection availability
+automatically. Consumers linking only ``snt-dip`` retain an HDF5-free core;
+loading ``hdf5`` there reports an unavailable collection. For manually linked
+static archives, include ``<snt/dip/functions/hdf5.h>`` and call
+``snt::dip::hdf5::enable_function_module()`` before loading the collection.
+The C ABI performs this step itself, including when used through Rust.
+The HDF5-free browser runtime does not provide this collection.
+
 Optional materials functions
 ----------------------------
 

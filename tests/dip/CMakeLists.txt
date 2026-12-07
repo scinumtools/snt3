@@ -34,3 +34,18 @@ gtest_discover_tests(${EXEC_NAME}
 )
 
 enable_coverage(${EXEC_NAME})
+
+add_executable(gtest-dip-core-functions core/functions.cpp)
+target_link_libraries(gtest-dip-core-functions PRIVATE GTest::gtest_main snt-dip)
+if(ENABLE_MAT)
+  target_compile_definitions(gtest-dip-core-functions PRIVATE SNT_DIP_ENABLE_MAT)
+endif()
+set_target_properties(gtest-dip-core-functions PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
+gtest_discover_tests(gtest-dip-core-functions
+  DISCOVERY_TIMEOUT 30
+  TEST_PREFIX gtest.dip-core.
+  WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
+)
+enable_coverage(gtest-dip-core-functions)

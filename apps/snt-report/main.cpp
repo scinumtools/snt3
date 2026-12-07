@@ -61,7 +61,7 @@ Options:
   --project <file>
       Load a DIPfile project. Override inputs may tune its values.
   --functions <module> ...
-      Explicitly load optional function collections, such as materials.
+      Explicitly load optional function collections, such as materials or hdf5.
   --load <file>
       Load an evaluated DIPH5 environment instead of DIPL inputs.
   --format <tex|pdf|md|rst|html|typ|txt|json>

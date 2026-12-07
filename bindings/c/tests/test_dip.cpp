@@ -54,6 +54,15 @@ TEST(DIPCallbacks, OptionalCollectionsAreAbsentAndInvalidLoadsFail) {
     ASSERT_EQ(snt_dip_parser_add_string(parser.get(), "water mat_substance(\"H2O\")\n", &error), 0);
     EXPECT_NE(snt_dip_parser_parse(parser.get(), &error), 0);
 }
+
+TEST(DIPCallbacks, Hdf5CollectionLoadsThroughTheCAbi) {
+    snt_dip_error error{};
+    snt_dip* raw = nullptr;
+    ASSERT_EQ(snt_dip_parser_create(&raw, &error), 0);
+    std::unique_ptr<snt_dip, decltype(&snt_dip_parser_free)> parser(raw, snt_dip_parser_free);
+    ASSERT_EQ(snt_dip_parser_load_functions(parser.get(), "hdf5", &error), 0) << error.message;
+    ASSERT_EQ(snt_dip_parser_load_functions(parser.get(), "hdf5", &error), 0) << error.message;
+}
 void release_callback(void* data) { ++static_cast<CallbackTestState*>(data)->releases; }
 }
 

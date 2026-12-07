@@ -61,6 +61,22 @@ fn optional_function_collections_are_absent_by_default() {
 }
 
 #[test]
+fn hdf5_collection_loads_through_the_native_adapter() {
+    let mut parser = DIP::new().unwrap();
+    parser.load_functions("hdf5").unwrap();
+    parser.load_functions("hdf5").unwrap();
+    parser
+        .add_string("value float = (hdf5_dataset(\"missing-snt-function-test.h5\", \"/value\"))\n")
+        .unwrap();
+    let error = parser
+        .parse()
+        .err()
+        .expect("missing file must fail")
+        .to_string();
+    assert!(error.contains("Cannot read HDF5 function value"), "{error}");
+}
+
+#[test]
 fn familiar_quantity_and_material_objects_share_native_quantities() {
     let length = Quantity::new("3.048*m").unwrap();
     let feet = length.convert("US_ft").unwrap();

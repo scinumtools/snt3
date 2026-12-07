@@ -1,0 +1,5 @@
+file str = "sample.h5"
+scale float = hdf5_dataset({?file}, "/scale")
+scaled float = (2 * hdf5_dataset({?file}, "/scale") + 1)
+valid bool = (hdf5_attribute({?file}, "/scale@valid") == 1)
+title str = hdf5_attribute({?file}, "/@title")

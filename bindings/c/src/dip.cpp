@@ -9,6 +9,7 @@
 #include <string>
 
 #include <snt/dip/report/report.h>
+#include <snt/dip/functions/hdf5.h>
 #include <snt/dip/tools/formatter.h>
 #include <snt/dip/nodes/node_boolean.h>
 #include <snt/dip/nodes/node_integer.h>
@@ -218,6 +219,8 @@ extern "C" int snt_dip_parser_load_functions(snt_dip* dip, const char* module, s
     return node_call(error, [&] {
         if (!dip || dip->parsed || !module)
             throw std::invalid_argument("unparsed DIP and module name are required");
+        if (std::strcmp(module, "hdf5") == 0)
+            snt::dip::hdf5::enable_function_module();
         dip->parser.load_functions(module);
     });
 }

@@ -6,6 +6,9 @@
 
 namespace snt::dip {
 
+    using FunctionModuleRegistrar = void (*)(FunctionList&);
+    void register_function_module_provider(const std::string& module, FunctionModuleRegistrar registrar);
+
     /// Register one explicitly requested module available in this native build.
     void register_function_module(FunctionList& functions, const std::string& module);
 

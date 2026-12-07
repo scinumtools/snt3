@@ -8,6 +8,8 @@ Optional function collections are disabled by default. Before parsing, call
 ``parser.load_functions("materials")`` to enable the MAT functions described
 in :doc:`../basic-usage`. A one-shot source/project load accepts
 ``DIP.load(path, functions=["materials"])``.
+Use ``parser.load_functions("hdf5")`` or ``DIP.load(path, functions=["hdf5"])``
+for the HDF5 dataset/attribute functions documented in :doc:`../basic-usage`.
 
 Basic examples
 --------------

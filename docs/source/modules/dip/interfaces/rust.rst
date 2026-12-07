@@ -205,6 +205,8 @@ DIPL objects and lifecycle
   collection before parsing; no optional collections are enabled by default.
   ``DIP::load_with_functions(path, &["materials"])`` selects collections for
   a one-shot source or project load. Repeated loads are harmless.
+  Use ``load_functions("hdf5")`` for the HDF5 dataset/attribute collection
+  described in :doc:`../basic-usage`; calls work directly and in expressions.
 - ``parse(self)`` returns ``Environment`` and consumes the parser.
 - ``Environment::get_node(path)``, ``cursor(path)``, ``save(path)``, and
   ``source_files()``.

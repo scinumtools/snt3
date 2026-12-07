@@ -8,6 +8,7 @@ Optional native function collections are disabled by default. Select the
 materials collection with ``await loadDIPL({functions: ["materials"]})``.
 The selection applies to parsing and validation of text, projects, and bundles,
 and is retained by ``withOverride()``. See :doc:`../basic-usage` for its functions.
+The native ``hdf5`` collection is unavailable in this HDF5-free browser runtime.
 
 Basic examples
 --------------
