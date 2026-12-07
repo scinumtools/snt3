@@ -33,41 +33,56 @@ Its common formats connect the ecosystem:
 
 [![SciNumTools architecture: scientific parameter models connect to the C++ core, DIPH5 archives, language bindings, and application interfaces.](docs/img/snt-schema-readme-v14/diagram.png)](https://scinumtools.github.io/snt3/modules/index.html)
 
-## Main modules
+## Why SNT3?
+
+Scientific software often begins with a small configuration file, then grows
+into values spread across input files, unit conversions, validation code,
+derived constants, and undocumented assumptions. That makes a model harder to
+review, reproduce, and safely reuse in another tool or language.
+
+DIPL was created to make the parameter definition itself the authoritative
+model interface. It keeps physical units, types, constraints, hierarchical
+structure, references, expressions, metadata, and provenance together, then
+exposes one evaluated and validated environment to every part of an
+application. The result is less duplicated glue code and a clearer boundary
+between a scientific model's assumptions and its implementation.
+
+### Main modules
 
 - **[PUQ](https://scinumtools.github.io/snt3/modules/puq/index.html)** — Physical quantities, dimensional arithmetic, unit conversion, uncertainties, and arrays.
 - **[MAT](https://scinumtools.github.io/snt3/modules/mat/index.html)** — Elements, chemical formulas, mixtures, and dimensional material properties.
 - **[DIP](https://scinumtools.github.io/snt3/modules/dip/index.html)** — Typed parameter models with units, schemas, constraints, expressions, overrides, and provenance.
 
-**Other modules:**
+**Other modules:** [EXS](https://scinumtools.github.io/snt3/modules/exs/index.html)
+for extensible expressions, [VAL](https://scinumtools.github.io/snt3/modules/val/index.html)
+for typed scalars and arrays, [CORE](https://scinumtools.github.io/snt3/modules/core/index.html)
+for shared utilities, and [API](https://scinumtools.github.io/snt3/modules/api/index.html)
+for application commands and services.
 
-- **[EXS](https://scinumtools.github.io/snt3/modules/exs/index.html)** — extensible expressions with custom types, operators, and named functions.
-- **[VAL](https://scinumtools.github.io/snt3/modules/val/index.html)** — typed scalars and multidimensional arrays, arithmetic, and casting.
-- **[CORE](https://scinumtools.github.io/snt3/modules/core/index.html)** — shared types, formatting, and diagnostics.
-- **[API](https://scinumtools.github.io/snt3/modules/api/index.html)** — application commands shared by the CLI and services.
+### Supported languages
 
-## Supported languages
-
-- **[C++17](https://scinumtools.github.io/snt3/api/index.html)** — Native module APIs and CMake targets.
-- **[Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html)** — PUQ, MAT, and DIP objects, NumPy arrays, and the application API.
-- **[C](https://scinumtools.github.io/snt3/modules/dip/interfaces/c.html)** — Experimental PUQ, MAT, and DIP bindings with opaque handles.
-- **[Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html)** — Safe PUQ, MAT, and DIP APIs over the C ABI, plus build-time parameter generation.
-- **[JavaScript / WebAssembly](https://scinumtools.github.io/snt3/integrations/web.html)** — Browser-side DIPL parsing and inspection, PUQ conversion, and MAT calculations.
+Use the native [C++17 APIs](https://scinumtools.github.io/snt3/api/index.html),
+[Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html),
+[Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html),
+experimental [C bindings](https://scinumtools.github.io/snt3/modules/dip/interfaces/c.html),
+or [JavaScript / WebAssembly](https://scinumtools.github.io/snt3/integrations/web.html)
+in the browser.
 
 [Static parameter generation](https://scinumtools.github.io/snt3/modules/dip/generation.html)
 also produces Fortran and Julia source, alongside C++, C, Rust, JSON, and YAML.
 These generated files can be used without a DIPL parser at runtime.
 
-## Tools and workflows
+### Tools and workflows
 
 - **[Command line](https://scinumtools.github.io/snt3/integrations/cli.html)** — Calculate, convert, query, compare, export, and prepare experiments with `snt`.
 - **[Parameter Viewer](https://scinumtools.github.io/snt3/integrations/viewer.html)** — Browse and edit projects, inspect dependencies and provenance, and review overrides visually.
 - **[DIPL developer tools](https://scinumtools.github.io/snt3/integrations/devtools.html)** — Format, validate, and lint parameter definitions.
 - **[CMake integration](https://scinumtools.github.io/snt3/integrations/cmake.html)** — Use validated DIPL values while configuring a build.
 - **[REST](https://scinumtools.github.io/snt3/integrations/rest.html) and [MCP](https://scinumtools.github.io/snt3/integrations/mcp.html)** — Expose the same scientific operations to services, scripts, and AI agents.
+- **[Docker](https://scinumtools.github.io/snt3/integrations/docker.html)** — Container environments for Python, development, REST, and MCP. [Image recipes](packaging/docker/README.md).
 - **[Adapters](https://scinumtools.github.io/snt3/modules/dip/adapters.html) and [SNT Hub](https://scinumtools.github.io/snt3/integrations/hub.html)** — Generate a solver's native inputs and work with pinned scientific-code examples.
 
-## Worth discovering
+### Worth discovering
 
 - **Turn a data file into a checkable specification.** Extract an HDF5 or NetCDF-4 file's structure as an editable DIPL pattern, then validate other files against it. [Patterns](https://scinumtools.github.io/snt3/modules/dip/patterns.html).
 - **Get a setup questionnaire or form from the same model.** Mark selected parameters with `!setup`; the CLI and viewer use their descriptions, options, units, and validation rules. [Guide](https://scinumtools.github.io/snt3/integrations/viewer.html#guided-setup) · [Example](examples/dip/GuidedSetup).
@@ -100,29 +115,85 @@ simulation
       !options ["steady", "transient"]
 ```
 
-Read the evaluated values from Python:
+Use the [C++ APIs](https://scinumtools.github.io/snt3/modules/dip/getting-started.html):
+
+```cpp
+#include <snt/puq/quantity.h>
+#include <snt/mat/substance.h>
+#include <snt/dip/dip.h>
+#include <snt/dip/cursor.h>
+#include <cstdint>
+#include <iostream>
+
+int main() {
+  snt::puq::Quantity length("3.048*m");
+  std::cout << length.convert("US_ft").to_string() << "\n";
+
+  const snt::mat::Substance water("H2O");
+  std::cout << water.get_component_mass().to_string() << "\n";
+
+  auto env = snt::dip::DIP::load("parameters.dip");
+  std::cout << env["simulation.fluid.density"].as<double>() << "\n";
+  std::cout << env["simulation.time.steps"].as<int64_t>() << "\n";
+}
+```
+
+Use the same objects from [Python](https://scinumtools.github.io/snt3/integrations/python.html):
 
 ```python
+from scinumtools3.puq import Quantity
+from scinumtools3.mat import Substance
 from scinumtools3.dip import DIP
+
+length = Quantity(3.048, "m").convert("US_ft")
+print(length.to_string())
+
+water = Substance("H2O")
+print(water.component_mass.to_string())
 
 env = DIP.load("parameters.dip")
 print(env["simulation.fluid.density"].value)
 print(env["simulation.time.steps"].value)
 ```
 
+Or [Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html), after `cargo add scinumtools3`:
+
+```rust
+use scinumtools3 as snt;
+
+fn main() -> snt::Result<()> {
+    let length = snt::puq::Quantity::new("3.048*m")?;
+    println!("{}", length.convert("US_ft")?.to_string()?);
+
+    let water = snt::mat::Substance::new("H2O")?;
+    println!("{}", water.get_component_mass()?.to_string()?);
+
+    let env = snt::dip::DIP::load("parameters.dip")?;
+    println!("{}", env.cursor("simulation.fluid.density")?.as_value::<f64>()?);
+    println!("{}", env.cursor("simulation.time.steps")?.as_value::<i64>()?);
+    Ok(())
+}
+```
+
 Or inspect the same model from the command line:
 
 ```console
+$ snt puq convert "3.048*m" ft -s SI -S US
+10*ft
+$ snt mat substance "H2O" --field formula_mass
+18.015286*u
 $ snt dip parse -i file parameters.dip -r simulation.fluid.density --print
 density = 998.2 kg*m-3
 ```
 
-The same model works with the native [C++](https://scinumtools.github.io/snt3/modules/dip/getting-started.html),
-[C](examples/dip/CBinding), and [Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html)
-APIs. Load a `DIPfile` to combine project inputs, or a `.diph5` archive to
-restore evaluated values.
+See the corresponding [C example](examples/dip/CBinding) and
+[CMake integration](#build-integration). Load a `DIPfile` to combine project
+inputs, or a `.diph5` archive to restore evaluated values.
 
 ## Installation
+
+See the [detailed installation guide](https://scinumtools.github.io/snt3/installation.html)
+for platform-specific commands, dependencies, offline installation, and source builds.
 
 [![PyPI](https://img.shields.io/pypi/v/scinumtools3?label=PyPI&color=orange)](https://pypi.org/project/scinumtools3/)
 [![Conda Version](https://img.shields.io/conda/vn/conda-forge/scinumtools3?label=conda&color=orange)](https://anaconda.org/conda-forge/scinumtools3)
@@ -164,8 +235,6 @@ installing. The updater fetches the selected release's installer automatically
 and reuses your installation prefix. Package-manager installations should be
 updated through their package manager.
 
-See the [installation guide](https://scinumtools.github.io/snt3/installation.html)
-for Windows commands, offline installation, Conan, and source builds.
 [Docker images](packaging/docker/README.md) cover development, Python, REST, and MCP.
 
 ## Build integration

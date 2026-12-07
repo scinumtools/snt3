@@ -3,7 +3,7 @@ use std::{
     fs,
     path::PathBuf,
     process::Command,
-    time::{SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -17,6 +17,52 @@ fn temporary_dir() -> PathBuf {
     let path = std::env::temp_dir().join(format!("snt3-build-test-{}-{stamp}-{count}", std::process::id()));
     fs::create_dir_all(&path).unwrap();
     path
+}
+
+fn remove_temporary_dir(path: PathBuf) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        match fs::remove_dir_all(&path) {
+            Ok(()) => return,
+            Err(error)
+                if cfg!(windows)
+                    && matches!(error.raw_os_error(), Some(32 | 33))
+                    && Instant::now() < deadline =>
+            {
+                // Compiler outputs can remain briefly locked by another Windows process.
+                std::thread::sleep(Duration::from_millis(20));
+            }
+            Err(error) => panic!(
+                "failed to remove temporary directory {}: {error}",
+                path.display()
+            ),
+        }
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn temporary_cleanup_waits_for_windows_file_locks() {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let dir = temporary_dir();
+    let output = dir.join("compiler output μ.o");
+    let locked_file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .share_mode(0)
+        .open(&output)
+        .unwrap();
+    let error = fs::remove_dir_all(&dir).unwrap_err();
+    assert!(matches!(error.raw_os_error(), Some(32 | 33)), "{error}");
+
+    let release = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(100));
+        drop(locked_file);
+    });
+    remove_temporary_dir(dir.clone());
+    release.join().unwrap();
+    assert!(!dir.exists());
 }
 
 #[test]
@@ -69,7 +115,7 @@ fn test_const_mode_generates_valid_initializer() {
     assert!(content.contains("histogram_bins: 128_usize,"));
     assert!(content.contains("colormap: crate::settings::Colormap::Viridis,"));
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -107,7 +153,7 @@ fn test_factory_mode_with_owned_strings() {
     assert!(content.contains("max_threads: 8_u32,"));
     assert!(content.contains("debug: false,"));
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -131,7 +177,7 @@ fn test_const_mode_rejects_owned_string() {
         other => panic!("expected UnsupportedConstType, got {other:?}"),
     }
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -155,7 +201,7 @@ fn test_missing_path_fails() {
         other => panic!("expected MissingPath, got {other:?}"),
     }
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -179,7 +225,7 @@ fn test_duplicate_field_mapping_fails() {
         other => panic!("expected DuplicateField, got {other:?}"),
     }
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -211,7 +257,7 @@ fn test_unknown_enum_variant_fails() {
         other => panic!("expected UnknownEnumVariant, got {other:?}"),
     }
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -250,7 +296,7 @@ fn test_unsigned_integer_rejects_negative_and_overflow() {
         other => panic!("expected IntegerOutOfRange, got {other:?}"),
     }
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -310,7 +356,7 @@ fn main() {{
         .expect("failed to execute test binary");
     assert!(run_status.success(), "escaped string test binary execution failed");
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -343,7 +389,7 @@ fn test_idempotent_writes_preserves_timestamp() {
     let mtime2 = fs::metadata(&out_file).unwrap().modified().unwrap();
     assert_eq!(mtime1, mtime2, "idempotent generation must not rewrite unchanged file");
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -441,7 +487,7 @@ fn main() {{
         .expect("failed to execute compiled test binary");
     assert!(run_status.success(), "compiled test binary failed execution");
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -489,7 +535,7 @@ fn main() {{}}
         String::from_utf8_lossy(&compile_output.stderr)
     );
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -511,7 +557,7 @@ fn test_invalid_dipl_fails_generation() {
         other => panic!("expected BuildError::Dipl on invalid DIPL syntax, got {other:?}"),
     }
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -559,7 +605,7 @@ fn main() {{}}
         String::from_utf8_lossy(&compile_output.stderr)
     );
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -615,7 +661,7 @@ fn main() {{}}
         String::from_utf8_lossy(&compile_output.stderr)
     );
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
 
 #[test]
@@ -657,5 +703,5 @@ code[]
     assert!(sources.iter().any(|p| p.ends_with("base.dip")));
     assert!(sources.iter().any(|p| p.ends_with("extra.dip")));
 
-    fs::remove_dir_all(dir).unwrap();
+    remove_temporary_dir(dir);
 }
