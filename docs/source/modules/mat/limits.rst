@@ -85,7 +85,6 @@ Model limits
   model chemical bonding, reactions, phase equilibria, activity, or
   thermodynamic state.
 
-The DIPL shorthand adapter remains deferred. It depends on DIPL support for
-explicit function arguments and call context, and will be delivered as a
-separate optional ``snt-mat-dip`` target rather than coupling ``snt-mat`` to
-DIPL.
+MAT's core has no DIPL dependency. DIPL access is provided by the optional
+``materials`` collection in ``snt-dip`` when built with ``ENABLE_MAT=ON``.
+That adapter calls the public MAT API; ``snt-mat`` itself remains DIPL-free.

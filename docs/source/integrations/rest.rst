@@ -335,3 +335,21 @@ JSON ``error`` string. For example:
 .. code-block:: json
 
    {"error":"Missing required query parameter: expression"}
+
+Current limitations and differences
+-----------------------------------
+
+The HTTP API is command-oriented rather than a remote wrapper for the complete
+native object model:
+
+- Requests evaluate inline sources or uploaded project bundles. The server does
+  not load saved DIPH5 inputs for re-evaluation, expose server-side source
+  paths, generate static parameter source, run formatters or linters, extract
+  scientific file patterns, run adapters, or register host callbacks.
+- DIP inspection returns evaluated values and report-ready relationships, but
+  it does not expose the full semantic schema hierarchy or override-preview
+  APIs. Use the CLI, Python, or C++ interfaces for those workflows.
+- Optional DIPL function collections can be named per request. Arbitrary host
+  callbacks cannot be supplied over HTTP.
+- PUQ uncertainty is returned through formatted quantity text rather than as a
+  separate uncertainty field.

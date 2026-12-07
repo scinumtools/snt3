@@ -13,6 +13,25 @@
 .highlight .-DIP-Unit { color: #607d8b; }
 .highlight .-DIP-Comment { color: #fb8c00; font-style: italic; }
 
+/* Center support statuses and keep feature labels easy to scan. */
+.feature-matrix-scroll {
+  overflow-x: auto;
+}
+
+.feature-matrix {
+  min-width: 54rem;
+}
+
+.feature-matrix th:not(:first-child),
+.feature-matrix td:not(:first-child) {
+  text-align: center;
+}
+
+.feature-matrix td:first-child,
+.feature-matrix th:first-child {
+  text-align: left;
+}
+
 /* Keep the transparent wordmark legible within the RTD sidebar header. */
 .wy-side-nav-search .logo {
   width: 100%;

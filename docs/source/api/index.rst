@@ -90,7 +90,8 @@ template helpers, and the recursive ``core::_array_to_string`` helpers are
 omitted. The VAL page also omits the string-array template specialization
 to avoid duplicate documentation links. MAT is included as a standalone C++
 module with native and command-oriented Python APIs, REST, MCP, C ABI, Rust,
-and WebAssembly integrations; its DIPL adapter is deferred.
+and WebAssembly integrations; DIP exposes its calculations through the
+optional materials function collection.
 
 The :doc:`C++ adapter reference <cpp/dip/adapter>` lists ``Adapter``,
 ``AdapterContext``, and the three ``run_adapter*`` functions.

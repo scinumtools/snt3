@@ -159,6 +159,9 @@ Compared with the canonical C++ implementation:
 - Standalone formatter, validator, and linter helpers are not exposed.
   Parsing still validates the model. Use ``snt dip format``, ``snt dip
   validate``, ``snt dip lint``, or the C++ tooling API for those operations.
+- EXS composition graphs are available only through recorded DIP dependency
+  events. Python does not expose a standalone EXS solver, operator registry,
+  or settings API.
 
 Binding reference
 -----------------

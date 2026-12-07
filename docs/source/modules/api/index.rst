@@ -27,16 +27,13 @@ and the REST MAT endpoints.
   requirements, and the boundary above the native modules.
 * :doc:`Getting started <getting-started>` — configure and execute a first
   application command.
-* :doc:`Workflows <workflows>` — PUQ conversion, typed MAT evaluation, and DIP
-  parsing tasks.
-* :doc:`PUQ commands <puq>` — evaluate, convert, and inspect PUEL quantities
-  and list definitions.
-* :doc:`MAT commands <mat>` — evaluate elements, substances, and materials
-  through the application facade.
-* :doc:`DIP commands <dip>` — parse DIPL, describe values, preview overrides,
-  load and save DIPH5, and generate outputs.
 * :doc:`Limits and compatibility <limits>` — result, persistence, build, and
   interface boundaries.
+
+PUQ, MAT, and DIP command families, together with persistence, inspection,
+export, reporting, and source tooling, are compared by interface in the
+:ref:`feature matrix <api-feature-matrix>` below. Each feature link opens its
+detailed command topic.
 
 .. toctree::
    :maxdepth: 1
@@ -50,17 +47,19 @@ and the REST MAT endpoints.
    dip
    limits
 
-Interfaces
-~~~~~~~~~~
+.. _api-feature-matrix:
 
-The C++ command objects above are the canonical application facade. The same
-operations are exposed to applications through these interface guides:
+Feature matrix
+~~~~~~~~~~~~~~
 
-* :doc:`Python application API <../../api/python_api>` — generated
-  ``scinumtools3.api`` declarations for PUQ, MAT, and DIP commands.
-* :doc:`Command line <../../integrations/cli>` — the ``snt`` command groups
-  that consume the application facade.
-* :doc:`REST service <../../integrations/rest>` — HTTP endpoints backed by the
-  same application operations.
-* :doc:`MCP server <../../integrations/mcp>` — tool-oriented access to PUQ,
-  MAT, and DIP operations.
+The table compares the application-facing workflows implemented by the command
+facade, including typed results, persistence, inspection, export, reports, and
+source tooling. Stable feature IDs link to a compact description and example
+below the table. Column headings link to the Python facade, CLI, REST, MCP, and
+CMake interfaces, including their current limitations. The GUI Viewer, C ABI,
+Rust, and WebAssembly bindings use the native modules rather than this facade
+and are compared on the corresponding module pages. The Python column records
+the ``scinumtools3.api`` facade; native Python DIP inspection and report APIs
+are described on the DIP pages.
+
+.. feature-matrix:: api

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 305" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 390" role="img" aria-labelledby="title description">
   <title id="title">SciNumTools C++ module dependencies</title>
-  <desc id="description">CORE leads to VAL. VAL and EXS lead to PUQ. PUQ leads to MAT and DIP. DIP and, when enabled, MAT lead to API. Redundant direct dependencies are omitted.</desc>
+  <desc id="description">CORE leads to VAL. VAL and EXS lead to PUQ. PUQ leads to MAT and DIP. MAT optionally leads to DIP through its materials function collection. DIP and the HDF5 C library feed the snt-dip-hdf5 adapter, which leads to API. Redundant direct dependencies are omitted.</desc>
   <defs>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse">
       <path d="M1 1 L8 5 L1 9" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -12,46 +12,62 @@
     .name { font: 700 20px system-ui, sans-serif; fill: #14243b; }
     .detail { font: 13px system-ui, sans-serif; fill: #40536b; }
     .edge { fill: none; stroke: #64748b; stroke-width: 2.5; marker-end: url(#arrow); }
+    .edge-label { font: 12px system-ui, sans-serif; fill: #52637a; }
     .optional { stroke-dasharray: 6 5; }
   </style>
 
   <text class="title" x="30" y="38">C++ module dependencies</text>
   <text class="note" x="30" y="62">Arrows point to modules built on the preceding layer; redundant links are omitted.</text>
+  <text class="note" x="30" y="82">Dashed links depend on an optional build feature.</text>
 
-  <path class="edge" d="M180 172 C208 172 211 140 239 140"/>
-  <path class="edge" d="M390 140 C426 140 439 172 474 172"/>
-  <path class="edge" d="M390 250 C431 250 440 190 474 190"/>
-  <path class="edge" d="M625 172 C662 172 669 140 704 140"/>
-  <path class="edge" d="M625 194 C661 194 670 250 704 250"/>
-  <path class="edge" d="M855 250 H969"/>
-  <path class="edge optional" d="M855 140 C920 140 920 230 969 230"/>
-  <text class="note" x="900" y="117">ENABLE_MAT</text>
+  <path class="edge" d="M190 260 C216 260 224 192 250 181"/>
+  <path class="edge" d="M400 180 C430 180 443 225 470 238"/>
+  <path class="edge" d="M400 320 C432 320 442 276 470 266"/>
+  <path class="edge" d="M620 248 C651 248 658 162 690 149"/>
+  <path class="edge" d="M620 262 C651 262 658 306 690 309"/>
+  <path class="edge optional" d="M770 186 V274"/>
+  <path class="edge" d="M850 309 H920"/>
+  <path class="edge" d="M1010 206 V274"/>
+  <path class="edge" d="M1100 309 H1170"/>
 
-  <rect x="30" y="146" width="150" height="70" rx="13" fill="#edf2f8" stroke="#b9c8d9" stroke-width="1.5"/>
-  <text class="name" x="48" y="175">CORE</text>
-  <text class="detail" x="48" y="197">Shared utilities</text>
+  <text class="edge-label" x="782" y="225">ENABLE_MAT</text>
+  <text class="edge-label" x="782" y="243">materials</text>
+  <text class="edge-label" x="873" y="299">adapter</text>
+  <text class="edge-label" x="1022" y="245">HDF5 C API</text>
 
-  <rect x="240" y="105" width="150" height="70" rx="13" fill="#e8f4f5" stroke="#9acdd1" stroke-width="1.5"/>
-  <text class="name" x="258" y="134">VAL</text>
-  <text class="detail" x="258" y="156">Values</text>
+  <rect x="40" y="225" width="150" height="70" rx="13" fill="#edf2f8" stroke="#b9c8d9" stroke-width="1.5"/>
+  <text class="name" x="58" y="254">CORE</text>
+  <text class="detail" x="58" y="276">Shared utilities</text>
 
-  <rect x="240" y="215" width="150" height="70" rx="13" fill="#e8f4f5" stroke="#9acdd1" stroke-width="1.5"/>
-  <text class="name" x="258" y="244">EXS</text>
-  <text class="detail" x="258" y="266">Expressions</text>
+  <rect x="250" y="145" width="150" height="70" rx="13" fill="#e8f4f5" stroke="#9acdd1" stroke-width="1.5"/>
+  <text class="name" x="268" y="174">VAL</text>
+  <text class="detail" x="268" y="196">Values</text>
 
-  <rect x="475" y="146" width="150" height="70" rx="13" fill="#e8eefb" stroke="#a9bce6" stroke-width="1.5"/>
-  <text class="name" x="493" y="175">PUQ</text>
-  <text class="detail" x="493" y="197">Units &amp; quantities</text>
+  <rect x="250" y="285" width="150" height="70" rx="13" fill="#e8f4f5" stroke="#9acdd1" stroke-width="1.5"/>
+  <text class="name" x="268" y="314">EXS</text>
+  <text class="detail" x="268" y="336">Expressions</text>
 
-  <rect x="705" y="105" width="150" height="70" rx="13" fill="#f5f2f9" stroke="#c8b8d9" stroke-width="1.5"/>
-  <text class="name" x="723" y="134">MAT</text>
-  <text class="detail" x="723" y="156">Materials &amp; composition</text>
+  <rect x="470" y="220" width="150" height="70" rx="13" fill="#e8eefb" stroke="#a9bce6" stroke-width="1.5"/>
+  <text class="name" x="488" y="249">PUQ</text>
+  <text class="detail" x="488" y="271">Units &amp; quantities</text>
 
-  <rect x="705" y="215" width="150" height="70" rx="13" fill="#e8f1fc" stroke="#a3c0e6" stroke-width="1.5"/>
-  <text class="name" x="723" y="244">DIP</text>
-  <text class="detail" x="723" y="266">Parameters &amp; reports</text>
+  <rect x="690" y="110" width="160" height="76" rx="13" fill="#f5f2f9" stroke="#c8b8d9" stroke-width="1.5"/>
+  <text class="name" x="708" y="139">MAT</text>
+  <text class="detail" x="708" y="161">Materials &amp; composition</text>
 
-  <rect x="970" y="215" width="150" height="70" rx="13" fill="#eaf5ed" stroke="#a9cfb2" stroke-width="1.5"/>
-  <text class="name" x="988" y="244">API</text>
-  <text class="detail" x="988" y="266">Application access</text>
+  <rect x="690" y="274" width="160" height="70" rx="13" fill="#e8f1fc" stroke="#a3c0e6" stroke-width="1.5"/>
+  <text class="name" x="708" y="303">DIP</text>
+  <text class="detail" x="708" y="325">DIPL, projects &amp; reports</text>
+
+  <rect x="920" y="150" width="180" height="56" rx="13" fill="#f1f4f8" stroke="#b7c2cf" stroke-width="1.5"/>
+  <text class="name" x="938" y="177">HDF5</text>
+  <text class="detail" x="938" y="195">External C library</text>
+
+  <rect x="920" y="274" width="180" height="70" rx="13" fill="#e8f1fc" stroke="#a3c0e6" stroke-width="1.5"/>
+  <text class="name" x="938" y="303">DIP HDF5</text>
+  <text class="detail" x="938" y="325">DIPH5, patterns &amp; values</text>
+
+  <rect x="1170" y="274" width="150" height="70" rx="13" fill="#eaf5ed" stroke="#a9cfb2" stroke-width="1.5"/>
+  <text class="name" x="1188" y="303">API</text>
+  <text class="detail" x="1188" y="325">Application access</text>
 </svg>

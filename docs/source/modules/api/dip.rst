@@ -56,6 +56,23 @@ environment. Output validation must succeed before saving. See
 :doc:`DIP environment persistence <../dip/persistence>` for the format and its
 limitations.
 
+Recording dependency provenance
+-------------------------------
+
+Call ``argument_record_dependency_graph()`` before ``execute()`` to retain the
+effective reads used by calculations. The recorded graph is available to
+inspection and is included in a saved DIPH5 snapshot. Semantic descriptions
+and candidate previews can request the same recording through the
+``DIPSemantic`` constructor.
+
+.. code-block:: cpp
+
+   snt::api::DIPParse parse;
+   parse.argument_add("project", {"DIPfile"});
+   parse.argument_record_dependency_graph();
+   parse.argument_save("project.diph5");
+   parse.execute();
+
 Comparing DIPH5 snapshots
 -------------------------
 
@@ -169,6 +186,35 @@ environment loaded from DIPH5, with only the provenance retained in that
 file. See :doc:`C++ report generation <../dip/report>` for cover options,
 report content, and a DIPH5 example, or the :ref:`CreateReport example
 <dip-create-report-example>` for a generated PDF.
+
+Validating, formatting, and guided setup
+----------------------------------------
+
+The source-tooling workflows used by ``snt dip`` are also available through
+the API module. ``validate_dip_file`` checks a DIPL file or DIPfile project
+through the native parser, ``lint_dip_file`` adds advisory findings, and
+``format_dip_file`` returns canonical text without changing values or
+declaration order. ``DIPSetup`` collects guided setup answers, validates the
+combined overrides, and saves or registers them as one project override.
+
+.. code-block:: cpp
+
+   #include <snt/api/dip_format.h>
+   #include <snt/api/dip_lint.h>
+   #include <snt/api/dip_setup.h>
+   #include <snt/api/dip_validate.h>
+
+   auto validation = snt::api::validate_dip_file("config.dip");
+   auto lint = snt::api::lint_dip_file("config.dip");
+   std::string formatted = snt::api::format_dip_file("config.dip");
+
+   snt::api::DIPSetup setup("DIPfile");
+   setup.answer("simulation.steps", "200");
+   auto candidate = setup.preview();
+   setup.save_and_register("setup-overrides.dip");
+
+See the :doc:`developer-tools guide <../../integrations/devtools>` for the
+matching CLI commands and their output contracts.
 
 The :doc:`generated DIP command declarations <../../api/cpp/api/dip>` and
 :ref:`report declaration <cpp-api-report-generation>` provide the member

@@ -37,8 +37,8 @@ qualified names remain valid Sphinx cross-reference targets. Functions defined
 outside their headers are selected using their declaration location.
 Private members and the
 implementation helpers listed in `EXCLUDE_SYMBOLS` in `docs/Doxyfile` are
-omitted. MAT is documented as a standalone C++ module with its DIPL adapter
-deferred.
+omitted. MAT is documented as a standalone C++ module; DIP's optional materials
+collection is documented with the DIP function collections.
 
 The HTML target rebuilds Sphinx's environment (`-E`) after regenerating
 Doxygen XML. This prevents stale C++ cross-references after API declarations

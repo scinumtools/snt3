@@ -16,10 +16,14 @@ higher-level modules, including DIP parameter values.
   representation, storage types, and operations.
 * :doc:`Getting started <getting-started>` — construct, format, and inspect a
   typed value.
-* :doc:`Workflows <workflows>` — arithmetic, casting, shape inspection, and
-  formatting.
 * :doc:`Limits and compatibility <limits>` — shape, storage, binding, and
   interface boundaries.
+
+Typed values, conversion, arithmetic, slicing, mathematical operations, and
+formatting are compared by interface in the :ref:`feature matrix
+<val-feature-matrix>` below. VAL is a native C++ layer: higher-level bindings
+convert ordinary scalars and arrays at their boundaries, so there is no
+standalone VAL binding, CLI, REST, MCP, or CMake workflow.
 
 .. toctree::
    :maxdepth: 1
@@ -30,6 +34,17 @@ higher-level modules, including DIP parameter values.
    workflows
    limits
 
-Language bindings use ordinary native values at their public boundaries; VAL
-is primarily a C++ implementation layer.
+.. _val-feature-matrix:
+
+Feature matrix
+--------------
+
+The table compares the value-layer workflows that make VAL useful to the other
+modules: typed storage, explicit conversion, arithmetic, slicing,
+mathematical operations, and shape-aware formatting. Stable feature IDs link
+to a compact description and example below the table. Column headings link to
+Python, CLI, and CMake interfaces so their lack of a standalone VAL surface is
+explicit.
+
+.. feature-matrix:: val
 

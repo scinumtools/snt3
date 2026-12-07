@@ -26,14 +26,12 @@ as other SciNumTools expression languages.
   array, and uncertainty model.
 * :doc:`Getting started <getting-started>` — construct, convert, and format a
   first native quantity.
-* :doc:`Workflows <workflows>` — combine calculation, conversion, and unit
-  validation into task-oriented examples.
-* :doc:`PUEL calculation <calculation>` — evaluate unit-aware expressions
-  with the PUQ calculator.
-* :doc:`Conversion and unit systems <conversion>` — convert compatible
-  quantities and work with unit-system context.
 * :doc:`Limits and compatibility <limits>` — dimensional, uncertainty, array,
   and interface boundaries.
+
+Calculation, conversion, workflows, arrays, uncertainty, and unit catalogs are
+compared by interface in the :ref:`feature matrix <puq-feature-matrix>` below;
+each feature link opens its detailed topic.
 
 .. toctree::
    :maxdepth: 1
@@ -46,23 +44,6 @@ as other SciNumTools expression languages.
    conversion
    limits
 
-Interfaces
-~~~~~~~~~~
-
-The C++ API above is the native implementation. Applications can use PUQ
-through any of the following interfaces:
-
-* :doc:`Python <interfaces/python>` — native quantities, unit systems, arrays,
-  uncertainties, and NumPy conversion.
-* :doc:`C ABI <interfaces/c>` — opaque quantity handles, conversion,
-  formatting, and ownership.
-* :doc:`Rust <interfaces/rust>` — PUQ expressions where DIP and MAT accept
-  dimensional values; no standalone safe quantity type is exposed.
-* :doc:`WebAssembly and JavaScript <interfaces/web>` — browser-side conversion
-  using the same C++ implementation.
-* :doc:`Command line <interfaces/cli>` — evaluate, convert, and inspect
-  quantities with ``snt puq``.
-
 .. toctree::
    :maxdepth: 1
    :hidden:
@@ -72,4 +53,18 @@ through any of the following interfaces:
    interfaces/rust
    interfaces/web
    interfaces/cli
+
+.. _puq-feature-matrix:
+
+Feature matrix
+~~~~~~~~~~~~~~
+
+The table compares the end-to-end workflows that make PUQ useful in an
+application: retained unit-aware values, contextual conversion, uncertainty
+handling, and array-oriented inspection. Stable feature IDs link to a compact
+description and example below the table. Column headings link to language
+bindings and application interfaces (CLI, GUI viewer, REST, MCP, and CMake),
+including their current limitations.
+
+.. feature-matrix:: puq
 

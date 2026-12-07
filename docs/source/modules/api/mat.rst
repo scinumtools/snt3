@@ -35,6 +35,20 @@ with ``ENABLE_MAT=ON``, ``snt-api`` links ``snt-mat`` and the CLI links only
 ``snt-api``. When MAT is disabled, its facade source and CLI command are
 excluded and the command reports the required configuration option.
 
+JSON serialization for services
+-------------------------------
+
+``mat_element_json``, ``mat_substance_json``, and ``mat_material_json``
+serialize the typed results without reparsing CLI text. REST, MCP, C, Rust,
+and Web integrations use this representation to preserve the same element,
+composition, isotope, and matter fields:
+
+.. code-block:: cpp
+
+   #include <snt/api/mat_json.h>
+
+   std::string json = snt::api::mat_substance_json(result);
+
 See :doc:`MAT model and formula syntax <../mat/model>` and :doc:`physical
 assumptions and limits <../mat/limits>` for the model and conventions, the
 :doc:`CLI guide <../../integrations/cli>` for command usage, and the

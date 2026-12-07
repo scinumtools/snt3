@@ -98,3 +98,22 @@ For lower-level use, invoke the installed executable directly. The
        OUTPUT_STRIP_TRAILING_WHITESPACE
        COMMAND_ERROR_IS_FATAL ANY
    )
+
+Current limitations and differences
+-----------------------------------
+
+``snt_dip_get`` is deliberately smaller than the command line or native API:
+
+- It reads one scalar DIPL value at configure time. Arrays, quantities with
+  units, whole-project inspection, DIPH5 persistence, schema contracts,
+  previews, reports, exports, scientific file patterns, host callbacks, and
+  adapters are not available through the CMake helper.
+- Evaluation validates the requested input and its dependencies, but there is
+  no formatter or linter interface. Use ``snt dip format`` and ``snt dip lint``
+  when those results are needed.
+- Inline and file-based overrides are supported. The helper exposes the
+  selected value as a normal CMake variable rather than a persistent DIP
+  environment.
+- The helper does not expose the API command facade, the EXS solver, or the VAL
+  value layer. C++ projects can link the installed ``snt-api``, ``snt-exs``,
+  or ``snt-val`` targets directly when they need those libraries.

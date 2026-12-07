@@ -95,6 +95,17 @@ When adding or changing a DIPL function collection, update the shared collection
 catalog in the Sphinx native guide. Follow the joint catalog and peer-section
 structure required by `docs/AGENTS.md`.
 
+# Sphinx feature matrices
+
+The PUQ, MAT, DIP, API, EXS, and VAL landing-page feature matrices are generated
+from `docs/source/_data/feature_matrix.json` by the `feature-matrix` directive.
+The catalog is the source of truth: update it, including stable feature IDs,
+descriptions, examples, and language/application interface links, in the same
+change whenever implementation support changes. Do not hand-edit a rendered
+matrix. The matrix is the landing page's interface reference, so these modules
+do not also have a separate `Interfaces` section. Follow the full matrix rules
+in `docs/AGENTS.md`.
+
 # Language specification boundary
 
 DIPL and PUEL specifications describe language syntax and semantics, with

@@ -21,18 +21,15 @@ and evaluation steps let those modules share expression infrastructure.
   settings, and composition graphs.
 * :doc:`Getting started <getting-started>` — evaluate a first expression with
   the default atom and operators.
-* :doc:`Workflows <workflows>` — evaluate, inspect structure, replace operator
-  configuration, and pass application settings.
-* :doc:`Solver usage and composition graphs <basic-usage>` — the detailed
-  evaluation path and graph semantics.
-* :doc:`Operators and evaluation order <operators-and-order>` — choose
-  operator symbols and specify the order in which operations run.
-* :doc:`Custom atoms and operations <custom-operations>` — add a new
-  operator, its evaluation step, and application-specific atom behavior.
-* :doc:`Solver settings <settings>` — pass application data to atom
-  parsing and operator evaluation.
 * :doc:`Limits and compatibility <limits>` — expression, extension, graph, and
   interface boundaries.
+
+Default evaluation, composition graphs, operator configuration, custom atoms,
+application settings, and named functions are compared by interface in the
+:ref:`feature matrix <exs-feature-matrix>` below. EXS is native C++
+infrastructure: Python and the GUI Viewer expose recorded composition graphs
+through DIP, but there is no standalone EXS binding, CLI, REST, MCP, or CMake
+workflow.
 
 .. toctree::
    :maxdepth: 1
@@ -46,3 +43,17 @@ and evaluation steps let those modules share expression infrastructure.
    custom-operations
    settings
    limits
+
+.. _exs-feature-matrix:
+
+Feature matrix
+~~~~~~~~~~~~~~
+
+The table compares the expression-engine workflows that applications build
+with EXS: default evaluation, syntactic structure, operator configuration,
+custom values and operations, and application settings. Stable feature IDs
+link to a compact description and example below the table. Column headings
+link to Python, CLI, GUI Viewer, and CMake interfaces, including where each
+interface stops short of the standalone solver API.
+
+.. feature-matrix:: exs

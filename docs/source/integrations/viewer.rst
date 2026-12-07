@@ -217,3 +217,22 @@ datasets are not yet available.
 
 For the C++ inspection functions behind these views, see
 :doc:`DIP inspection <../modules/dip/inspection>`.
+
+Current limitations and differences
+-----------------------------------
+
+The GUI Viewer is optimized for interactive review rather than automation:
+
+- Schema definitions and applied schemas can be browsed, but the complete
+  semantic schema hierarchy and override-contract APIs are not presented as a
+  dedicated workflow.
+- Override sources can be edited and their evaluated effect inspected, but
+  candidate previews remain interactive rather than exposing the full native
+  preview record for scripts.
+- **Check** validates and **Format** formats DIPL source. Linting is not exposed
+  in the viewer; use ``snt dip lint`` for advisory findings.
+- Host callback registration, adapters, and scientific file-pattern
+  extraction are not viewer operations. Use the native, Python, C, Rust, or CLI
+  interface as appropriate.
+- Graph tabs render retained EXS composition recorded by DIP. The viewer does
+  not expose a standalone EXS solver, operator configuration, or extension API.

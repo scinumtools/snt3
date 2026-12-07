@@ -43,15 +43,22 @@ This file applies to `docs/` and all of its subdirectories.
 - Do not place every major section in the module index. The Sphinx RTD sidebar
   promotes page-level headings into navigation, which makes the sidebar list
   section headings instead of subpage titles.
-- Place the normal module-subpage toctree before the `Interfaces` heading and
-  the interface toctree after it. List the Python, C ABI, Rust, WebAssembly,
-  and command-line pages directly in that toctree. Otherwise Sphinx groups
-  every module subpage under the `Interfaces` heading in the sidebar.
+- Place the normal module-subpage toctree first, followed by the hidden
+  interface toctree. List the Python, C ABI, Rust, WebAssembly, and
+  command-line pages directly in the latter. The feature matrix links those
+  pages, so do not add an `Interfaces` heading to PUQ, MAT, DIP, API, EXS, or
+  VAL.
 - Use one underline style for the page title and a distinct deeper style for
   sections. Never reuse the page-title underline marker for sibling sections.
-- PUQ, DIP, and MAT landing pages must present their native C++ features first
-  and then an `Interfaces` section with the same ordered list of direct links:
-  Python, C ABI, Rust, WebAssembly and JavaScript, and Command line.
+- PUQ, MAT, DIP, API, EXS, and VAL landing pages present their native C++
+  features first and then a `Feature matrix` section. Its columns link to the
+  language bindings and application interfaces that directly support each
+  module; do not force modules with smaller public surfaces to share PUQ's
+  column set.
+- Keep the landing-page bullet menu to orientation links only: Concepts and
+  model, Getting started, and Limits and compatibility. Do not repeat detailed
+  topics or interfaces that the feature matrix already lists and links. Keep
+  those pages in the hidden toctree and reachable from their feature row.
 
 The MAT module uses these subpages: `model` (Concepts and model), `usage`
 (Getting started), `workflows`, `matter`, and `limits`, plus the direct
@@ -85,13 +92,15 @@ directory, not headings that turn the module index into a second manual.
    too large for the workflow page.
 7. `Limits and compatibility` — physical, semantic, persistence, platform, and
    interface boundaries. This is always the last content page.
-8. `Interfaces` — always the final section of the module landing page. Link
-   directly to Python, C ABI, Rust, WebAssembly and JavaScript, and Command
-   line; do not create an interface landing page.
+8. `Feature matrix` — a generated comparison of implementation workflows and
+   language/application interface support. The stable feature IDs in its first
+   column link to descriptions and examples below the table, and the interface
+   columns link to their binding or integration page. Do not add a separate
+   `Interfaces` heading or an interface landing page.
 
-- Keep the page order consistent across PUQ, MAT, and DIP. A module may omit an
-  optional layer, but it must not move `Limits and compatibility` or
-  `Interfaces` earlier.
+- Keep the page order consistent across PUQ, MAT, DIP, API, EXS, and VAL. A
+  module may omit an optional layer, but it must not move `Limits and
+  compatibility` or `Feature matrix` earlier.
 - PUQ uses `quantities` for Concepts and model, `getting-started`, `workflows`,
   `calculation` and `conversion` for detailed topics, and `limits`.
 - MAT uses `model` for Concepts and model, `usage` for Getting started,
@@ -100,28 +109,58 @@ directory, not headings that turn the module index into a second manual.
   detailed parsing and environment topic, its project/inspection/persistence/
   generation/adapter/report/tooling pages, and `limits`.
 - API uses `concepts`, `getting-started`, `workflows`, the PUQ/MAT/DIP command
-  pages as detailed topics, and `limits`. Its `Interfaces` section links
-  directly to the Python application API, command line, REST, and MCP guides;
-  do not duplicate those guides as API-module subpages.
-- A new detailed topic goes between `Workflows` and `Limits and compatibility`;
-  a new interface goes after `Limits and compatibility` in the final interface
-  section.
+  pages as detailed topics, and `limits`. Its feature matrix links directly to
+  the Python application API, command line, REST, MCP, and CMake guides; do not
+  duplicate those guides as API-module subpages or add an `Interfaces` section.
+- A new detailed topic goes between `Workflows` and `Limits and compatibility`.
+  Add a new interface to the hidden interface toctree and to the feature matrix
+  catalog when it supports the module.
+
+## Feature matrices
+
+- The PUQ, MAT, DIP, API, EXS, and VAL landing pages end with `Limits and
+  compatibility` followed by `Feature matrix`. The matrix gives users a quick
+  implementation-level comparison without duplicating DIPL or PUEL language
+  syntax.
+- The table is generated at build time by the `feature-matrix` directive from
+  `docs/source/_data/feature_matrix.json`. Do not hand-maintain a rendered
+  copy in the RST pages.
+- Keep each row focused on an end-to-end workflow and the value it adds, not on
+  a symbol inventory. Use a stable module-prefixed ID such as `DIP-13`, link
+  that ID to the description and minimal example under the table, and link the
+  description to the canonical Sphinx page that explains the feature. Cover
+  every user-facing capability that has its own detailed-topic page, including
+  DIP scientific file patterns and traceability.
+- Interface columns are module-specific. PUQ, MAT, and DIP cover the full set
+  of language bindings (C++, Python, C ABI, Rust, WebAssembly/JavaScript) and
+  application interfaces (CLI, GUI Viewer, REST, MCP, CMake). API covers C++,
+  Python, CLI, REST, MCP, and CMake because the viewer and native bindings use
+  the underlying modules rather than the command facade. EXS covers C++ plus
+  the Python, CLI, GUI Viewer, and CMake surfaces that expose or deliberately
+  omit the solver. VAL covers C++, Python, CLI, and CMake. Link every
+  application-interface heading to its integration guide.
+- Support values are `yes`, `partial`, or `no`. Use `partial` only when the
+  linked binding or integration page's `Current limitations and differences`
+  section explains the restriction. Keep module-specific rows instead of
+  forcing every module to share the same matrix.
+- When a feature or interface support changes, update the shared catalog in the
+  same change. The generated matrix and its links are checked by the docs tests
+  and the warning-as-error Sphinx build.
 
 ### Reduced modules
 
-CORE, VAL, and EXS use the same ordering with only the layers that apply:
+CORE uses the same ordering with only the layers that apply:
 
-- CORE and VAL have `Overview` (the module index), `Concepts and model`,
-  `Getting started`, `Workflows`, and `Limits and compatibility`. They do not
-  expose public binding interfaces, so do not invent an `Interfaces` section
-  for them.
-- EXS has `Overview` (the module index), `Concepts and model`,
-  `Getting started`, `Workflows`, its solver/operator/settings detailed topics,
-  and `Limits and compatibility`. Its existing `basic-usage` page is the
-  detailed solver-and-composition-graph topic, not the first-run guide.
-- A reduced module ends with `Limits and compatibility`. Keep API-reference or
-  example links inline in the relevant topic pages instead of creating a
-  `References` landing section.
+- CORE has `Overview` (the module index), `Concepts and model`, `Getting
+  started`, `Workflows`, and `Limits and compatibility`. It does not expose
+  public binding interfaces, so do not invent an `Interfaces` section for it.
+- CORE ends with `Limits and compatibility`. Keep API-reference or example
+  links inline in the relevant topic pages instead of creating a `References`
+  landing section.
+- VAL and EXS are not reduced modules for matrix purposes: they retain their
+  native topic pages and end with a feature matrix whose columns are limited to
+  their actual public surfaces. EXS keeps `basic-usage` as the detailed
+  solver-and-composition-graph topic, not the first-run guide.
 
 ## Language specifications: scope and precedence
 

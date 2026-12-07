@@ -61,7 +61,9 @@ except ImportError as exc:
 extensions = [
    'sphinx.ext.autodoc',
    'breathe',
+   'breathe_workarounds',
    'cpp_topics',
+   'feature_matrix',
 ]
 
 sys.path.insert(0, os.path.join(_docs_root, 'docs', 'source', '_ext'))

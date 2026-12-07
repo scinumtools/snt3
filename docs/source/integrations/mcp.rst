@@ -308,3 +308,22 @@ Run the native integration suite with a standard-library Python client:
 
 The HTTP test requires permission to bind a loopback socket. With
 ``ENABLE_UNIT_TESTS=ON``, CTest also registers ``cli.mcp`` and ``cli.mcp.help``.
+
+Current limitations and differences
+-----------------------------------
+
+MCP exposes task-oriented tools rather than every native API:
+
+- Tools inspect bounded value details, source metadata, schemas, and recorded
+  dependencies, but do not expose the complete semantic inspection hierarchy.
+  Use ``dipl_describe``, ``dipl_schemas``, and ``dipl_sources`` for the
+  available views.
+- Saved snapshots are immutable candidates. They retain evaluated values,
+  provenance, and dependency data, but cannot be re-evaluated with new
+  overrides or restore executable schema definitions.
+- Named function collections such as ``materials`` can be enabled. Arbitrary
+  host callback registration, source editing, DIPL formatting and linting,
+  scientific file-pattern extraction, adapters, and PDF compilation are not
+  exposed.
+- PUQ uncertainty is available through formatted quantity results rather than a
+  separate uncertainty field.
