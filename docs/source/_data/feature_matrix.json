@@ -769,13 +769,19 @@
   },
   "val": {
     "caption": "VAL implementation support by interface",
-    "widths": [8, 8, 9, 9, 9],
+    "widths": [10, 10, 18, 14, 14],
     "interfaces": [
       {"id": "cpp", "label": "C++"},
       {"id": "python", "label": "Python", "doc": "../../api/python_val"},
       {"id": "cli", "label": "CLI", "doc": "../../integrations/cli"},
       {"id": "cmake", "label": "CMake", "doc": "../../integrations/cmake"}
     ],
+    "boundary_labels": {
+      "python": "native types",
+      "cli": "text",
+      "cmake": "string"
+    },
+    "boundary_note": "Python, CLI, and CMake do not expose a standalone VAL API. Their cells show the value representation used at each boundary: native Python types, CLI text, and CMake strings.",
     "features": [
       {
         "id": "VAL-01",

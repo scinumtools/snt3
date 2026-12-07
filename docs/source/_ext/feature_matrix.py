@@ -47,6 +47,28 @@ class FeatureMatrixDirective(SphinxDirective):
         interface_ids = [item["id"] for item in interfaces]
         if len(interface_ids) != len(set(interface_ids)):
             raise self.error(f"feature matrix {module!r} repeats an interface id")
+        boundary_labels = spec.get("boundary_labels", {})
+        if not isinstance(boundary_labels, dict):
+            raise self.error(f"feature matrix {module!r} boundary labels must be an object")
+        unknown_boundaries = set(boundary_labels) - set(interface_ids)
+        if unknown_boundaries:
+            raise self.error(
+                f"feature matrix {module!r} has boundary labels for unknown interfaces: "
+                f"{sorted(unknown_boundaries)}"
+            )
+        for interface_id, label in boundary_labels.items():
+            if not isinstance(label, str) or not label.strip():
+                raise self.error(
+                    f"feature matrix {module!r} has an empty boundary label for "
+                    f"interface {interface_id!r}"
+                )
+        boundary_note = spec.get("boundary_note", "")
+        if not isinstance(boundary_note, str):
+            raise self.error(f"feature matrix {module!r} boundary note must be a string")
+        if boundary_labels and not boundary_note.strip():
+            raise self.error(
+                f"feature matrix {module!r} defines boundary labels without a boundary note"
+            )
         for interface in interfaces:
             if not interface.get("label"):
                 raise self.error(f"feature matrix {module!r} has an interface without a label")
@@ -116,7 +138,11 @@ class FeatureMatrixDirective(SphinxDirective):
             anchor = feature_anchor(feature["id"])
             lines.append(f"      * - :ref:`{feature['id']} <{anchor}>`")
             for interface_id in interface_ids:
-                lines.append(f"        - {STATUS_LABELS[feature['support'][interface_id]]}")
+                status = feature["support"][interface_id]
+                if status == "no" and interface_id in boundary_labels:
+                    lines.append(f"        - {boundary_labels[interface_id]}")
+                else:
+                    lines.append(f"        - {STATUS_LABELS[status]}")
         lines.extend(
             [
                 "",
@@ -126,7 +152,13 @@ class FeatureMatrixDirective(SphinxDirective):
                 "   *Current limitations and differences*; — means no direct API, command, or",
                 "   user-interface operation is available.",
                 "",
-            ".. rubric:: Feature details",
+            ]
+        )
+        if boundary_note:
+            lines.extend([f"   {boundary_note}", ""])
+        lines.extend(
+            [
+                ".. rubric:: Feature details",
                 "",
                 "Each ID from the table identifies one implementation workflow, its user-facing",
                 "value, a canonical description, and, where useful, a minimal example.",

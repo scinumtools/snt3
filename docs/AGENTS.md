@@ -143,6 +143,11 @@ directory, not headings that turn the module index into a second manual.
   linked binding or integration page's `Current limitations and differences`
   section explains the restriction. Keep module-specific rows instead of
   forcing every module to share the same matrix.
+- A module may define `boundary_labels` and `boundary_note` for interfaces
+  that carry its values without exposing a standalone API. These labels replace
+  the `no` dash in those cells; use them only when the transport representation
+  itself is useful to users, as with VAL's native Python types and text/string
+  crossing the CLI and CMake boundaries.
 - When a feature or interface support changes, update the shared catalog in the
   same change. The generated matrix and its links are checked by the docs tests
   and the warning-as-error Sphinx build.

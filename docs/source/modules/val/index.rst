@@ -43,8 +43,8 @@ The table compares the value-layer workflows that make VAL useful to the other
 modules: typed storage, explicit conversion, arithmetic, slicing,
 mathematical operations, and shape-aware formatting. Stable feature IDs link
 to a compact description and example below the table. Column headings link to
-Python, CLI, and CMake interfaces so their lack of a standalone VAL surface is
-explicit.
+Python, CLI, and CMake interfaces; their cells name the value representation
+used by higher-level modules rather than a standalone VAL API.
 
 .. feature-matrix:: val
 

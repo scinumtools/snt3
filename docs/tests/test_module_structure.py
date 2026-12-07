@@ -173,6 +173,13 @@ class FeatureMatrixCatalogTest(unittest.TestCase):
                     set(interface_ids),
                     LANGUAGE_INTERFACES | APPLICATION_INTERFACES,
                 )
+                boundary_labels = spec.get('boundary_labels', {})
+                self.assertLessEqual(set(boundary_labels), set(interface_ids))
+                for label in boundary_labels.values():
+                    self.assertIsInstance(label, str)
+                    self.assertTrue(label.strip())
+                if boundary_labels:
+                    self.assertTrue(spec.get('boundary_note', '').strip())
                 self.assertIn('cpp', interface_ids)
                 if 'viewer' in interface_ids:
                     self.assertEqual(
@@ -199,6 +206,9 @@ class FeatureMatrixCatalogTest(unittest.TestCase):
                         set(feature['support'].values()),
                         {'yes', 'partial', 'no'},
                     )
+                    for interface_id, status in feature['support'].items():
+                        if boundary_labels and status == 'no':
+                            self.assertIn(interface_id, boundary_labels)
                 self.assertLessEqual(REQUIRED_FEATURE_DOCS[module], feature_docs)
 
     def test_partial_support_links_to_limitations_documentation(self):
