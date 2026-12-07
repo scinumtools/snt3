@@ -92,5 +92,12 @@ jobs for commit `1d4d236e` also inform the callback and subprocess rules above.
 # Function collection documentation
 
 When adding or changing a DIPL function collection, update the shared collection
-documentation in both the language specification and native guide. Follow the
-joint catalog and peer-section structure required by `docs/AGENTS.md`.
+catalog in the Sphinx native guide. Follow the joint catalog and peer-section
+structure required by `docs/AGENTS.md`.
+
+# Language specification boundary
+
+DIPL and PUEL specifications describe language syntax and semantics, with
+implementation-neutral examples. Put particular implementation APIs, bindings,
+build options, concrete function collections, and implementation limits in the
+Sphinx documentation. Update a language specification when language rules change.

@@ -137,9 +137,29 @@ value-node references or scalar literals. The C++ callback overload taking
 ``(const Environment&, const FunctionArguments&)`` receives standard value-node
 snapshots; ``FunctionArguments`` aliases ``ValueNode::ListType``. Referenced
 nodes retain their type, array shape, units, and metadata. Literal arguments
-use the existing literal parser to infer an unnamed value node. Environment-only
-callbacks remain supported for calls without explicit arguments. See the
+use the existing literal parser to infer unnamed ``str``, ``bool``, ``int64``,
+or ``float64`` value nodes. Environment-only callbacks remain supported for
+calls without explicit arguments. See the
 DIPL Functions chapter for syntax and supported argument forms.
+
+Register a C++ value callback through the parser:
+
+.. code-block:: cpp
+
+   #include <snt/dip/dip.h>
+   #include <stdexcept>
+
+   snt::dip::DIP parser;
+   parser.add_function_value("echo", [](const snt::dip::Environment&,
+                                       const snt::dip::FunctionArguments& args) -> snt::dip::ValueNodeData {
+       if (args.size() != 1)
+           throw std::invalid_argument("echo requires one argument");
+       return {args[0]->value ? args[0]->value->clone() : nullptr, args[0]->units};
+   });
+
+Value callbacks return ``ValueNodeData``; node-producing callbacks return
+``ValueNode::ListType``. The :doc:`Python interface <interfaces/python>` shows
+the corresponding Python callback API.
 
 The complete class and function reference is available
 in the :doc:`C++ DIP API <../../api/cpp_dip>` documentation.

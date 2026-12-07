@@ -443,9 +443,9 @@ function-argument
   = node-reference [ slice ] | string | boolean | integer [ whitespace PUEL-unit-expression ]
   | float [ whitespace PUEL-unit-expression ] ;
 
-(* SNT reference-implementation extension: calls inside expression wrappers
-   use the surrounding numerical or logical solver for each argument.
-   Direct function-call and function-import arguments remain restricted above. *)
+(* Calls inside expression wrappers evaluate each argument according to the
+   numerical or logical expression context. Direct function-call and
+   function-import arguments use the restricted forms above. *)
 expression-function-call
   = function-name optional-whitespace "(" optional-whitespace
     [ expression-function-arguments ] ")" ;

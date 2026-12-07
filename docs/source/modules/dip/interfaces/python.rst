@@ -41,6 +41,29 @@ Override an input before evaluation:
    env = parser.parse()
    print(env["simulation.steps"].value)  # 200
 
+Register a Python value callback using evaluated ``ValueNode`` arguments:
+
+.. code-block:: python
+
+   from scinumtools3.dip import DIP, ValueNodeData
+
+   def calculate(env, scale, factor):
+       return ValueNodeData(scale.value * factor.value, "cm")
+
+   parser = DIP()
+   parser.add_function_value("calculate", calculate)
+   parser.add_string(
+       "scale float = 10 cm\n"
+       "result float = calculate({?scale}, 2) m\n"
+   )
+   env = parser.parse()
+   print(env["result"].value)  # 0.2
+
+Callbacks receive the environment followed by positional ``ValueNode``
+arguments. They return ``ValueNodeData`` for value functions or a list of
+``ValueNode`` objects for node-producing functions. Environment-only callbacks
+remain supported for calls without explicit arguments.
+
 Common workflows
 ----------------
 
