@@ -69,6 +69,37 @@ value needs its own array shape or prior evaluation.
 The host function is responsible for checking the number and types of its
 arguments. Incompatible arguments MUST cause evaluation to fail.
 
+### Calls inside expressions in the reference implementation
+
+The SNT reference implementation also accepts registered **value functions**
+inside parenthesized numerical and logical expressions. Their arguments may
+contain nested value-function calls and operations supported by the surrounding
+expression solver:
+
+```DIPL
+# With the optional materials collection enabled by the host:
+protons float = (2 * mat_element_protons("Fe") + 1)
+iron bool = (mat_element_protons(mat_element_expression("Fe")) == 26)
+mass float = (2 * mat_substance_component_mass("H2O")) kg
+```
+
+This uses the same registry as direct calls, including application callbacks.
+Arguments evaluate eagerly in source order and arrive as independent, unnamed
+value nodes preserving their evaluated types, shapes, and units. These
+expression snapshots do not retain declaration paths or descriptive metadata.
+Direct calls retain the reference-snapshot behavior described above. Undefined
+expression arguments and undefined function results are rejected. Node-producing
+functions cannot be used as expression operands. String arguments use double
+quotes, with commas and parentheses inside strings preserved for literal parsing.
+Existing built-in operators take precedence over registered function names.
+
+Numerical and logical expressions retain their existing sets of operators.
+For example, the logical solver can compare numerical function results, but
+does not acquire arithmetic operators through function registration. To use a
+numerical calculation in a logical call, calculate it in a numerical node first
+and pass a reference. Direct calls outside expression wrappers continue to use
+the restricted literal/reference argument syntax above.
+
 ### Reference implementation callbacks
 
 C++ functions may accept `(const dip::Environment&, const

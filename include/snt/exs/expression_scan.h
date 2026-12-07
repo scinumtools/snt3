@@ -66,6 +66,8 @@ namespace snt::exs::detail {
                 for (const auto& group : groups)
                     on_group(group);
                 on_operator(type, groups.size(), group_name);
+                // Start with the full operator list again after consuming a token.
+                break;
             }
             if (!matched)
                 expression.shift();

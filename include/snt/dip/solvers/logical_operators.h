@@ -5,7 +5,7 @@
 
 namespace snt::dip {
 
-    /** Operators used to test whether a DIP symbol is defined. */
+    /** DIP-specific expression operators. */
     enum CustomOperatorType {
         DEFINED_OPERATOR = exs::NUM_OPERATOR_TYPES,
         NOT_DEFINED_OPERATOR,
@@ -16,7 +16,8 @@ namespace snt::dip {
         HAS_POSITIVE_OPERATOR,
         HAS_NEGATIVE_OPERATOR,
         HAS_ZERO_OPERATOR,
-        ALL_FINITE_OPERATOR
+        ALL_FINITE_OPERATOR,
+        REGISTERED_FUNCTION_OPERATOR
     };
 
     /** Classification applied to the evaluated numerical value of an operand. */

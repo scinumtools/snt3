@@ -1,26 +1,30 @@
+#include "function_operator.h"
+
+#include <cmath>
 #include <snt/dip/exceptions.h>
-#include <snt/dip/nodes/node_boolean.h>
-#include <snt/dip/nodes/node_float.h>
-#include <snt/dip/nodes/node_integer.h>
-#include <snt/dip/nodes/node_string.h>
 #include <snt/dip/solvers/logical_atom.h>
 #include <snt/dip/solvers/logical_operators.h>
 
-#include <cmath>
-
 namespace {
-    template <typename T>
-    bool classify_number(T number, snt::dip::NumericPredicate predicate) {
+    template <typename T> bool classify_number(T number, snt::dip::NumericPredicate predicate) {
         using snt::dip::NumericPredicate;
         switch (predicate) {
-        case NumericPredicate::Nan: return std::isnan(number);
-        case NumericPredicate::Inf: return std::isinf(number);
-        case NumericPredicate::PosInf: return std::isinf(number) && number > 0;
-        case NumericPredicate::NegInf: return std::isinf(number) && number < 0;
-        case NumericPredicate::Positive: return number > 0;
-        case NumericPredicate::Negative: return number < 0;
-        case NumericPredicate::Zero: return number == 0;
-        case NumericPredicate::AllFinite: return std::isfinite(number);
+        case NumericPredicate::Nan:
+            return std::isnan(number);
+        case NumericPredicate::Inf:
+            return std::isinf(number);
+        case NumericPredicate::PosInf:
+            return std::isinf(number) && number > 0;
+        case NumericPredicate::NegInf:
+            return std::isinf(number) && number < 0;
+        case NumericPredicate::Positive:
+            return number > 0;
+        case NumericPredicate::Negative:
+            return number < 0;
+        case NumericPredicate::Zero:
+            return number == 0;
+        case NumericPredicate::AllFinite:
+            return std::isfinite(number);
         }
         return false;
     }
@@ -38,7 +42,7 @@ namespace {
                 return true;
         return false;
     }
-}
+} // namespace
 
 namespace snt::dip {
     namespace {
@@ -75,49 +79,9 @@ namespace snt::dip {
         return *this;
     }
 
-    ValueNodeData LogicalAtom::from_string(const std::string& s, exs::BaseSettings* settings) {
-        Parser parser({s, {"LOGICAL_ATOM", 0}});
-        LogicalSettings* csettings = static_cast<LogicalSettings*>(settings);
-        if (parser.part_reference()) {
-            std::string request = parser.value_raw.at(0);
-            // resolve relative path
-            if (!request.empty() && request[0] == SIGN_SEPARATOR)
-                request = std::string(1, SIGN_QUERY) + csettings->current.resolve(request).name;
-            // request absolute path
-            return csettings->env->request_node_data(request, RequestType::Reference, s);
-        } else if (parser.part_literal()) {
-            ValueNode::PointerType vnode = nullptr;
-            if (vnode == nullptr)
-                vnode = BooleanNode::is_node(parser);
-            if (vnode == nullptr)
-                vnode = IntegerNode::is_node(parser);
-            if (vnode == nullptr)
-                vnode = FloatNode::is_node(parser);
-            if (vnode == nullptr)
-                vnode = StringNode::is_node(parser);
-            if (vnode == nullptr)
-                throw dip::SolverException(
-                    "Could not determine the value type from the string",
-                    "The string `" + s + "` could not be parsed as a boolean, integer, float, or string value.",
-                    "Check whether the syntax is correct.",
-                    __FILE__,
-                    __LINE__
-                );
-            vnode->set_value();
-            ValueNodeData data;
-            data.value = std::move(vnode->value);
-            if (!vnode->units_raw.empty())
-                data.units = puq::Quantity(vnode->units_raw);
-            return data;
-        } else {
-            throw dip::SolverException(
-                "Could not parse value from a string",
-                "The string `" + s + "` could not be parsed as a reference or literal value.",
-                "Check whether the syntax is correct.",
-                __FILE__,
-                __LINE__
-            );
-        }
+    ValueNodeData LogicalAtom::from_string(const std::string& text, exs::BaseSettings* settings) {
+        const auto& context = *static_cast<LogicalSettings*>(settings);
+        return detail::read_expression_operand(text, *context.env, context.current);
     }
 
     std::string LogicalAtom::to_string() {

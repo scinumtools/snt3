@@ -24,6 +24,9 @@ TEST(DefaultFunctions, OptionalModulesAreAbsentByDefault) {
     dip::DIP nodes;
     nodes.add_string("water mat_substance(\"H2O\")\n");
     EXPECT_THROW(nodes.parse(), dip::EnvironmentException);
+    dip::DIP expression;
+    expression.add_string("protons float = (2 * mat_element_protons(\"Fe\"))\n");
+    EXPECT_THROW(expression.parse(), dip::EnvironmentException);
 }
 
 TEST(DefaultFunctions, UnknownModulesFailWithoutRegisteringFunctions) {
@@ -40,6 +43,36 @@ namespace {
         const auto value = env.request_value("?" + path, dip::RequestType::Reference, unit);
         return val::ArrayValueFloat64(value.get()).get_value(0);
     }
+} // namespace
+
+TEST(DefaultFunctions, MatFunctionsComposeInNumericalAndLogicalExpressions) {
+    dip::DIP parser;
+    parser.load_functions("materials");
+    parser.add_string(R"DIPL(
+formula str = "H2O"
+mass float = (2 * mat_substance_component_mass({?formula})) kg
+protons float = (2 * mat_element_protons("Fe") + sqrt( 9 ))
+iron bool = (mat_element_protons(mat_element_expression("Fe")) == 26 && all_finite(mat_substance_component_mass("H2O")))
+same bool = (mat_element_component_mass("C", false) == mat_element_component_mass("C", false))
+@if (mat_element_protons("Fe") == 26)
+  selected bool = true
+constrained float = 6
+  !condition (mat_element_protons("C") == {.})
+)DIPL");
+    const auto env = parser.parse(true);
+    EXPECT_NEAR(
+        quantity(env, "mass", "u"), 2 * mat::quantity_value(mat::Substance("H2O").get_component_mass(), "u"), 1e-10
+    );
+    EXPECT_DOUBLE_EQ(env["protons"].as<double>(), 55);
+    EXPECT_TRUE(env["iron"].as<bool>());
+    EXPECT_TRUE(env["same"].as<bool>());
+    EXPECT_TRUE(env["selected"].as<bool>());
+    bool found_function = false;
+    for (const auto& event : dip::Inspector(env).graph().events)
+        if (event.composition)
+            for (const auto& node : event.composition->nodes)
+                found_function |= node.text == "mat_substance_component_mass";
+    EXPECT_TRUE(found_function);
 }
 
 TEST(DefaultFunctions, ExplicitMatScalarsPreserveUnits) {
@@ -57,11 +90,17 @@ group
   mass float = mat_substance_component_mass({.formula}) u
 )DIPL");
     const auto env = parser.parse(true);
-    EXPECT_NEAR(quantity(env, "mass", "u"), mat::quantity_value(mat::Substance("H2O").get_component_mass(), "u"), 1e-10);
-    EXPECT_DOUBLE_EQ(env["carbon_mass"].as<double>(), mat::quantity_value(mat::Element("C", 1, false).get_component_mass(), "u"));
+    EXPECT_NEAR(
+        quantity(env, "mass", "u"), mat::quantity_value(mat::Substance("H2O").get_component_mass(), "u"), 1e-10
+    );
+    EXPECT_DOUBLE_EQ(
+        env["carbon_mass"].as<double>(), mat::quantity_value(mat::Element("C", 1, false).get_component_mass(), "u")
+    );
     EXPECT_DOUBLE_EQ(env["protons"].as<double>(), 10);
     EXPECT_DOUBLE_EQ(env["electrons"].as<double>(), 0);
-    EXPECT_DOUBLE_EQ(env["group.mass"].as<double>(), mat::quantity_value(mat::Substance("NaCl").get_component_mass(), "u"));
+    EXPECT_DOUBLE_EQ(
+        env["group.mass"].as<double>(), mat::quantity_value(mat::Substance("NaCl").get_component_mass(), "u")
+    );
 
     bool recorded = false;
     for (const auto& event : dip::Inspector(env).graph().events)
@@ -98,7 +137,8 @@ TEST(DefaultFunctions, MaterialNormalizationAndNaturalSelectionFollowMat) {
         dip::DIP parser;
         parser.load_functions("materials");
         parser.add_string(
-            std::string("norm str = \"") + norm + "\"\n"
+            std::string("norm str = \"") + norm +
+            "\"\n"
             "result float = mat_material_composite_mass(\"2 <H2O> 3 <NaCl>\", {?norm}, false) u\n"
         );
         const auto env = parser.parse();
@@ -154,10 +194,16 @@ TEST(DefaultFunctions, ExplicitModulesPreserveCustomFunctionsAndLoadOnce) {
         parser.add_string("mass float = mat_substance_component_mass(\"H2O\") u\ncustom float = custom()\n");
         const auto env = parser.parse();
         EXPECT_DOUBLE_EQ(env["custom"].as<double>(), 7);
-        EXPECT_EQ(env.functions.get_value_info("custom").id.find("_FUNCTION0"), env.functions.get_value_info("custom").id.size() - 10);
-        EXPECT_THROW(parser.add_function_value("mat_substance_component_mass", [](const dip::Environment&) -> dip::ValueNodeData {
-            return {};
-        }), dip::EnvironmentException);
+        EXPECT_EQ(
+            env.functions.get_value_info("custom").id.find("_FUNCTION0"),
+            env.functions.get_value_info("custom").id.size() - 10
+        );
+        EXPECT_THROW(
+            parser.add_function_value(
+                "mat_substance_component_mass", [](const dip::Environment&) -> dip::ValueNodeData { return {}; }
+            ),
+            dip::EnvironmentException
+        );
     }
 }
 
@@ -182,6 +228,9 @@ TEST(DefaultFunctions, MatFunctionsAreAbsentWhenMatIsDisabled) {
     dip::DIP importer;
     importer.add_string("water mat_substance(\"H2O\")\n");
     EXPECT_THROW(importer.parse(), dip::EnvironmentException);
+    dip::DIP expression;
+    expression.add_string("result bool = (mat_element_protons(\"Fe\") == 26)\n");
+    EXPECT_THROW(expression.parse(), dip::EnvironmentException);
 }
 
 #endif

@@ -1,3 +1,5 @@
+#include "function_operator.h"
+
 #include <snt/dip/exceptions.h>
 #include <snt/dip/solvers/logical_atom.h>
 #include <snt/dip/solvers/logical_operators.h>
@@ -13,9 +15,10 @@ namespace snt::dip {
         );
         operators.append(dip::DEFINED_OPERATOR, std::make_shared<dip::OperatorDefined>());
         operators.append(dip::NOT_DEFINED_OPERATOR, std::make_shared<dip::OperatorNotDefined>());
-        const auto add_predicate = [&operators](dip::CustomOperatorType type, const char* name, dip::NumericPredicate predicate) {
-            operators.append(type, std::make_shared<dip::OperatorNumericPredicate>(name, predicate, type));
-        };
+        const auto add_predicate =
+            [&operators](dip::CustomOperatorType type, const char* name, dip::NumericPredicate predicate) {
+                operators.append(type, std::make_shared<dip::OperatorNumericPredicate>(name, predicate, type));
+            };
         add_predicate(dip::HAS_NAN_OPERATOR, "has_nan", dip::NumericPredicate::Nan);
         add_predicate(dip::HAS_INF_OPERATOR, "has_inf", dip::NumericPredicate::Inf);
         add_predicate(dip::HAS_POS_INF_OPERATOR, "has_pos_inf", dip::NumericPredicate::PosInf);
@@ -41,9 +44,16 @@ namespace snt::dip {
         exs::StepList steps;
         steps.append(
             exs::GROUP_OPERATION,
-            {dip::DEFINED_OPERATOR, dip::NOT_DEFINED_OPERATOR, dip::HAS_NAN_OPERATOR, dip::HAS_INF_OPERATOR,
-             dip::HAS_POS_INF_OPERATOR, dip::HAS_NEG_INF_OPERATOR, dip::HAS_POSITIVE_OPERATOR,
-             dip::HAS_NEGATIVE_OPERATOR, dip::HAS_ZERO_OPERATOR, dip::ALL_FINITE_OPERATOR}
+            {dip::DEFINED_OPERATOR,
+             dip::NOT_DEFINED_OPERATOR,
+             dip::HAS_NAN_OPERATOR,
+             dip::HAS_INF_OPERATOR,
+             dip::HAS_POS_INF_OPERATOR,
+             dip::HAS_NEG_INF_OPERATOR,
+             dip::HAS_POSITIVE_OPERATOR,
+             dip::HAS_NEGATIVE_OPERATOR,
+             dip::HAS_ZERO_OPERATOR,
+             dip::ALL_FINITE_OPERATOR}
         );
         steps.append(exs::GROUP_OPERATION, {exs::PARENTHESES_OPERATOR});
         steps.append(
@@ -55,15 +65,12 @@ namespace snt::dip {
         steps.append(exs::BINARY_OPERATION, {exs::AND_OPERATOR});
         steps.append(exs::BINARY_OPERATION, {exs::OR_OPERATOR});
 
+        detail::register_expression_functions<LogicalAtom, LogicalSettings>(operators, steps);
+
         return exs::Solver<LogicalAtom, LogicalSettings>(operators, steps);
     }();
 
-    LogicalSolver::LogicalSolver(Environment& env, Path current) : env_(&env) {
-
-        LogicalSettings settings = {{}, &env, std::move(current)};
-
-        solver.set_settings(settings);
-    }
+    LogicalSolver::LogicalSolver(Environment& env, Path current) : env_(&env), current_(std::move(current)) {}
 
     ValueNodeData LogicalSolver::eval(const std::string& expression) {
         if (expression.empty())
@@ -74,7 +81,9 @@ namespace snt::dip {
                 __FILE__,
                 __LINE__
             );
-        LogicalAtom ua = solver.eval(expression, env_->active_composition(expression));
+        auto evaluation = solver;
+        evaluation.set_settings({{}, env_, current_});
+        LogicalAtom ua = evaluation.eval(expression, env_->active_composition(expression));
         return ValueNodeData({std::move(ua.value.value), std::move(ua.value.units)});
     }
 

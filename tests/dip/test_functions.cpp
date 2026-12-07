@@ -1,13 +1,182 @@
 #include "fixtures.h"
 #include "pch_tests.h"
 
+#include <cstddef>
+#include <exception>
+#include <memory>
+#include <optional>
 #include <snt/dip/dip.h>
 #include <snt/dip/exceptions.h>
 #include <snt/dip/inspect/inspector.h>
+#include <snt/dip/solvers/numerical_solver.h>
+#include <snt/val/values.h>
+#include <stdexcept>
+#include <string>
+#include <utility>
 
 using namespace snt;
 
 class Functions : public FixtureFunctions {};
+
+namespace {
+    void add_expression_functions(dip::DIP& parser) {
+        parser.add_function_value(
+            "echo", [](const dip::Environment&, const dip::FunctionArguments& args) -> dip::ValueNodeData {
+                if (args.size() != 1)
+                    throw std::invalid_argument("echo requires one argument");
+                return {args.front()->value->clone(), args.front()->units};
+            }
+        );
+        parser.add_function_value(
+            "sum", [](const dip::Environment&, const dip::FunctionArguments& args) -> dip::ValueNodeData {
+                double result = 0;
+                for (const auto& arg : args) {
+                    if (!arg->value || arg->units || arg->value->get_size() != 1 ||
+                        (arg->value_dtype & (core::DataType::Integer | core::DataType::Float)) == core::DataType::None)
+                        throw std::invalid_argument("sum requires scalar numbers without units");
+                    result += val::ArrayValueFloat64(arg->value.get()).get_value(0);
+                }
+                return {std::make_unique<val::ArrayValueFloat64>(result), std::nullopt};
+            }
+        );
+    }
+} // namespace
+
+TEST(ExpressionFunctions, NestedNumericalCallsUseTheEnvironmentRegistry) {
+    dip::DIP parser;
+    add_expression_functions(parser);
+    parser.add_function_value("zero", [](const dip::Environment&) -> dip::ValueNodeData {
+        return {std::make_unique<val::ArrayValueFloat64>(0), std::nullopt};
+    });
+    parser.add_string(
+        "answer float = (2 * sum(3, sum(4,5), zero()) + sqrt( 9 ))\n"
+        "negative float = (sum(-2,3))\n"
+        "direct float = sum(3, 4)\n"
+        "expression float = (sum(3, 4))\n"
+    );
+    const auto env = parser.parse(true);
+    EXPECT_DOUBLE_EQ(env["answer"].as<double>(), 27);
+    EXPECT_DOUBLE_EQ(env["negative"].as<double>(), 1);
+    EXPECT_DOUBLE_EQ(env["direct"].as<double>(), env["expression"].as<double>());
+    const auto* event = dip::Inspector(env).graph().latest("?answer", dip::DependencyEventKind::Value);
+    ASSERT_NE(event, nullptr);
+    ASSERT_TRUE(event->composition.has_value());
+    std::size_t sum_calls = 0;
+    for (const auto& node : event->composition->nodes)
+        sum_calls += node.text == "sum";
+    EXPECT_EQ(sum_calls, 2U);
+}
+
+TEST(ExpressionFunctions, LogicalCallsSupportStringsBooleansComparisonsAndPredicates) {
+    dip::DIP parser;
+    add_expression_functions(parser);
+    parser.add_string(R"DIPL(
+flag bool = (echo(true) && echo(3 cm) > echo(20 mm))
+same bool = (echo(echo("comma, close ) and \" quote")) == "comma, close ) and \" quote")
+reverse bool = ("comma, close ) and \" quote" == echo("comma, close ) and \" quote"))
+grouped bool = (echo(( "x,y)" )) == "x,y)")
+finite bool = (all_finite(echo(3 m)) && ~echo(false))
+)DIPL");
+    const auto env = parser.parse();
+    for (const auto* path : {"flag", "same", "reverse", "grouped", "finite"})
+        EXPECT_TRUE(env[path].as<bool>()) << path;
+}
+
+TEST(ExpressionFunctions, ArgumentsPreserveTypesShapesAndUnitsWithoutAliasing) {
+    dip::DIP parser;
+    add_expression_functions(parser);
+    parser.add_function_value(
+        "inspect", [](const dip::Environment&, const dip::FunctionArguments& args) -> dip::ValueNodeData {
+            EXPECT_EQ(args.at(0)->dtype, dip::NodeDtype::String);
+            EXPECT_EQ(args.at(0)->value->to_string(), "\"quoted ) and ,\"");
+            EXPECT_EQ(args.at(1)->value_dtype, core::DataType::Integer64);
+            EXPECT_EQ(args.at(1)->value->to_string(), "-9223372036854775808");
+            EXPECT_EQ(args.at(2)->value_dtype, core::DataType::Float64);
+            EXPECT_EQ(args.at(3)->dtype, dip::NodeDtype::Boolean);
+            EXPECT_EQ(args.at(4)->value_shape, val::Array::ShapeType({2, 2}));
+            EXPECT_EQ(args.at(4)->dimension, val::Array::RangeType({{2, 2}, {2, 2}}));
+            EXPECT_EQ(args.at(4)->units->to_string(), "cm");
+            EXPECT_TRUE(args.at(4)->path.name.empty());
+            auto result = args.at(4)->value->clone();
+            args.at(4)->value = std::make_unique<val::ArrayValueInt64>(99);
+            return {std::move(result), args.at(4)->units};
+        }
+    );
+    parser.add_string(R"DIPL(
+matrix int[2,2] = [[1,2],[3,4]] cm
+result float[2,2] = (inspect("quoted ) and ,", -9223372036854775808, 2.5e-2, true, echo({?matrix})) + 1 cm) mm
+selected int = (echo({?matrix}[1,0])) cm
+angle float = (echo(1 ')) deg
+)DIPL");
+    const auto env = parser.parse();
+    EXPECT_EQ(env.get_node("matrix")->value->to_string(), "[[1, 2], [3, 4]]");
+    EXPECT_EQ(env.get_node("result")->value->to_string(), "[[20, 30], [40, 50]]");
+    EXPECT_EQ(env["selected"].as<int>(), 3);
+    EXPECT_NEAR(env["angle"].as<double>(), 1.0 / 60, 1e-14);
+}
+
+TEST(ExpressionFunctions, RelativeArgumentsModificationsOverridesAndDependencies) {
+    dip::DIP parser;
+    add_expression_functions(parser);
+    parser.add_string(
+        "$override\n  group.overridden = (echo({.scale}) * 3) m\n"
+        "group\n"
+        "  scale float = 2 cm\n"
+        "  initial float = (echo(echo({.scale})) * 2) m\n"
+        "  modified float = 0 m\n"
+        "  modified = (echo({.scale})) m\n"
+        "  overridden float = 0 m\n"
+    );
+    const auto env = parser.parse(true);
+    EXPECT_DOUBLE_EQ(env["group.initial"].as<double>(), .04);
+    EXPECT_DOUBLE_EQ(env["group.modified"].as<double>(), .02);
+    EXPECT_DOUBLE_EQ(env["group.overridden"].as<double>(), .06);
+    for (const auto* name : {"?group.initial", "?group.modified", "?group.overridden"}) {
+        const auto edges = dip::Inspector(env).graph().dependencies(name);
+        ASSERT_FALSE(edges.empty());
+        EXPECT_EQ(edges.front().target, "?group.scale");
+    }
+}
+
+TEST(ExpressionFunctions, RejectsInvalidCallsAndUndefinedValues) {
+    for (const auto* call :
+         {"missing()",
+          "echo()",
+          "echo(1,2)",
+          "echo(1,)",
+          "echo(,1)",
+          "sum(true)",
+          "echo({?absent})",
+          "echo({?missing})",
+          "nodes()",
+          "undefined()"}) {
+        SCOPED_TRACE(call);
+        dip::DIP parser;
+        add_expression_functions(parser);
+        parser.add_function_nodes("nodes", [](const dip::Environment&) -> dip::ValueNode::ListType { return {}; });
+        parser.add_function_value("undefined", [](const dip::Environment&) -> dip::ValueNodeData { return {}; });
+        parser.add_string(std::string("absent float = none\nresult float = (") + call + ")\n");
+        EXPECT_THROW(parser.parse(), std::exception);
+    }
+    dip::DIP mismatch;
+    add_expression_functions(mismatch);
+    mismatch.add_string("result float = (sum(1,2)) m\n");
+    EXPECT_THROW(mismatch.parse(), dip::UnitException);
+}
+
+TEST(ExpressionFunctions, CallbackEvaluationDoesNotReplaceOuterSolverContext) {
+    dip::DIP parser;
+    add_expression_functions(parser);
+    parser.add_function_value("nested", [](const dip::Environment&) -> dip::ValueNodeData {
+        dip::DIP inner;
+        inner.add_string("scale float = 100\nresult float = ({?scale} + 1)\n");
+        const auto env = inner.parse();
+        return {env.get_node("result")->value->clone(), std::nullopt};
+    });
+    parser.add_string("scale float = 2\nresult float = (nested() + echo({?scale}))\n");
+    const auto env = parser.parse();
+    EXPECT_DOUBLE_EQ(env["result"].as<double>(), 103);
+}
 
 TEST_F(Functions, LiteralArgumentsAreValueNodes) {
     dip::DIP parser;

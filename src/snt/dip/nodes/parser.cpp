@@ -761,18 +761,24 @@ namespace snt::dip {
         const auto first_part = code.find_first_not_of(" \t\n\r", start + 1);
         const bool string_concat =
             dtype_raw[1] == std::string(KEYWORD_STRING) ||
-            (first_part != std::string::npos &&
+            (dtype_raw[1].empty() && first_part != std::string::npos &&
              (code[first_part] == '"' ||
               (code[first_part] == 'f' && first_part + 1 < code.size() && code[first_part + 1] == '"')));
         int depth = 0;
         size_t i = start;
         bool in_string = false;
+        bool escaped = false;
         // Parse parentheses from first '('
         for (; i < code.size(); ++i) {
-            if (string_concat && code[i] == '"' && (i == 0 || code[i - 1] != '\\')) {
+            if (in_string && !escaped && code[i] == '\\') {
+                escaped = true;
+                continue;
+            }
+            if (code[i] == '"' && !escaped) {
                 in_string = !in_string;
                 continue;
             }
+            escaped = false;
             if (in_string)
                 continue;
             if (code[i] == '(')

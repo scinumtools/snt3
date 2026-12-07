@@ -12,6 +12,7 @@ namespace snt::dip {
     class LogicalSolver {
       private:
         Environment* env_;
+        Path current_;
 
       public:
         static exs::Solver<LogicalAtom, LogicalSettings> solver; ///< Instance of an EXS expression solver

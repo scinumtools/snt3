@@ -406,7 +406,7 @@ primary-expression
   | scalar
   | node-reference [ slice ]
   | self-reference
-  | function-call
+  | expression-function-call
   | built-in-call
   | parenthesized-numerical-expression
   | parenthesized-logical-expression ;
@@ -442,6 +442,18 @@ function-arguments
 function-argument
   = node-reference [ slice ] | string | boolean | integer [ whitespace PUEL-unit-expression ]
   | float [ whitespace PUEL-unit-expression ] ;
+
+(* SNT reference-implementation extension: calls inside expression wrappers
+   use the surrounding numerical or logical solver for each argument.
+   Direct function-call and function-import arguments remain restricted above. *)
+expression-function-call
+  = function-name optional-whitespace "(" optional-whitespace
+    [ expression-function-arguments ] ")" ;
+
+expression-function-arguments
+  = ( numerical-expression | logical-expression )
+    { optional-whitespace "," optional-whitespace ( numerical-expression | logical-expression ) }
+    optional-whitespace ;
 
 (* -------------------------------------------------------------------------- *)
 (* Types, shapes, and lexical syntax                                          *)

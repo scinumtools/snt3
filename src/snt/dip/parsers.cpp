@@ -372,9 +372,10 @@ namespace snt::dip {
                     );
 
                 // convert escape symbols to original characterss
-                // Function arguments are parsed as literals at invocation time.
+                // Function and expression arguments are parsed as literals at invocation time.
                 // Keep escaped quotes encoded until their literal boundaries are known.
-                if (node->value_origin != ValueOrigin::Function)
+                if (node->value_origin != ValueOrigin::Function &&
+                    !(node->value_origin == ValueOrigin::Expression && node->dtype != NodeDtype::String))
                     for (auto& rval : node->value_raw)
                         Parser::decode_escape_symbols(rval);
                 Parser::decode_escape_symbols(node->line.code);

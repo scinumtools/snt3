@@ -1,8 +1,6 @@
+#include "function_operator.h"
+
 #include <snt/dip/exceptions.h>
-#include <snt/dip/nodes/node_boolean.h>
-#include <snt/dip/nodes/node_float.h>
-#include <snt/dip/nodes/node_integer.h>
-#include <snt/dip/nodes/node_string.h>
 #include <snt/dip/solvers/numerical_atom.h>
 
 namespace snt::dip {
@@ -18,49 +16,9 @@ namespace snt::dip {
     NumericalAtom::NumericalAtom(const NumericalAtom& a)
         : AtomBase({(a.value.value) ? a.value.value->clone() : nullptr, a.value.units}) {};
 
-    ValueNodeData NumericalAtom::from_string(const std::string& s, exs::BaseSettings* settings) {
-        Parser parser({s, {"NUMERICAL_ATOM", 0}});
-        NumericalSettings* csettings = static_cast<NumericalSettings*>(settings);
-        if (parser.part_reference()) {
-            std::string request = parser.value_raw.at(0);
-            // resolve relative path
-            if (!request.empty() && request[0] == SIGN_SEPARATOR)
-                request = std::string(1, SIGN_QUERY) + csettings->current.resolve(request).name;
-            // request absolute path
-            return csettings->env->request_node_data(request, RequestType::Reference, s);
-        } else if (parser.part_literal()) {
-            ValueNode::PointerType vnode = nullptr;
-            if (vnode == nullptr)
-                vnode = BooleanNode::is_node(parser);
-            if (vnode == nullptr)
-                vnode = IntegerNode::is_node(parser);
-            if (vnode == nullptr)
-                vnode = FloatNode::is_node(parser);
-            if (vnode == nullptr)
-                vnode = StringNode::is_node(parser);
-            if (vnode == nullptr)
-                throw dip::SolverException(
-                    "Could not determine the value type from the string",
-                    "The value type could not be determined from the string `" + s + "`.",
-                    "Use a valid boolean, integer, float, or string value.",
-                    __FILE__,
-                    __LINE__
-                );
-            vnode->set_value();
-            ValueNodeData data;
-            data.value = std::move(vnode->value);
-            if (!vnode->units_raw.empty())
-                data.units = puq::Quantity(vnode->units_raw);
-            return data;
-        } else {
-            throw dip::SolverException(
-                "Could not parse value from a string",
-                "The string `" + s + "` is neither a valid reference nor a literal value.",
-                "Check whether the syntax is correct.",
-                __FILE__,
-                __LINE__
-            );
-        }
+    ValueNodeData NumericalAtom::from_string(const std::string& text, exs::BaseSettings* settings) {
+        const auto& context = *static_cast<NumericalSettings*>(settings);
+        return detail::read_expression_operand(text, *context.env, context.current);
     }
 
     std::string NumericalAtom::to_string() {

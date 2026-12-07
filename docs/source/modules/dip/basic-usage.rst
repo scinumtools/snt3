@@ -144,6 +144,44 @@ DIPL Functions chapter for syntax and supported argument forms.
 The complete class and function reference is available
 in the :doc:`C++ DIP API <../../api/cpp_dip>` documentation.
 
+Functions in numerical and logical expressions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Registered value functions also work inside parenthesized numerical and logical
+expressions. Both solvers dispatch through the same environment registry as
+direct calls. New function collections and application callbacks need no
+additional solver registration. For example, after loading ``materials``:
+
+.. code-block:: dipl
+
+   protons float = (2 * mat_element_protons("Fe") + 1)
+   iron bool = (mat_element_protons(mat_element_expression("Fe")) == 26)
+   mass float = (2 * mat_substance_component_mass("H2O")) kg
+
+Arguments can contain nested value-function calls and expressions supported by
+the surrounding solver. Their results are passed in source order as independent,
+unnamed value-node snapshots preserving value types, shapes, and units. Expression
+snapshots do not carry the original node's path or descriptive metadata; use a
+direct call when a callback needs that declaration metadata. Array arguments can
+come from references or function results, and sliced references retain their
+selected shape. Undefined expression arguments and undefined function results
+are rejected.
+
+Logical expressions can compare returned numerical quantities and strings, and
+combine boolean results with existing operators and predicates. Numerical and
+logical solvers retain their existing sets of operators; registering a function
+does not add arithmetic operators to the logical solver. Built-in operators keep
+their existing precedence over registered names. Calls and arguments evaluate
+eagerly, including calls inside logical expressions.
+
+String arguments use DIPL's double quotes, including escaped quotes and commas
+or parentheses inside strings. Apostrophes remain available for PUQ units.
+Node-producing functions remain limited to imports and tables. When dependency
+recording is enabled, expression composition retains function names and ordered
+arguments, while referenced values and reads made through the callback's
+environment contribute the usual dependency edges. DIPH5 stores evaluated
+results and recorded composition, without executable callbacks.
+
 Optional materials functions
 ----------------------------
 

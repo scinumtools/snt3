@@ -1,0 +1,5 @@
+# Enable the materials collection before parsing this file.
+formula str = "H2O"
+mass float = (2 * mat_substance_component_mass({?formula})) kg
+protons float = (2 * mat_element_protons("Fe") + 1)
+iron bool = (mat_element_protons(mat_element_expression("Fe")) == 26)

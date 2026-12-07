@@ -89,6 +89,7 @@ TEST(NamedFunctions, ZeroArgumentsArithmeticAndBooleanResults) {
     EXPECT_EQ(solver.eval("subtract(10, 4)").to_string(), "6");
     EXPECT_EQ(solver.eval("positive(subtract(1, 2)) || positive(3)").to_string(), "true");
     EXPECT_EQ(solver.eval("sum( sqrt(9), 2 )").to_string(), "5");
+    EXPECT_EQ(solver.eval("sum(1, 2) + sqrt(9)").to_string(), "6");
     EXPECT_EQ(solver.eval("sum(1, (2+3), -4)").to_string(), "2");
     EXPECT_EQ(solver.eval("sin(sin(0))").to_string(), "0");
 }

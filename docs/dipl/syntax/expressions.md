@@ -21,6 +21,13 @@ There are 4 different types of expressions in DIPL.
 Three of them (logical, numerical and textual, i.e. templates) are described below.
 Dimensional expressions, i.e. [units](units.md#units), are described in a separate chapter.
 
+The SNT reference implementation accepts registered value functions in numerical
+and logical expressions, including nested calls. Their arguments are evaluated
+using the surrounding solver's operators, and results retain their value types,
+shapes, and units. The [Functions](functions.md#calls-inside-expressions-in-the-reference-implementation)
+chapter describes registration, argument snapshots, optional collections, and
+eager evaluation. Node-producing functions are used for imports instead.
+
 > [!NOTE]
 > All but unary operators used in expressions must be separated from values with at least one empty space.
 

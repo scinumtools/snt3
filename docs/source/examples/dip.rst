@@ -44,6 +44,17 @@ tree.
    area float = ({?length} * {?width})
      !condition ({.} > 0 m2)
 
+Functions in expressions
+------------------------
+
+The `FunctionExpressions directory
+<https://github.com/scinumtools/snt3/tree/main/examples/dip/FunctionExpressions>`_
+registers C++ value callbacks and uses them in nested numerical calls and logical
+expressions. It preserves physical units without requiring MAT. Build and run
+``ExampleDipFunctionExpressions`` to print ``0.13 m`` and ``true``. Its
+``materials.dip`` file demonstrates the optional native ``materials`` collection
+when MAT is compiled and the collection is explicitly enabled.
+
 .. _dip-devtools-example:
 
 Developer Tools

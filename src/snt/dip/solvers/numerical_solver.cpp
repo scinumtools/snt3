@@ -1,3 +1,5 @@
+#include "function_operator.h"
+
 #include <snt/dip/exceptions.h>
 #include <snt/dip/solvers/numerical_atom.h>
 #include <snt/dip/solvers/numerical_solver.h>
@@ -72,15 +74,12 @@ namespace snt::dip {
         steps.append(exs::BINARY_OPERATION, {exs::MULTIPLY_OPERATOR, exs::DIVIDE_OPERATOR});
         steps.append(exs::BINARY_OPERATION, {exs::ADD_OPERATOR, exs::SUBTRACT_OPERATOR});
 
+        detail::register_expression_functions<NumericalAtom, NumericalSettings>(operators, steps);
+
         return exs::Solver<NumericalAtom, NumericalSettings>(operators, steps);
     }();
 
-    NumericalSolver::NumericalSolver(Environment& env, Path current) : env_(&env) {
-
-        NumericalSettings settings = {{}, &env, std::move(current)};
-
-        solver.set_settings(settings);
-    }
+    NumericalSolver::NumericalSolver(Environment& env, Path current) : env_(&env), current_(std::move(current)) {}
 
     ValueNodeData NumericalSolver::eval(const std::string& expression, const std::string& units) {
         if (expression.empty())
@@ -91,7 +90,9 @@ namespace snt::dip {
                 __FILE__,
                 __LINE__
             );
-        NumericalAtom ua = solver.eval(expression, env_->active_composition(expression));
+        auto evaluation = solver;
+        evaluation.set_settings({{}, env_, current_});
+        NumericalAtom ua = evaluation.eval(expression, env_->active_composition(expression));
 
         // convert units if necessary
         if (ua.value.units && !units.empty()) {
@@ -114,8 +115,7 @@ namespace snt::dip {
         } else if (!units.empty()) {
             throw dip::UnitException(
                 "Dimension mismatch",
-                "The quantity has physical dimensions `" + ua.value.units->to_string() +
-                    "`, but no physical dimensions are required.",
+                "The expression has no physical dimensions, but the target requires `" + units + "`.",
                 "Check the units of the input quantity.",
                 __FILE__,
                 __LINE__
