@@ -12,6 +12,7 @@ namespace snt::exs {
             std::size_t node = 0;
             int operator_type = NONE_OPERATOR;
             std::size_t group_count = 0;
+            std::string group_name;
         };
 
         [[noreturn]] void invalid_graph(const std::string& expression) {
@@ -55,7 +56,9 @@ namespace snt::exs {
                 operators,
                 add_operand,
                 [&](const std::string& group) { tokens.push_back({true, build(group, operators, steps, graph)}); },
-                [&](int type, std::size_t group_count) { tokens.push_back({false, 0, type, group_count}); }
+                [&](int type, std::size_t group_count, const std::string& group_name) {
+                    tokens.push_back({false, 0, type, group_count, group_name});
+                }
             );
 
             for (const auto& [operation, types] : steps.steps) {
@@ -121,8 +124,14 @@ namespace snt::exs {
                             invalid_graph(source);
                         children.push_back(tokens[j].node);
                     }
-                    const auto id =
-                        append(graph, kind, op->name, tokens[i].operator_type, operation, std::move(children));
+                    const auto id = append(
+                        graph,
+                        kind,
+                        tokens[i].group_name.empty() ? op->name : tokens[i].group_name,
+                        tokens[i].operator_type,
+                        operation,
+                        std::move(children)
+                    );
                     tokens.erase(
                         tokens.begin() + static_cast<std::ptrdiff_t>(begin),
                         tokens.begin() + static_cast<std::ptrdiff_t>(end)

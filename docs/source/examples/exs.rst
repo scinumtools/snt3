@@ -71,6 +71,21 @@ evaluation can depend on host application state.
 
    2 + ? - {3}
 
+Function Solver
+---------------
+
+The `FunctionSolver source <https://github.com/scinumtools/snt3/tree/main/examples/exs/FunctionSolver>`_
+uses one generic group operator and an application-owned function registry:
+
+.. code-block:: text
+
+   sum(twice(3), sum(1, 2, 3), answer())
+
+It evaluates to ``54``. The example retains each call's name and argument
+count, supports zero arguments and nested calls, and records the actual names
+in the composition graph. Functions are selected from a map in solver
+settings. See :doc:`../modules/exs/custom-operations` for the callback contract.
+
 Unique Pointer Solver
 ---------------------
 

@@ -4,6 +4,7 @@
 #include <iostream>
 #include <snt/exs/settings.h>
 #include <sstream>
+#include <string>
 
 namespace snt::exs {
 
@@ -13,7 +14,8 @@ namespace snt::exs {
         std::string left;  // left side
         std::string right; // right side
         std::string expr;  // original expression
-        Expression(const std::string& expression);
+        std::string quote_characters;
+        Expression(const std::string& expression, const std::string& quotes = "");
         void shift(int nchar = 1);
         void remove(const std::string& string);
         std::string pop_left();

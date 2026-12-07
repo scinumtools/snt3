@@ -2,9 +2,24 @@
 
 #include <snt/puq/converter.h>
 #include <snt/puq/quantity.h>
+#include <snt/val/values.h>
 #include <sstream>
 
 using namespace snt;
+
+TEST(Quantity, QuoteUnitSymbolsRemainAvailableInsideGroups) {
+    const auto arcminute = puq::Quantity("(1*')", puq::SystemType::SI).convert("deg");
+    const auto arcsecond = puq::Quantity("(1*'')", puq::SystemType::SI).convert("deg");
+    const auto foot = puq::Quantity("(1*')", puq::SystemType::US).convert("m", puq::SystemType::SI);
+    const auto inch = puq::Quantity("(1*'')", puq::SystemType::US).convert("m", puq::SystemType::SI);
+    const auto value = [](const puq::Quantity& quantity) {
+        return val::ArrayValueFloat64(quantity.measurement.result.estimate.get()).get_value(0);
+    };
+    EXPECT_NEAR(value(arcminute), 1.0 / 60, 1e-14);
+    EXPECT_NEAR(value(arcsecond), 1.0 / 3600, 1e-14);
+    EXPECT_NEAR(value(foot), 0.3048, 1e-14);
+    EXPECT_NEAR(value(inch), 0.0254, 1e-14);
+}
 
 TEST(Quantity, Initialization) {
 

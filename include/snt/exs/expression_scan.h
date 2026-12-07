@@ -17,8 +17,36 @@ namespace snt::exs::detail {
         Group&& on_group,
         Operator&& on_operator
     ) {
-        Expression expression(source);
+        // PUQ's apostrophes already have a day job as unit symbols.
+        Expression expression(source, operators.quote_characters);
         while (!expression.right.empty()) {
+            if (expression.quote_characters.find(expression.right.front()) != std::string::npos) {
+                const char quote = expression.right.front();
+                expression.shift();
+                bool escaped = false;
+                bool closed = false;
+                while (!expression.right.empty()) {
+                    const char character = expression.right.front();
+                    expression.shift();
+                    if (escaped)
+                        escaped = false;
+                    else if (character == '\\')
+                        escaped = true;
+                    else if (character == quote) {
+                        closed = true;
+                        break;
+                    }
+                }
+                if (!closed)
+                    throw ParserException(
+                        "Unclosed quoted operand",
+                        "A quoted operand has no closing quote.",
+                        "Close the quoted operand.",
+                        __FILE__,
+                        __LINE__
+                    );
+                continue;
+            }
             bool matched = false;
             for (const auto type : operators.order) {
                 OperatorBase* op = operators.select(type);
@@ -33,9 +61,11 @@ namespace snt::exs::detail {
                 else
                     op->parse(expression);
                 const auto groups = op->groups;
+                // Nested calls reuse the operator; keep this call's name before descending.
+                const auto group_name = op->name;
                 for (const auto& group : groups)
                     on_group(group);
-                on_operator(type, groups.size());
+                on_operator(type, groups.size(), group_name);
             }
             if (!matched)
                 expression.shift();

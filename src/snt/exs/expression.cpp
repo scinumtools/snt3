@@ -3,10 +3,11 @@
 
 namespace snt::exs {
 
-    Expression::Expression(const std::string& expression) {
+    Expression::Expression(const std::string& expression, const std::string& quotes) {
         left = "";
         right = expression;
         expr = expression;
+        quote_characters = quotes;
     };
 
     void Expression::shift(int nchar) {

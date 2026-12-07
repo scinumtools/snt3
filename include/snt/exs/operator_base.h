@@ -71,6 +71,10 @@ namespace snt::exs {
          * @param settings Operator or parser settings.
          */
         virtual void operate_group(TokenListBase* tokens, BaseSettings* settings);
+        /** Apply a group using the name and argument count captured for this invocation.
+         * The default preserves existing group operator implementations.
+         */
+        virtual void operate_group(TokenListBase* tokens, BaseSettings* settings, const Token& invocation);
         virtual void print() {};
     };
 

@@ -12,6 +12,8 @@
 #include <snt/exs/token.h>
 #include <snt/exs/token_list.h>
 #include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace snt::exs {
@@ -36,9 +38,10 @@ namespace snt::exs {
          * @param o Integer token payload, such as an operator index.
          */
         void append(TokenType t, int o) { right.push_back(Token(t, o)); };
-        void append(TokenType t, int o, std::size_t group_count) {
+        void append(TokenType t, int o, std::size_t group_count, std::string group_name = {}) {
             Token token(t, o);
             token.group_count = group_count;
+            token.group_name = std::move(group_name);
             right.push_back(std::move(token));
         }
         // void append(TokenType t, std::string s) {
@@ -66,6 +69,9 @@ namespace snt::exs {
                 return t;
             }
         };
+        Token make_atom(std::unique_ptr<AtomGrand> atom) override {
+            return Token(ATOM_TOKEN, atoms.append(std::move(atom)));
+        }
         Token get_right() override {
             if (right.empty()) {
                 return Token(EMPTY_TOKEN);
@@ -157,7 +163,7 @@ namespace snt::exs {
                     } else if (oitype == TERNARY_OPERATION) {
                         op->operate_ternary(this, settings);
                     } else if (oitype == GROUP_OPERATION) {
-                        op->operate_group(this, settings);
+                        op->operate_group(this, settings, token);
                     } else {
                         throw exs::ParserException(
                             "Invalid operation type",
@@ -180,7 +186,7 @@ namespace snt::exs {
                             left.back().type == OPERATOR_TOKEN
                         ) {
                             left.back().prefix_operators = std::move(token.prefix_operators);
-                        } else if (!children.empty() && result_atom) {
+                        } else if ((!children.empty() && result_atom) || oitype == GROUP_OPERATION) {
                             Token* result = nullptr;
                             if (!left.empty() && left.back().type == ATOM_TOKEN && left.back().atom == result_atom)
                                 result = &left.back();
@@ -193,7 +199,7 @@ namespace snt::exs {
                             else if (!right.empty() && right.front().type == ATOM_TOKEN)
                                 result = &right.front();
                             if (result) {
-                                std::size_t node = children.front();
+                                std::size_t node = children.empty() ? 0 : children.front();
                                 if (oitype == UNARY_OPERATION && !token.prefix_operators.empty()) {
                                     for (auto i = token.prefix_operators.rbegin(); i != token.prefix_operators.rend();
                                          ++i) {
@@ -237,7 +243,7 @@ namespace snt::exs {
                                     node = composition->nodes.size();
                                     composition->nodes.push_back(
                                         {oitype == GROUP_OPERATION ? CompositionKind::Group : CompositionKind::Operator,
-                                         op->name,
+                                         token.group_name.empty() ? op->name : token.group_name,
                                          token.optype,
                                          oitype,
                                          std::move(children)}
@@ -268,11 +274,11 @@ namespace snt::exs {
             if (details) {
                 str << "TokenList( ";
                 for (const auto& token : left) {
-                    str << print_details(token.type, token.optype, token.atom);
+                    str << print_details(token);
                 }
                 str << "| ";
                 for (const auto& token : right) {
-                    str << print_details(token.type, token.optype, token.atom);
+                    str << print_details(token);
                 }
                 str << ")\n";
             } else {
@@ -282,18 +288,18 @@ namespace snt::exs {
         }
 
       private:
-        std::string print_details(TokenType type, int optype, AtomGrand* atom) {
+        std::string print_details(const Token& token) {
             std::stringstream str;
-            switch (type) {
+            switch (token.type) {
             case EMPTY_TOKEN:
                 str << "E ";
                 break;
             case ATOM_TOKEN:
-                str << "A{" << atom->to_string() << "} ";
+                str << "A{" << token.atom->to_string() << "} ";
                 break;
             case OPERATOR_TOKEN:
-                OperatorBase* op = operators->select(optype);
-                str << op->name << " ";
+                OperatorBase* op = operators->select(token.optype);
+                str << (token.group_name.empty() ? op->name : token.group_name) << " ";
                 break;
             }
             return str.str();

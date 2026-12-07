@@ -125,11 +125,8 @@ namespace snt::exs {
                     else
                         tokens.append(ATOM_TOKEN, std::make_unique<ATOM>(atom));
                 },
-                [&](int type, std::size_t group_count) {
-                    if constexpr (RECORD)
-                        tokens.append(OPERATOR_TOKEN, type, group_count);
-                    else
-                        tokens.append(OPERATOR_TOKEN, type);
+                [&](int type, std::size_t group_count, const std::string& group_name) {
+                    tokens.append(OPERATOR_TOKEN, type, group_count, group_name);
                 }
             );
             // CHECKPOINT( expr.to_string() );

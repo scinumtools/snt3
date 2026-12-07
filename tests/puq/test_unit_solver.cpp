@@ -1,14 +1,44 @@
 #include "pch_tests.h"
 
+#include <memory>
+#include <snt/exs/operator_function.h>
 #include <snt/puq/exceptions.h>
 #include <snt/puq/solver/unit_atom.h>
 #include <snt/puq/solver/unit_solver.h>
+#include <stdexcept>
+#include <string>
 
 using namespace snt;
 
 TEST(UnitSolver, Initialization) {
 
     puq::UnitSolver solver;
+}
+
+TEST(UnitSolver, NamedFunctionsPreserveApostropheUnits) {
+    using Function = exs::OperatorFunction<puq::UnitAtom>;
+    exs::Solver<puq::UnitAtom> solver(puq::UnitSolver::solver.operators, puq::UnitSolver::solver.steps);
+    constexpr int function_operator = exs::NUM_OPERATOR_TYPES;
+    solver.operators.append(
+        function_operator,
+        std::make_shared<Function>(
+            function_operator, [](const std::string& name, const Function::Arguments& arguments, exs::BaseSettings*) {
+                if (name != "identity" || arguments.size() != 1)
+                    throw std::invalid_argument("identity expects one argument");
+                return *arguments.front();
+            }
+        )
+    );
+    solver.steps.steps.insert(solver.steps.steps.begin(), {exs::GROUP_OPERATION, {function_operator}});
+    for (const auto* unit : {"'", "''"}) {
+        const auto expression = std::string("identity(identity((2*") + unit + ")))*3";
+        const auto expected = solver.eval(std::string("6*") + unit).value.to_string();
+        EXPECT_EQ(solver.eval(expression).value.to_string(), expected);
+        exs::CompositionGraph graph;
+        EXPECT_EQ(solver.eval(expression, &graph).value.to_string(), expected);
+        const auto structural = exs::build_composition_graph(expression, solver.operators, solver.steps);
+        EXPECT_EQ(graph.nodes.at(graph.root).text, structural.nodes.at(structural.root).text);
+    }
 }
 
 TEST(UnitSolver, Solve) {

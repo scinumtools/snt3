@@ -67,12 +67,12 @@ namespace snt::exs {
     };
 
     /**
-     * Remove leading and trailing spaces from a string
+     * Remove leading and trailing ASCII whitespace from a string
      *
      * @param str String that should be trimmed
      * @param whitespace String with whitespace characters that will be removed
      */
-    static std::string trim(const std::string& str, const std::string& whitespace = " \t") {
+    static std::string trim(const std::string& str, const std::string& whitespace = " \t\r\n\f\v") {
         const auto strBegin = str.find_first_not_of(whitespace);
         if (strBegin == std::string::npos)
             return ""; // no content

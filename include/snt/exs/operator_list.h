@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <snt/exs/operator_base.h>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
@@ -15,6 +16,8 @@ namespace snt::exs {
       public:
         OperatorListType operators;
         std::vector<int> order;
+        /** Quote delimiters shared by scanning and group parsing; empty preserves domain symbols. */
+        std::string quote_characters;
         /** Select an operator implementation by type.
          * @param otype Operator category to select.
          */

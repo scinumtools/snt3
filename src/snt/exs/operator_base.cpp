@@ -48,4 +48,8 @@ namespace snt::exs {
         operate_group(tokens);
     };
 
+    void OperatorBase::operate_group(TokenListBase* tokens, BaseSettings* settings, const Token&) {
+        operate_group(tokens, settings);
+    }
+
 } // namespace snt::exs
