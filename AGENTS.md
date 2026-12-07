@@ -88,3 +88,9 @@ They capture recurring Windows failures from this repository's history.
 
 The MAT C1001 and SDK Unicode child-process failures diagnosed in the Windows
 jobs for commit `1d4d236e` also inform the callback and subprocess rules above.
+
+# Function collection documentation
+
+When adding or changing a DIPL function collection, update the shared collection
+documentation in both the language specification and native guide. Follow the
+joint catalog and peer-section structure required by `docs/AGENTS.md`.

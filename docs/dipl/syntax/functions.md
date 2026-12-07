@@ -130,13 +130,33 @@ parser.add_function_value("calculate", calculate)
 The examples assume the usual C++ DIP includes (and `<stdexcept>`) or Python
 imports of `DIP` and `ValueNodeData` from `scinumtools3.dip`.
 
-### Optional native function collections
+## Function Collections
 
-The SNT reference implementation provides the `materials` function collection
-when compiled with `ENABLE_MAT=ON`. Optional collections are absent by default.
-Before parsing, explicitly call `parser.load_functions("materials")` in C++ or
-Python, or pass `--functions materials` to `snt dip parse`. These functions use
-the same registry and argument evaluation as application-defined callbacks:
+The SNT reference implementation groups related native functions into named
+collections. These collections extend the reference implementation and are not
+requirements for other DIPL implementations. Available collections are:
+
+| Collection | Purpose | Availability |
+|------------|---------|--------------|
+| [`materials`](#materials-collection) | Material composition and physical properties through MAT. | Built with `ENABLE_MAT=ON`. |
+| [`hdf5`](#hdf5-collection) | Read datasets and attributes, including raw values from NetCDF-4 files. | Native `snt-dip-hdf5` adapter linked. |
+
+Collections are absent by default. Before parsing, explicitly call
+`parser.load_functions("collection_name")` in C++ or Python, or pass
+`--functions collection_name` to `snt dip parse`. Each selected collection uses
+the same registry and argument evaluation as application-defined callbacks.
+Value functions work directly and inside numerical/logical expressions;
+node-producing functions remain limited to imports and tables.
+
+Loading a collection twice is harmless. Unknown collections and collections
+unavailable in a build produce errors. A function-name collision leaves the
+registry unchanged. Additional collections follow the same loading rules and
+can be added to this list without changing function-call syntax. The DIP native
+guide documents each collection's complete signatures and limits.
+
+### Materials collection
+
+Enable `materials` to use MAT functions:
 
 ```DIPL
 formula str = "H2O"
@@ -147,17 +167,15 @@ water mat_substance({?formula})
 The scalar call fills `mass`; the node import generates properties including
 `water.component_mass`, `water.protons`, and `water.electrons`.
 `mat_element` and `mat_material` provide corresponding operations.
-These are reference-implementation extensions rather than requirements for
-other DIPL implementations. The DIP native guide documents their signatures
-and complete property lists. Loading a collection twice is harmless. Unknown
-collections and collections unavailable in a build produce errors. A function
-name collision leaves the registry unchanged. Earlier SNT versions registered
-MAT functions automatically; callers must now explicitly enable `materials`.
 
-## Function Results
+Earlier SNT versions registered MAT functions automatically; callers must now
+explicitly enable `materials`.
 
-The optional `hdf5` collection is available when the native HDF5 adapter is
-linked and the host explicitly loads `hdf5`. It provides
+### HDF5 collection
+
+Enable `hdf5` to read values from HDF5 files:
+
+This collection requires the native HDF5 adapter and provides
 `hdf5_dataset(filename, "/dataset/path")` and
 `hdf5_attribute(filename, "/object/path@attribute")`, usable as direct values
 and in numerical/logical expressions. Use `/@attribute` for root attributes
@@ -165,6 +183,8 @@ and `@@` for a literal `@` in attribute selectors. Reads return raw typed values
 and shapes, including from NetCDF-4 files, without interpreting scientific
 metadata such as fill values, scaling, units, or calendars. See the DIP native
 guide for supported types, path handling, and reader limits.
+
+## Function Results
 
 A function can be used either as a **value injection** or as a **node import**.
 

@@ -182,83 +182,52 @@ arguments, while referenced values and reads made through the callback's
 environment contribute the usual dependency edges. DIPH5 stores evaluated
 results and recorded composition, without executable callbacks.
 
-Optional HDF5 functions
-~~~~~~~~~~~~~~~~~~~~~~~
+Function collections
+--------------------
 
-The ``hdf5`` collection is provided by ``snt-dip-hdf5``. Enable it before
-parsing with ``parser.load_functions("hdf5")`` in C++ or Python, or with
-``--functions hdf5`` in the CLI. The existing collection-loading methods in
-C and Rust accept the same name. Loading a collection twice is harmless;
-functions remain absent until explicitly selected.
+Related native functions are grouped into explicitly loaded collections. All
+collections use the same environment registry and expression adapter. Select
+only the collections available in the build:
 
-.. code-block:: dipl
+.. list-table:: Available function collections
+   :header-rows: 1
+   :widths: 18 42 40
 
-   file str = "data.h5"
-   scale float = hdf5_dataset({?file}, "/scale")
-   values float[2,2] = hdf5_dataset({?file}, "/experiment/values")
-   title str = hdf5_attribute({?file}, "/@title")
-   scaled float = (2 * hdf5_dataset({?file}, "/scale"))
-   valid bool = (hdf5_attribute({?file}, "/scale@valid") == 1)
+   * - Collection
+     - Purpose
+     - Availability
+   * - :ref:`materials <optional-materials-functions>`
+     - MAT composition and physical properties.
+     - Built with ``ENABLE_MAT=ON``.
+   * - :ref:`hdf5 <optional-hdf5-functions>`
+     - Dataset and attribute values, including raw NetCDF-4 reads.
+     - Linked ``snt-dip-hdf5`` adapter.
 
-Both functions require exactly two nonempty scalar strings: a filename and a
-selector. Dataset selectors are absolute HDF5 paths. Attribute selectors use
-``/object/path@attribute``; ``/@attribute`` selects a root attribute. Escape a
-literal ``@`` as ``@@`` in either part of an attribute selector. Filenames may
-be absolute or relative to the process working directory. Unicode filenames
-and HDF5 object names use UTF-8. Each call opens the file read-only and closes
-all handles before returning; files are not cached.
+Collections start disabled. Call ``parser.load_functions(name)`` in C++ or
+Python, ``parser.load_functions(name)?`` in Rust, or
+``snt_dip_parser_load_functions(parser, name, &error)`` in C before parsing.
+The CLI accepts ``--functions materials hdf5`` on commands that support
+collections, including ``snt dip parse`` and ``snt report``. One-shot source
+and project loaders accept the same selection through their ``functions``
+argument, for example ``DIP::load(path, false, false, {"hdf5"})`` in C++ or
+``DIP.load(path, functions=["hdf5"])`` in Python.
 
-Reads preserve the value's type and array shape. Supported types are signed
-and unsigned integers of 8, 16, 32, or 64 bits, IEEE float32/float64, fixed or
-variable-length strings, and one-byte ``FALSE=0``/``TRUE=1`` boolean enums.
-Integer and float storage follows VAL's existing internal representation.
-Fixed strings drop their declared padding. Empty arrays are supported; null
-dataspaces, compound records, numeric variable-length data, references, and
-other unsupported types fail explicitly. Size products are checked before
-allocation. Reads enforce an element-count limit and a 256 MiB limit per
-numeric/string buffer, including converted numeric storage; variable-length
-string payload totals are checked after HDF5 has allocated them.
+Loading a collection twice is harmless. Unknown or unavailable collections fail
+explicitly. A collision with an existing function leaves the registry unchanged.
+DIPH5 snapshots contain evaluated values and load without function collections;
+supplying collections for a snapshot is rejected. Future collections follow
+these same rules and can be added to the list above without changing call syntax.
 
-These are raw reads, including for NetCDF-4 files. Dimension names, fill values,
-``scale_factor``, ``add_offset``, units, and calendars are not interpreted.
-Returned values have no inferred physical units. To attach known units in a
-numerical expression, multiply the raw result by a quantity such as ``1 K``
-and declare the resulting node in ``K``. No NetCDF library is required.
-Dependency recording captures ordinary DIPL reference reads and function-call
-composition; it does not fingerprint external HDF5 contents. DIPH5 saves the
-evaluated values, without embedding the external file automatically.
+.. _optional-materials-functions:
 
-CMake consumers linking ``snt-dip-hdf5`` get collection availability
-automatically. Consumers linking only ``snt-dip`` retain an HDF5-free core;
-loading ``hdf5`` there reports an unavailable collection. For manually linked
-static archives, include ``<snt/dip/functions/hdf5.h>`` and call
-``snt::dip::hdf5::enable_function_module()`` before loading the collection.
-The C ABI performs this step itself, including when used through Rust.
-The HDF5-free browser runtime does not provide this collection.
+Materials (``materials``)
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Optional materials functions
-----------------------------
-
-When SNT is built with ``ENABLE_MAT=ON``, the ``materials`` collection provides
-the MAT functions below. Parsers start without optional collections. Enable it
-before parsing with ``parser.load_functions("materials")`` in C++ or Python,
-``parser.load_functions("materials")?`` in Rust, or
-``snt_dip_parser_load_functions(parser, "materials", &error)`` in C.
-The CLI accepts ``snt dip parse --functions materials ...`` and
-``snt report --functions materials ...``. JavaScript selects collections with
-``await loadDIPL({functions: ["materials"]})``.
-
-Loading the same collection twice is harmless. Unknown or unavailable
-collections fail explicitly. A collision with a registered function leaves
-the registry unchanged. A build with ``ENABLE_MAT=OFF`` omits these functions
-and the MAT dependency. Importing the Python MAT module does not enable its
-DIPL functions. Callers migrating from automatic MAT registration must add
-the explicit collection selection.
-
-For one-shot loading, use ``DIP::load(path, false, false, {"materials"})`` in
-C++ or ``DIP.load(path, functions=["materials"])`` in Python. DIPH5 snapshots
-already contain evaluated values and load without function collections;
-supplying collections for a snapshot is rejected.
+This collection calls native MAT constructors and getters. A build with
+``ENABLE_MAT=OFF`` omits these functions and the MAT dependency. Importing the
+Python MAT module does not enable its DIPL functions. Callers migrating from
+automatic MAT registration must explicitly load ``materials``. JavaScript selects
+it with ``await loadDIPL({functions: ["materials"]})``.
 
 Use a scalar function to fill a declared node, or a node-producing function to
 import several properties from one MAT object:
@@ -325,6 +294,58 @@ objects in DIP. It currently exposes composition properties, without
 during parsing and persist as ordinary DIP values. Built-in names are reserved:
 registering another function with the same name and result kind raises the
 normal duplicate-registration error.
+
+.. _optional-hdf5-functions:
+
+HDF5 (``hdf5``)
+~~~~~~~~~~~~~~~
+
+This collection reads dataset and attribute values through the native HDF5 adapter:
+
+.. code-block:: dipl
+
+   file str = "data.h5"
+   scale float = hdf5_dataset({?file}, "/scale")
+   values float[2,2] = hdf5_dataset({?file}, "/experiment/values")
+   title str = hdf5_attribute({?file}, "/@title")
+   scaled float = (2 * hdf5_dataset({?file}, "/scale"))
+   valid bool = (hdf5_attribute({?file}, "/scale@valid") == 1)
+
+Both functions require exactly two nonempty scalar strings: a filename and a
+selector. Dataset selectors are absolute HDF5 paths. Attribute selectors use
+``/object/path@attribute``; ``/@attribute`` selects a root attribute. Escape a
+literal ``@`` as ``@@`` in either part of an attribute selector. Filenames may
+be absolute or relative to the process working directory. Unicode filenames
+and HDF5 object names use UTF-8. Each call opens the file read-only and closes
+all handles before returning; files are not cached.
+
+Reads preserve the value's type and array shape. Supported types are signed
+and unsigned integers of 8, 16, 32, or 64 bits, IEEE float32/float64, fixed or
+variable-length strings, and one-byte ``FALSE=0``/``TRUE=1`` boolean enums.
+Integer and float storage follows VAL's existing internal representation.
+Fixed strings drop their declared padding. Empty arrays are supported; null
+dataspaces, compound records, numeric variable-length data, references, and
+other unsupported types fail explicitly. Size products are checked before
+allocation. Reads enforce an element-count limit and a 256 MiB limit per
+numeric/string buffer, including converted numeric storage; variable-length
+string payload totals are checked after HDF5 has allocated them.
+
+These are raw reads, including for NetCDF-4 files. Dimension names, fill values,
+``scale_factor``, ``add_offset``, units, and calendars are not interpreted.
+Returned values have no inferred physical units. To attach known units in a
+numerical expression, multiply the raw result by a quantity such as ``1 K``
+and declare the resulting node in ``K``. No NetCDF library is required.
+Dependency recording captures ordinary DIPL reference reads and function-call
+composition; it does not fingerprint external HDF5 contents. DIPH5 saves the
+evaluated values, without embedding the external file automatically.
+
+CMake consumers linking ``snt-dip-hdf5`` get collection availability
+automatically. Consumers linking only ``snt-dip`` retain an HDF5-free core;
+loading ``hdf5`` there reports an unavailable collection. For manually linked
+static archives, include ``<snt/dip/functions/hdf5.h>`` and call
+``snt::dip::hdf5::enable_function_module()`` before loading the collection.
+The C ABI performs this step itself, including when used through Rust.
+The HDF5-free browser runtime does not provide this collection.
 
 Registering schemas from host code
 ----------------------------------

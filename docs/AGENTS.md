@@ -123,6 +123,23 @@ CORE, VAL, and EXS use the same ordering with only the layers that apply:
   example links inline in the relevant topic pages instead of creating a
   `References` landing section.
 
+## Function collections: documentation precedence
+
+- Document DIPL function collections together under one `Function Collections`
+  section in both `docs/dipl/syntax/functions.md` and
+  `docs/source/modules/dip/basic-usage.rst`.
+- Present shared loading rules first, including explicit selection, build
+  availability, repeated loads, and registration errors. Maintain one catalog
+  listing every collection's name, purpose, and availability.
+- Place collection-specific details in peer subsections beneath that shared
+  section. All collections, including `materials`, `hdf5`, and future additions,
+  must use the same heading level.
+- Add each new collection to both catalogs in the same change. Keep its naming,
+  availability, signatures, and behavior consistent across the specification
+  and native guide.
+- Binding guides describe language-specific loading and link to the shared
+  collection documentation for canonical behavior and collection details.
+
 ## Interface pages: precedence and shape
 
 Use this precedence for every binding page:
