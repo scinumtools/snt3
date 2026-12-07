@@ -103,7 +103,7 @@ jobs:
             helper=packaging/native-sdk/package.sh
           fi
           test -f "$helper"
-          archive=$(bash "$helper" \
+          archive=$(SNT3_SETTINGS_FILE="$PWD/settings.env" bash "$helper" \
             "$SNT3_SDK_INSTALL_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
             "$PWD/dist" "$PWD/LICENSE")
           test -f "$archive"
@@ -310,7 +310,7 @@ jobs:
             helper=packaging/native-sdk/package.sh
           fi
           test -f "$helper"
-          bash "$helper" \
+          SNT3_SETTINGS_FILE="$PWD/settings.env" bash "$helper" \
             "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
             "$PWD/dist" "$PWD/LICENSE"
 
@@ -429,7 +429,7 @@ jobs:
             helper=packaging/native-sdk/package.sh
           fi
           test -f "$helper"
-          bash "$helper" \
+          SNT3_SETTINGS_FILE="$PWD/settings.env" bash "$helper" \
             "$SNT3_SDK_ROOT" "$RELEASE_TAG" "$SDK_TARGET" "$SDK_COMPILER" "$HDF5_PROVIDER" \
             "$(cygpath -m "$PWD/dist")" "$(cygpath -m "$PWD/LICENSE")"
 

@@ -15,4 +15,5 @@ echo "docs/dipl/specification.md      " "$(sed -n 's/^version:/version:/p' docs/
 echo "docs/puel/specification.md      " "$(sed -n 's/^version:/version:/p' docs/puel/specification.md)"
 
 "$PYTHON" bindings/rust/sync_version.py
+cmake -P bindings/web/package.cmake
 "$PYTHON" docs/dipl/cheatsheet/check_resource.py

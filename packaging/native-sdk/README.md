@@ -110,9 +110,15 @@ cmake --build build-sdk --target snt-c --parallel 4
 cmake --install build-sdk
 
 packaging/native-sdk/package.sh \
-  /tmp/snt3-sdk v0.11.1 x86_64-unknown-linux-gnu gcc system \
+  /tmp/snt3-sdk x86_64-unknown-linux-gnu gcc system \
   dist LICENSE
 ```
+
+The archive name and manifest version come directly from `CODE_VERSION` in
+`settings.env`. The older explicit release-tag argument remains accepted as a
+consistency check and must match that version. Set `SNT3_SETTINGS_FILE` when
+using a packaging helper from another checkout; release workflows point it at
+the settings belonging to the source they built.
 
 The release workflow is `.github/workflows/release.yml`. It runs manually for
 an existing draft release; the reusable SDK build is

@@ -30,7 +30,14 @@ Emscripten also requires Python 3.10 or newer. Put that ``python3`` first on
 keeps the compiler cache in a writable project build directory.
 
 The build writes ``bindings/web/dist/dipl_web.mjs`` and
-``bindings/web/dist/dipl_web.wasm``. When serving these files to a browser,
+``bindings/web/dist/dipl_web.wasm``. It also stages a complete JavaScript package
+in ``build-web/package``, with its version read directly from ``settings.env``.
+The source ``package.json`` describes the package without duplicating that
+version. To generate only the versioned metadata, run
+``cmake -P bindings/web/package.cmake``; this writes
+``build/web-package/package.json`` without requiring Emscripten.
+
+When serving these files to a browser,
 serve the JavaScript and WASM from the same origin and use a server that sends
 ``application/wasm`` for the ``.wasm`` file.
 

@@ -2,19 +2,36 @@
 set -euo pipefail
 
 usage() {
-    echo "usage: $0 <install-prefix> <release-tag> <target> <compiler> <hdf5-provider> <output-dir> <license>" >&2
+    echo "usage: $0 <install-prefix> [release-tag] <target> <compiler> <hdf5-provider> <output-dir> <license>" >&2
     exit 2
 }
 
-test "$#" -eq 7 || usage
-
+test "$#" -eq 6 || test "$#" -eq 7 || usage
 prefix=$1
-release_tag=$2
-target=$3
-compiler=$4
-hdf5_provider=$5
-output_dir=$6
-license=$7
+expected_tag=
+case "$#" in
+    6) shift ;;
+    7) expected_tag=$2; shift 2 ;;
+    *) usage ;;
+esac
+target=$1
+compiler=$2
+hdf5_provider=$3
+output_dir=$4
+license=$5
+
+script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+settings_file=${SNT3_SETTINGS_FILE:-"$script_dir/../../settings.env"}
+version=$(sed -n 's/^CODE_VERSION=//p' "$settings_file" | tr -d '\r')
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?$ ]]; then
+    echo "Invalid or missing CODE_VERSION in $settings_file" >&2
+    exit 1
+fi
+release_tag="v$version"
+if test -n "$expected_tag" && test "$expected_tag" != "$release_tag"; then
+    echo "Release tag $expected_tag does not match settings.env ($version)" >&2
+    exit 1
+fi
 
 test -d "$prefix"
 test -f "$license"
@@ -25,7 +42,6 @@ test -n "$target"
 mkdir -p "$output_dir"
 output_dir=$(cd "$output_dir" && pwd)
 
-version=${release_tag#v}
 package_name="snt3-sdk-${release_tag}-${target}"
 stage_root="$output_dir/stage"
 package="$stage_root/$package_name"

@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
-project(snt_dipl_web LANGUAGES CXX)
+set(SNT_WEB_PACKAGE_DIR "${CMAKE_BINARY_DIR}/package")
+include("${CMAKE_CURRENT_LIST_DIR}/package.cmake")
+project(snt_dipl_web VERSION "${SNT_WEB_VERSION}" LANGUAGES CXX)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+  "${SNT_ROOT}/settings.env" "${CMAKE_CURRENT_LIST_DIR}/package.json")
 
 if(NOT EMSCRIPTEN)
   message(FATAL_ERROR "Build this integration with emcmake cmake -S bindings/web -B build-web")
@@ -24,7 +28,6 @@ endif()
 
 # Compile the existing language implementation without native persistence,
 # reports, adapters, or application front ends. No browser parser is forked.
-set(SNT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 file(GLOB_RECURSE SNT_SOURCES CONFIGURE_DEPENDS
   "${SNT_ROOT}/src/snt/core/*.cpp"
   "${SNT_ROOT}/src/snt/exs/*.cpp"
@@ -47,7 +50,7 @@ add_executable(dipl_web
   "${SNT_ROOT}/src/snt/api/mat_json.cpp"
   ${SNT_SOURCES})
 target_include_directories(dipl_web PRIVATE "${SNT_ROOT}/include" "${SNT_ROOT}/src")
-target_compile_definitions(dipl_web PRIVATE SNT_DIP_ENABLE_MAT)
+target_compile_definitions(dipl_web PRIVATE SNT_DIP_ENABLE_MAT CODE_VERSION="${SNT_WEB_VERSION}")
 target_compile_options(dipl_web PRIVATE -fexceptions)
 target_link_options(dipl_web PRIVATE
   --bind
@@ -63,3 +66,13 @@ target_link_options(dipl_web PRIVATE
 set_target_properties(dipl_web PROPERTIES
   SUFFIX ".mjs"
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/dist")
+
+configure_file(index.mjs "${SNT_WEB_PACKAGE_DIR}/index.mjs" COPYONLY)
+configure_file(index.d.ts "${SNT_WEB_PACKAGE_DIR}/index.d.ts" COPYONLY)
+file(MAKE_DIRECTORY "${SNT_WEB_PACKAGE_DIR}/dist")
+add_custom_command(TARGET dipl_web POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+    "$<TARGET_FILE:dipl_web>"
+    "${CMAKE_CURRENT_SOURCE_DIR}/dist/dipl_web.wasm"
+    "${SNT_WEB_PACKAGE_DIR}/dist"
+  VERBATIM)

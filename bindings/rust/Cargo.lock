@@ -100,7 +100,7 @@ dependencies = [
 
 [[package]]
 name = "scinumtools3"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "dunce",
  "scinumtools3-sys",
@@ -108,14 +108,14 @@ dependencies = [
 
 [[package]]
 name = "scinumtools3-build"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "scinumtools3",
 ]
 
 [[package]]
 name = "scinumtools3-sys"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "serde_json",
  "sha2",

@@ -1,6 +1,5 @@
 {
   "name": "@scinumtools/snt-web",
-  "version": "0.0.0-local",
   "private": true,
   "type": "module",
   "exports": {

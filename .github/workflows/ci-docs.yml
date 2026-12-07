@@ -55,7 +55,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
 
       - name: Check version consistency
-        run: ./devtools/version_check.sh
+        run: |
+          ./devtools/version_check.sh
+          python packaging/tests/test_web_package.py
 
       - name: Build documentation
         run: |
