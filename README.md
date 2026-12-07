@@ -35,11 +35,9 @@ Its common formats connect the ecosystem:
 
 ## Main modules
 
-| Module | What it provides |
-|--------|------------------|
-| **[PUQ](https://scinumtools.github.io/snt3/modules/puq/index.html)** | Physical quantities, dimensional arithmetic, unit conversion, uncertainties, and arrays. |
-| **[MAT](https://scinumtools.github.io/snt3/modules/mat/index.html)** | Elements, chemical formulas, mixtures, and dimensional material properties. |
-| **[DIP](https://scinumtools.github.io/snt3/modules/dip/index.html)** | Typed parameter models with units, schemas, constraints, expressions, overrides, and provenance. |
+- **[PUQ](https://scinumtools.github.io/snt3/modules/puq/index.html)** — Physical quantities, dimensional arithmetic, unit conversion, uncertainties, and arrays.
+- **[MAT](https://scinumtools.github.io/snt3/modules/mat/index.html)** — Elements, chemical formulas, mixtures, and dimensional material properties.
+- **[DIP](https://scinumtools.github.io/snt3/modules/dip/index.html)** — Typed parameter models with units, schemas, constraints, expressions, overrides, and provenance.
 
 **Other modules:**
 
@@ -50,13 +48,11 @@ Its common formats connect the ecosystem:
 
 ## Supported languages
 
-| Language | Integration |
-|----------|-------------|
-| **[C++17](https://scinumtools.github.io/snt3/api/index.html)** | Native module APIs and CMake targets. |
-| **[Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html)** | PUQ, MAT, and DIP objects, NumPy arrays, and the application API. |
-| **[C](https://scinumtools.github.io/snt3/modules/dip/interfaces/c.html)** | Experimental PUQ, MAT, and DIP bindings with opaque handles. |
-| **[Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html)** | Safe PUQ, MAT, and DIP APIs over the C ABI, plus build-time parameter generation. |
-| **[JavaScript / WebAssembly](https://scinumtools.github.io/snt3/integrations/web.html)** | Browser-side DIPL parsing and inspection, PUQ conversion, and MAT calculations. |
+- **[C++17](https://scinumtools.github.io/snt3/api/index.html)** — Native module APIs and CMake targets.
+- **[Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html)** — PUQ, MAT, and DIP objects, NumPy arrays, and the application API.
+- **[C](https://scinumtools.github.io/snt3/modules/dip/interfaces/c.html)** — Experimental PUQ, MAT, and DIP bindings with opaque handles.
+- **[Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html)** — Safe PUQ, MAT, and DIP APIs over the C ABI, plus build-time parameter generation.
+- **[JavaScript / WebAssembly](https://scinumtools.github.io/snt3/integrations/web.html)** — Browser-side DIPL parsing and inspection, PUQ conversion, and MAT calculations.
 
 [Static parameter generation](https://scinumtools.github.io/snt3/modules/dip/generation.html)
 also produces Fortran and Julia source, alongside C++, C, Rust, JSON, and YAML.
@@ -64,16 +60,12 @@ These generated files can be used without a DIPL parser at runtime.
 
 ## Tools and workflows
 
-| Tool | What you can do |
-|------|-----------------|
-| **[Command line](https://scinumtools.github.io/snt3/integrations/cli.html)** | Calculate, convert, query, compare, export, and prepare experiments with `snt`. |
-| **[Parameter Viewer](https://scinumtools.github.io/snt3/integrations/viewer.html)** | Browse and edit projects, inspect dependencies and provenance, and review overrides visually. |
-| **[DIPL developer tools](https://scinumtools.github.io/snt3/integrations/devtools.html)** | Format, validate, and lint parameter definitions. |
-| **[CMake integration](https://scinumtools.github.io/snt3/integrations/cmake.html)** | Use validated DIPL values while configuring a build. |
-| **[REST](https://scinumtools.github.io/snt3/integrations/rest.html) and [MCP](https://scinumtools.github.io/snt3/integrations/mcp.html)** | Expose the same scientific operations to services, scripts, and AI agents. |
-| **[Adapters](https://scinumtools.github.io/snt3/modules/dip/adapters.html) and [SNT Hub](https://scinumtools.github.io/snt3/integrations/hub.html)** | Generate a solver's native inputs and work with pinned scientific-code examples. |
-
-[![Parameter Viewer showing a scientific parameter project.](docs/img/snt-view-readme.png)](https://scinumtools.github.io/snt3/integrations/viewer.html)
+- **[Command line](https://scinumtools.github.io/snt3/integrations/cli.html)** — Calculate, convert, query, compare, export, and prepare experiments with `snt`.
+- **[Parameter Viewer](https://scinumtools.github.io/snt3/integrations/viewer.html)** — Browse and edit projects, inspect dependencies and provenance, and review overrides visually.
+- **[DIPL developer tools](https://scinumtools.github.io/snt3/integrations/devtools.html)** — Format, validate, and lint parameter definitions.
+- **[CMake integration](https://scinumtools.github.io/snt3/integrations/cmake.html)** — Use validated DIPL values while configuring a build.
+- **[REST](https://scinumtools.github.io/snt3/integrations/rest.html) and [MCP](https://scinumtools.github.io/snt3/integrations/mcp.html)** — Expose the same scientific operations to services, scripts, and AI agents.
+- **[Adapters](https://scinumtools.github.io/snt3/modules/dip/adapters.html) and [SNT Hub](https://scinumtools.github.io/snt3/integrations/hub.html)** — Generate a solver's native inputs and work with pinned scientific-code examples.
 
 ## Worth discovering
 
