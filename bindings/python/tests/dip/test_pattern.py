@@ -1,13 +1,15 @@
-import pytest
 from scinumtools3.dip import DIP, pattern
 
 
-def test_native_extractor_round_trips_source_and_values(tmp_path):
-    h5py = pytest.importorskip("h5py")
-    import numpy as np
+def test_native_extractor_round_trips_source_and_values(tmp_path, run_h5py):
     path = tmp_path / "measurement μ Δοκιμή.h5"
-    with h5py.File(path, "w") as f:
-        f.create_dataset("signal", data=np.array([1.25, 2.5], dtype="f8"))
+    run_h5py(
+        """
+        with h5py.File(sys.argv[1], "w") as f:
+            f.create_dataset("signal", data=np.array([1.25, 2.5], dtype="f8"))
+        """,
+        path,
+    )
     command = pattern.Extractor(path)
     assert set(command.formats()) == {"hdf5", "netcdf4"}
     assert command.execute().root.datasets[0].values is None
@@ -45,11 +47,15 @@ def test_custom_reader_uses_native_pattern_model(tmp_path):
     assert "signal float64 = 1.2345678901234567" in command.execute().to_dipl()
 
 
-def test_checker_and_comparison_return_owned_results(tmp_path):
-    h5py = pytest.importorskip("h5py")
+def test_checker_and_comparison_return_owned_results(tmp_path, run_h5py):
     path = tmp_path / "file μ.h5"
-    with h5py.File(path, "w") as f:
-        f.create_dataset("signal", data=[1, 2])
+    run_h5py(
+        """
+        with h5py.File(sys.argv[1], "w") as f:
+            f.create_dataset("signal", data=[1, 2])
+        """,
+        path,
+    )
     extracted = pattern.Extractor(path).execute()
     expected = pattern.Pattern.from_dipl(extracted.to_dipl())
     assert pattern.compare(expected, extracted).matches()
@@ -57,21 +63,29 @@ def test_checker_and_comparison_return_owned_results(tmp_path):
     saved.write_text(expected.to_dipl(), encoding="utf-8")
     command = pattern.Checker(path, saved)
     assert command.execute().matches()
-    with h5py.File(path, "r+") as f:
-        f.create_dataset("extra", data=1)
+    run_h5py(
+        """
+        with h5py.File(sys.argv[1], "r+") as f:
+            f.create_dataset("extra", data=1)
+        """,
+        path,
+    )
     result = command.execute()
     del command
     assert not result.matches()
     assert result.differences[0].path == "extra"
 
 
-def test_compound_layout_is_inspectable_and_editable(tmp_path):
-    h5py = pytest.importorskip("h5py")
-    import numpy as np
+def test_compound_layout_is_inspectable_and_editable(tmp_path, run_h5py):
     path = tmp_path / "compound μ.h5"
-    with h5py.File(path, "w") as f:
-        f.create_dataset("records", shape=(5, 18), dtype=np.dtype([("gain", "i2"), ("signal", "f4")]))
-        f.create_dataset("ragged", shape=(2,), dtype=h5py.vlen_dtype(np.dtype("f4")))
+    run_h5py(
+        """
+        with h5py.File(sys.argv[1], "w") as f:
+            f.create_dataset("records", shape=(5, 18), dtype=np.dtype([("gain", "i2"), ("signal", "f4")]))
+            f.create_dataset("ragged", shape=(2,), dtype=h5py.vlen_dtype(np.dtype("f4")))
+        """,
+        path,
+    )
     actual = pattern.Extractor(path).execute()
     expected = pattern.Pattern.from_dipl(actual.to_dipl())
     records = next(item for item in expected.root.datasets if item.name == "records")

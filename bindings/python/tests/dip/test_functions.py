@@ -6,21 +6,25 @@ from scinumtools3.dip import DIP, Environment, ValueNode, ValueNodeData
 from scinumtools3.puq import Quantity
 
 
-def test_native_hdf5_functions_read_values_attributes_and_expressions(tmp_path):
-    h5py = pytest.importorskip("h5py")
+def test_native_hdf5_functions_read_values_attributes_and_expressions(tmp_path, run_h5py):
     filename = tmp_path / "scientific data μ.nc"
-    with h5py.File(filename, "w") as output:
-        # NetCDF-4 stores its variables in the same HDF5 datasets we read here.
-        output.attrs["_NCProperties"] = "version=2,netcdf=4.9.2,hdf5=1.14.6"
-        output.create_dataset("time", data=np.array([0.0, 1.0])).make_scale("time")
-        samples = output.create_dataset("samples", data=np.array([10, 20], dtype="i2"))
-        samples.dims[0].attach_scale(output["time"])
-        samples.attrs["scale_factor"] = 0.1
-        samples.attrs["add_offset"] = 273.15
-        samples.attrs["_FillValue"] = -999
-        samples.attrs["units"] = "K"
-        output.create_dataset("enabled", data=np.bool_(True))
-        output.create_dataset("labels", data=np.array(["a,)", "café"], dtype=object), dtype=h5py.string_dtype())
+    run_h5py(
+        """
+        with h5py.File(sys.argv[1], "w") as output:
+            # NetCDF-4 stores its variables in the same HDF5 datasets we read here.
+            output.attrs["_NCProperties"] = "version=2,netcdf=4.9.2,hdf5=1.14.6"
+            output.create_dataset("time", data=np.array([0.0, 1.0])).make_scale("time")
+            samples = output.create_dataset("samples", data=np.array([10, 20], dtype="i2"))
+            samples.dims[0].attach_scale(output["time"])
+            samples.attrs["scale_factor"] = 0.1
+            samples.attrs["add_offset"] = 273.15
+            samples.attrs["_FillValue"] = -999
+            samples.attrs["units"] = "K"
+            output.create_dataset("enabled", data=np.bool_(True))
+            output.create_dataset("labels", data=np.array(["a,)", "café"], dtype=object), dtype=h5py.string_dtype())
+        """,
+        filename,
+    )
     path = json.dumps(str(filename), ensure_ascii=False)
     parser = DIP()
     parser.load_functions("hdf5")
@@ -41,13 +45,19 @@ def test_native_hdf5_functions_read_values_attributes_and_expressions(tmp_path):
 
 
 @pytest.mark.parametrize("dtype", ["i1", "i2", "i4", "i8", "u1", "u2", "u4", "u8", "f4", "f8"])
-def test_native_hdf5_numeric_storage_types(tmp_path, dtype):
-    h5py = pytest.importorskip("h5py")
+def test_native_hdf5_numeric_storage_types(tmp_path, dtype, run_h5py):
     filename = tmp_path / "types.h5"
     expected = np.array([1, 2], dtype=dtype)
-    with h5py.File(filename, "w") as output:
-        output.create_dataset("data", data=expected)
-        output.attrs["data"] = expected
+    run_h5py(
+        """
+        with h5py.File(sys.argv[1], "w") as output:
+            expected = np.array([1, 2], dtype=sys.argv[2])
+            output.create_dataset("data", data=expected)
+            output.attrs["data"] = expected
+        """,
+        filename,
+        dtype,
+    )
     path = json.dumps(str(filename))
     parser = DIP()
     parser.load_functions("hdf5")

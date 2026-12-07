@@ -59,8 +59,6 @@ for typed scalars and arrays, [CORE](https://scinumtools.github.io/snt3/modules/
 for shared utilities, and [API](https://scinumtools.github.io/snt3/modules/api/index.html)
 for application commands and services.
 
-### Supported languages
-
 Use the native [C++17 APIs](https://scinumtools.github.io/snt3/api/index.html),
 [Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html),
 [Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html),

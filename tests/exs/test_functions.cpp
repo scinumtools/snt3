@@ -154,7 +154,9 @@ TEST(NamedFunctions, QuotedDelimitersAndBracketedOperandsAreNotArgumentSeparator
     operation.parse(expression);
     EXPECT_EQ(operation.name, "outer");
     ASSERT_EQ(operation.groups.size(), 3U);
-    EXPECT_EQ(operation.groups[0], R"("comma, close ) and \" quote")");
+    // Keep escaped raw strings outside assertion macros for MSVC's traditional preprocessor.
+    const std::string quoted_operand = R"("comma, close ) and \" quote")";
+    EXPECT_EQ(operation.groups[0], quoted_operand);
     EXPECT_EQ(operation.groups[1], "other(1,2)");
     EXPECT_EQ(operation.groups[2], "{?items[1,2]}");
     EXPECT_TRUE(expression.right.empty());
@@ -180,7 +182,8 @@ TEST(NamedFunctions, CustomAtomsKeepQuotedOperandsAndCallbackOrder) {
                 called.push_back(name);
                 if (name == "inner") {
                     EXPECT_EQ(arguments.size(), 2U);
-                    EXPECT_EQ(arguments.at(0)->value, R"EXS("escaped\"quote")EXS");
+                    const std::string escaped_quote = R"EXS("escaped\"quote")EXS";
+                    EXPECT_EQ(arguments.at(0)->value, escaped_quote);
                     EXPECT_EQ(arguments.at(1)->value, R"EXS("comma,b")EXS");
                 } else {
                     EXPECT_EQ(arguments.at(0)->value, R"EXS("a,+()")EXS");
