@@ -3,10 +3,22 @@ import { loadDIPL, loadMAT, loadPUQ } from "../index.mjs";
 const dipl = await loadDIPL();
 if (dipl.validate('water mat_substance("H2O")').valid)
   throw new Error("DIPL loaded optional functions automatically");
+const hdf5 = await loadDIPL({ functions: ["hdf5"] });
+const hdf5Validation = hdf5.validate("value float = 1");
+if (hdf5Validation.valid || !hdf5Validation.diagnostic?.message.includes("hdf5"))
+  throw new Error("WASM did not reject the unavailable native HDF5 collection");
 const materials = await loadDIPL({ functions: ["materials"] });
 const materialModel = materials.parse('formula str = "H2O"\nwater mat_substance({?formula})');
 if (materialModel.describe("water.protons").valueText !== "10")
   throw new Error("Explicit materials collection failed");
+const materialExpression = materials.parse(
+  'protons float = (2 * mat_element_protons("Fe") + sqrt( 9 ))\n' +
+  'iron bool = (mat_element_protons(mat_element_expression("Fe")) == 26)',
+);
+if (materialExpression.describe("protons").valueText !== "55" ||
+    materialExpression.describe("iron").valueText !== "true")
+  throw new Error("WASM registered functions failed inside expressions");
+materialExpression.dispose();
 const materialChanged = materialModel.withOverride('formula = "CO2"');
 if (materialChanged.describe("water.protons").valueText !== "22")
   throw new Error("Override lost the selected function collection");
