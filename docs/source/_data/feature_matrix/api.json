@@ -58,12 +58,12 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/mat_eval.h>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::api::MATSubstance command(\"H2O\");\n    command.argument_mass_density(snt::puq::Quantity(1.0, \"g/cm3\"));\n    const auto water = command.execute();\n    std::cout << water.formula << \"\\n\";  // Output: H2O with density 1.0*g/cm3\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n#include <snt/api/mat_eval.h>\n#include <snt/api/puq_eval.h>\n\nint main() {\n    snt::api::PUQEval convert(\"2*m\");\n    convert.argument_output_units(\"cm\");\n    std::cout << convert.execute() << \"\\n\";  // Output: 200*cm\n\n    snt::api::MATSubstance water(\"H2O\");\n    const auto result = water.execute();\n    std::cout << snt::mat::quantity_value(result.composite.sum.mass, \"u\") << \" u\\n\";\n    // Output: 18.0153 u\n\n    snt::api::DIPParse parse;\n    parse.argument_add(\"string\", {\"steps int = 100\"});\n    parse.argument_request(\"steps\");\n    parse.argument_value(\"integer\");\n    std::cout << parse.execute();  // Output: 100\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.api.mat import MATSubstance, quantity_value\n\nwater = MATSubstance(\"H2O\").execute()\nprint(quantity_value(water.composite.sum.mass, \"u\"))  # Output: 18.015286432429832\n"
+          "code": "from scinumtools3.api.dip import DIPParse\nfrom scinumtools3.api.mat import MATSubstance\nfrom scinumtools3.api.puq import PUQConvert\n\nprint(PUQConvert(\"2*m\", \"cm\").execute())  # Output: 200*cm\nprint(MATSubstance(\"H2O\").execute().composite.sum.mass)  # Output: 18.0153*u\n\nparse = DIPParse()\nparse.argument_add(\"string\", [\"steps int = 100\"])\nparse.argument_request(\"steps\")\nparse.argument_value(\"integer\")\nprint(parse.execute(), end=\"\")  # Output: 100"
         },
         {
           "interface": "cli",
@@ -73,12 +73,12 @@
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --get http://127.0.0.1:8080/snt/puq/convert \\\n    --data-urlencode 'expression=2*m' --data-urlencode 'output_units=cm'\n{\"result\":\"200*cm\"}\n# Output: {\"result\":\"200*cm\"}"
+          "code": "$ curl --get http://127.0.0.1:8080/snt/puq/convert \\\n    --data-urlencode 'expression=2*m' --data-urlencode 'output_units=cm'\n{\"result\":\"200*cm\"}\n$ curl --get http://127.0.0.1:8080/snt/mat/substance \\\n    --data-urlencode 'expression=H2O'\n{\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{\"sum\":{\"mass\":{\"text\":\"18.0153*u\"}}},...}\n$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?request=steps&value=true&type=integer' \\\n    --data-binary $'steps int = 100'\n{\"result\":\"100\\n\"}\n# Output:\n# {\"result\":\"200*cm\"}\n# {\"kind\":\"substance\",\"formula\":\"H2O\",...}\n# {\"result\":\"100\\n\"}"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"puq\", \"arguments\": {\n    \"operation\": \"convert\", \"expression\": \"2*m\", \"output_units\": \"cm\"\n  }}\n}\n// Output: {\"result\":\"200*cm\"}"
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"puq\", \"arguments\": {\n    \"operation\": \"convert\", \"expression\": \"2*m\", \"output_units\": \"cm\"\n  }}\n}\n// Output: {\"result\":\"200*cm\"}\n{\n  \"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"substance\", \"expression\": \"H2O\"\n  }}\n}\n// Output: {\"kind\":\"substance\",\"formula\":\"H2O\",...}\n{\n  \"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_evaluate\", \"arguments\": {\n    \"source\": \"steps int = 100\", \"query\": \"?steps\", \"limit\": 10\n  }}\n}\n// Output: {\"items\":[{\"path\":\"steps\",\"value\":{\"text\":\"100\"}}]}"
         }
       ],
       "anchor": "api-command-objects"
@@ -105,7 +105,7 @@
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.api.puq import PUQConvert\n\nprint(PUQConvert(\"US_mi\", \"km\").execute())  # Output: 1.60934*km\n"
+          "code": "from scinumtools3.api.puq import PUQEval\n\neval = PUQEval(\"12*km / 3*h\")\neval.argument_output_units(\"m/s\")\nprint(eval.execute())  # Output: 1.11111*m*s-1\n"
         },
         {
           "interface": "cli",
@@ -142,11 +142,12 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/mat_eval.h>\n#include <snt/api/mat_json.h>\n\nint main() {\n    snt::api::MATMaterial command(\"0.965 <H2O> 0.035 <NaCl>\");\n    command.argument_normalization(\"mass_fraction\");\n    const auto brine = command.execute();\n    std::string json = snt::api::mat_material_json(brine);\n    std::cout << json << \"\\n\";  // Output: versioned MAT JSON\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/api/mat_eval.h>\n#include <snt/api/mat_json.h>\n\nint main() {\n    snt::api::MATSubstance command(\"H2O\");\n    const auto water = command.execute();\n    std::string json = snt::api::mat_substance_json(water);\n    std::cout << json << \"\\n\";  // Output: {\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{\"sum\":{\"mass\":{\"text\":\"18.0153*u\"}}},...}\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
+          "note": "Python returns typed MAT records directly; C++, REST, and MCP expose the same record as JSON.",
           "code": "from scinumtools3.api.mat import MATSubstance\n\nwater = MATSubstance(\"H2O\").execute()\nprint(water.composite.sum.mass)  # Output: 18.0153*u\n"
         },
         {
@@ -157,7 +158,7 @@
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/substance \\\n    --data-urlencode 'expression=H2O'\n{\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{\"sum\":{\"mass\":{\"text\":\"18.0153*u\"}}},...}\n# Output: typed MAT JSON without parsing presentation text"
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/substance \\\n    --data-urlencode 'expression=H2O'\n{\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{\"sum\":{\"mass\":{\"text\":\"18.0153*u\"}}},...}\n# Output: {\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{\"sum\":{\"mass\":{\"text\":\"18.0153*u\"}}},...}"
         },
         {
           "interface": "mcp",
@@ -184,12 +185,12 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse parse;\n    parse.argument_add(\"project\", {\"DIPfile\"});\n    parse.argument_add(\"override_string\", {\"simulation.steps = 200\"});\n    parse.argument_request(\"simulation.steps\");\n    parse.argument_value(\"integer\");\n    std::string steps = parse.execute();\n    std::cout << steps << \"\\n\";  // Output: 200\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse parse;\n    parse.argument_add(\"string\", {\"steps int = 100\"});\n    parse.argument_add(\"override_string\", {\"steps = 200\"});\n    parse.argument_request(\"steps\");\n    parse.argument_value(\"integer\");\n    std::cout << parse.execute() << \"\\n\";  // Output: 200\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.api.dip import DIPParse\n\nparse = DIPParse()\nparse.argument_add(\"string\", [\"steps int = 100\"])\nparse.argument_request(\"steps\")\nparse.argument_value(\"integer\")\nprint(parse.execute(), end=\"\")  # Output: 100\n"
+          "code": "from scinumtools3.api.dip import DIPParse\n\nparse = DIPParse()\nparse.argument_add(\"string\", [\"steps int = 100\"])\nparse.argument_add(\"override_string\", [\"steps = 200\"])\nparse.argument_request(\"steps\")\nparse.argument_value(\"integer\")\nprint(parse.execute(), end=\"\")  # Output: 200\n"
         },
         {
           "interface": "cli",
@@ -204,11 +205,13 @@
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP previews overrides against a configured source environment; it cannot pass inline DIPL to dipl_preview. This example assumes the flow environment contains steps initialized to 100.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
         },
         {
           "interface": "cmake",
           "language": "cmake",
+          "note": "snt_dip_get reads source from FILE at configure time; OVERRIDE_STRING supplies the inline override body.",
           "code": "snt_dip_get(FILE config.dip PATH simulation.steps TYPE INTEGER OUTPUT STEPS\n            OVERRIDE_STRING \"simulation.steps = 200\")\n# Output: STEPS is 200"
         }
       ],
@@ -231,7 +234,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_compare.h>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse load;\n    load.argument_load(\"parameters.diph5\");\n    load.argument_request(\"simulation.steps\");\n    load.argument_value(\"integer\");\n    std::string steps = load.execute();\n    snt::api::DIPCompare compare(\"before.diph5\", \"after.diph5\");\n    auto result = compare.compare();\n    std::cout << steps << \"\\n\";  // Output: loaded steps\n    std::cout << result.changed << \" changed\\n\";  // Output: comparison count\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/api/dip_compare.h>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse before;\n    before.argument_add(\"string\", {\"steps int = 100\"});\n    before.argument_save(\"before.diph5\");\n    before.execute();\n\n    snt::api::DIPParse after;\n    after.argument_add(\"string\", {\"steps int = 100\"});\n    after.argument_add(\"override_string\", {\"steps = 200\"});\n    after.argument_save(\"after.diph5\");\n    after.execute();\n\n    snt::api::DIPCompare compare(\"before.diph5\", \"after.diph5\");\n    std::cout << compare.compare().changed << \"\\n\";  // Output: 1\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -241,16 +244,18 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --input string \"steps int = 100\" --save before.diph5\nsnt dip parse --load before.diph5 --save after.diph5\nsnt dip compare before.diph5 after.diph5\n# Output: changed=0; snapshots are equal"
+          "code": "snt dip parse --input string \"steps int = 100\" --save before.diph5\nsnt dip parse --input string \"steps int = 100\" \\\n  --input override_string \"steps = 200\" --save after.diph5\nsnt dip compare before.diph5 after.diph5\n# Output: changed=1"
         },
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --data-binary @before.dipl --output before.diph5\n$ curl -F 'before=@before.diph5' -F 'after=@after.diph5' \\\n    http://127.0.0.1:8080/snt/dip/compare\n# Output: {\"equal\":false,\"changed\":1,...}"
+          "note": "REST stores and compares uploaded DIPH5 files; the before and after snapshots must be created or supplied by the client.",
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --data-binary $'steps int = 100' --output before.diph5\n$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --form-string 'code=steps int = 100' --form-string 'override=steps = 200' \\\n    --output after.diph5\n$ curl -F 'before=@before.diph5' -F 'after=@after.diph5' \\\n    http://127.0.0.1:8080/snt/dip/compare\n# Output: {\"equal\":false,\"changed\":1,...}"
         },
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP returns a DIPH5 snapshot artifact. Compare two artifact-backed environments with dipl_compare.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_snapshot\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"environment\":\"artifact-id\",\"artifact\":{...}}"
         }
       ],
@@ -273,21 +278,25 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_semantic.h>\n\nint main() {\n    snt::api::DIPSemantic model(\"DIPfile\");\n    auto description = model.describe_json(\"simulation.steps\");\n    auto selected = model.list_json(\"?simulation.\");\n    auto candidate = model.preview_json({\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    });\n    std::cout << description << \"\\n\";  // Output: JSON description\n    std::cout << selected << \"\\n\";     // Output: JSON list\n    std::cout << candidate << \"\\n\";    // Output: JSON preview\n    return 0;\n}\n"
+          "note": "DIPSemantic starts from a file or project because descriptions and previews share one evaluated input.",
+          "code": "#include <iostream>\n#include <snt/api/dip_semantic.h>\n\nint main() {\n    snt::api::DIPSemantic model(\"DIPfile\");\n    auto description = model.describe_json(\"simulation.steps\");\n    auto selected = model.list_json(\"?simulation.\");\n    auto candidate = model.preview_json({\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    });\n    std::cout << description << \"\\n\";  // Output: {\"path\":\"simulation.steps\",\"value\":{\"text\":\"100\"},...}\n    std::cout << selected << \"\\n\";     // Output: {\"items\":[{\"path\":\"simulation.steps\",...}],...}\n    std::cout << candidate << \"\\n\";    // Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1},...}\n    return 0;\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip list --project DIPfile --query '?simulation.' --format json\nsnt dip preview --project DIPfile --override 'simulation.steps = 200' --format json\n# Output: versioned discovery JSON and candidate preview JSON"
+          "note": "The CLI inspection commands read a DIPfile project rather than inline DIPL.",
+          "code": "snt dip list --project DIPfile --query '?simulation.' --format json\nsnt dip preview --project DIPfile --override 'simulation.steps = 200' --format json\n# Output: {\"items\":[{\"path\":\"simulation.steps\",...}],...}\n# Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1},...}"
         },
         {
           "interface": "rest",
           "language": "console",
+          "note": "REST exposes published values and cannot run semantic discovery or preview, so this tab shows the closest available read operation.",
           "code": "$ curl --get http://127.0.0.1:8080/snt/dip/environment \\\n    --data-urlencode 'name=model' --data-urlencode 'request=answer' \\\n    --data-urlencode 'value=true' --data-urlencode 'type=integer'\n{\"result\":\"42\\n\"}\n# Output: {\"result\":\"42\\n\"}  (published values only)"
         },
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP lists a configured source environment; this example assumes flow contains the simulation group.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 6, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_list\", \"arguments\": {\n    \"environment\": \"flow\", \"query\": \"?simulation.\", \"limit\": 50\n  }}\n}\n// Output: {\"items\":[{\"path\":\"simulation.speed\",...}],\"next_cursor\":null}"
         }
       ],
@@ -310,27 +319,28 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse generate;\n    generate.argument_add(\"file\", {\"parameters.dip\"});\n    generate.argument_generate(\"cpp\", \"parameters.hpp\");\n    generate.execute();\n    std::cout << \"parameters.hpp written\\n\";\n    return 0;\n}\n// Output: parameters.hpp written\n"
+          "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse generate;\n    generate.argument_add(\"string\", {\"steps int = 100\"});\n    generate.argument_generate(\"cpp\", \"parameters.hpp\");\n    generate.execute();\n    std::cout << \"parameters.hpp written\\n\";\n    return 0;\n}\n// Output: parameters.hpp written\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import DIP, ExportFormat\n\nenv = DIP.load(\"DIPfile\")\nenv.generate(ExportFormat.CPP, \"parameters.hpp\")\nprint(\"parameters.hpp written\")  # Output: parameters.hpp written"
+          "code": "from scinumtools3.dip import DIP, ExportFormat\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nparser.parse().generate(ExportFormat.CPP, \"parameters.hpp\")\nprint(\"parameters.hpp written\")  # Output: parameters.hpp written"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --project DIPfile --generate json parameters.json\n# Output: parameters.json written with the complete evaluated environment"
+          "code": "snt dip parse --input string \"steps int = 100\" --generate cpp parameters.hpp\n# Output: wrote parameters.hpp"
         },
         {
           "interface": "rest",
           "language": "bash",
-          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=json' \\\n  --data-binary @parameters.dip --output parameters.json\n# Output: parameters.json contains the evaluated parameter tree"
+          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: parameters.hpp written"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_export\", \"arguments\": {\n    \"environment\": \"flow\", \"format\": \"json\"\n  }}\n}\n// Output: {\"format\":\"json\",\"content\":\"{...}\",\"artifact\":{...}}"
+          "note": "MCP exports a configured source environment; this example assumes flow contains steps.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_export\", \"arguments\": {\n    \"environment\": \"flow\", \"format\": \"cpp\"\n  }}\n}\n// Output: {\"format\":\"cpp\",\"content\":\"... steps ...\",\"artifact\":{...}}"
         }
       ],
       "anchor": "api-dip-generate"
@@ -352,26 +362,27 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_report.h>\n#include <snt/dip/dip.h>\n\nint main() {\n    auto environment = snt::dip::DIP::load(\"DIPfile\");\n    snt::api::generate_dip_report(\n        environment,\n        snt::dip::report::ReportFormat::Markdown,\n        \"report.md\"\n    );\n    std::cout << \"report.md written\\n\";\n    return 0;\n}\n// Output: report.md written\n"
+          "code": "#include <iostream>\n#include <snt/api/dip_report.h>\n#include <snt/dip/dip.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"steps int = 100\");\n    auto environment = parser.parse();\n    snt::api::generate_dip_report(\n        environment,\n        snt::dip::report::ReportFormat::Markdown,\n        \"report.md\"\n    );\n    std::cout << \"report.md written\\n\";\n    return 0;\n}\n// Output: report.md written\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import DIP, ReportFormat\n\nenv = DIP.load(\"DIPfile\")\nenv.generate_report(ReportFormat.MARKDOWN, \"report.md\")\nprint(\"report.md written\")  # Output: report.md written"
+          "code": "from scinumtools3.dip import DIP, ReportFormat\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nparser.parse().generate_report(ReportFormat.MARKDOWN, \"report.md\")\nprint(\"report.md written\")  # Output: report.md written"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt report --project DIPfile --format md --output report.md\n# Output: report.md written from the evaluated environment"
+          "code": "snt report --input string \"steps int = 100\" --format md --output report.md\n# Output: wrote report.md"
         },
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/report?format=md' \\\n    --data-binary @model.dipl --output report.md\n# Output: Markdown report attachment written to report.md"
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/report?format=md' \\\n    --data-binary 'steps int = 100' --output report.md\n# Output: report.md written"
         },
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP generates a report for a configured source environment; this example assumes flow contains steps.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 8, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_report\", \"arguments\": {\n    \"environment\": \"flow\", \"format\": \"md\"\n  }}\n}\n// Output: {\"format\":\"md\",\"content\":\"# DIP parameter report\\n...\",\"artifact\":{...}}"
         }
       ],
@@ -394,31 +405,36 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_lint.h>\n#include <snt/api/dip_validate.h>\n\nint main() {\n    auto validation = snt::api::validate_dip_file(\"config.dip\");\n    auto lint = snt::api::lint_dip_file(\"config.dip\");\n    std::string json = snt::api::dip_validation_json(\"config.dip\", validation);\n    std::cout << json << \"\\n\";  // Output: validation and lint diagnostics as JSON\n    return lint.clean() ? 0 : 1;\n}\n"
+          "note": "The native validation and lint entry points read files; this example assumes invalid.dip contains the shared invalid declaration.",
+          "code": "#include <iostream>\n#include <snt/api/dip_lint.h>\n#include <snt/api/dip_validate.h>\n\nint main() {\n    auto validation = snt::api::validate_dip_file(\"invalid.dip\");\n    auto lint = snt::api::lint_dip_file(\"invalid.dip\");\n    std::cout << snt::api::dip_validation_json(\"invalid.dip\", validation) << \"\\n\";\n    std::cout << snt::api::dip_lint_json(\"invalid.dip\", lint) << \"\\n\";\n    // Output: {\"input\":\"invalid.dip\",\"valid\":false,...}\n    // Output: {\"input\":\"invalid.dip\",\"valid\":false,\"clean\":false,...}\n    return validation.valid() ? 0 : 1;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import lint_text, validate_text\n\nsource = \"answer int = 42\\n\"\nvalidation = validate_text(source)\nlint = lint_text(source)\nprint(validation.valid, lint.clean)  # Output: True True\n"
+          "code": "from scinumtools3.dip import lint_text, validate_text\n\nsource = \"steps int =\"\nvalidation = validate_text(source)\nlint = lint_text(source)\nprint(validation.valid, lint.clean)  # Output: False False"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip validate --json parameters.dip\nsnt dip lint --json parameters.dip\n# Output: {\"input\":\"parameters.dip\",\"valid\":true,\"diagnostics\":[]}\n# Output: {\"input\":\"parameters.dip\",\"valid\":true,\"clean\":true,\"diagnostics\":[]}"
+          "note": "The validation and lint commands read files; this example assumes invalid.dip contains steps int =.",
+          "code": "snt dip validate --json invalid.dip\nsnt dip lint --json invalid.dip\n# Output: {\"input\":\"invalid.dip\",\"valid\":false,\"diagnostics\":[...]}\n# Output: {\"input\":\"invalid.dip\",\"valid\":false,\"clean\":false,\"diagnostics\":[...]}"
         },
         {
           "interface": "rest",
           "language": "console",
+          "note": "REST validates while parsing and exposes no separate lint route, so only the validation error is shown.",
           "code": "$ curl --request POST http://127.0.0.1:8080/snt/dip/parse \\\n    --data-binary $'steps int ='\n{\"error\":\"Additional text remains after the parsed node type.\"}\n# Output: 400 validation diagnostic; no separate lint route"
         },
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP exposes validation through evaluation errors but no separate lint tool.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 9, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_evaluate\", \"arguments\": {\n    \"source\": \"steps int =\", \"query\": \"?\"\n  }}\n}\n// Output: {\"isError\":true,\"structuredContent\":{\"error\":{\"message\":\"Unparsed input\",...}}}"
         },
         {
           "interface": "cmake",
           "language": "cmake",
+          "note": "snt_dip_get validates source from FILE at configure time and does not expose a separate lint result.",
           "code": "snt_dip_get(FILE config.dip PATH build.python TYPE BOOL OUTPUT ENABLE_PYTHON)\n# Output: configure fails with native parser diagnostics when config.dip is invalid"
         }
       ],
@@ -441,16 +457,19 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_format.h>\n\nint main() {\n    std::string formatted = snt::api::format_dip_file(\"config.dip\");\n    std::cout << formatted;  // Output: canonical DIPL text\n    return 0;\n}\n"
+          "note": "format_dip_file() resolves file-local settings; this example assumes config.dip contains steps int=100.",
+          "code": "#include <iostream>\n#include <snt/api/dip_format.h>\n\nint main() {\n    std::string formatted = snt::api::format_dip_file(\"config.dip\");\n    std::cout << formatted;  // Output: steps int = 100\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
+          "note": "The Python formatter accepts source text but does not resolve schema-backed settings from a DIPfile.",
           "code": "from scinumtools3.dip import format_source\n\nprint(format_source(\"steps int=100\\n\"), end=\"\")  # Output: steps int = 100\n"
         },
         {
           "interface": "cli",
           "language": "bash",
+          "note": "The CLI formatter reads a file so it can apply the nearest DIPfile's formatting options.",
           "code": "snt dip format parameters.dip\n# Output: steps int = 100"
         }
       ],
@@ -473,12 +492,14 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_setup.h>\n\nint main() {\n    snt::api::DIPSetup setup(\"DIPfile\");\n    setup.answer(\"simulation.steps\", \"200\");\n    auto candidate = setup.preview();\n    setup.save_and_register(\"setup-overrides.dip\");\n    std::cout << \"setup-overrides.dip written\\n\";  // Output: validated setup override\n    return 0;\n}\n"
+          "note": "Guided setup is project-backed because answers are registered as an override file; this example assumes DIPfile defines simulation.steps with a !setup annotation.",
+          "code": "#include <iostream>\n#include <snt/api/dip_setup.h>\n#include <snt/dip/cursor.h>\n\nint main() {\n    snt::api::DIPSetup setup(\"DIPfile\");\n    setup.answer(\"simulation.steps\", \"200\");\n    auto candidate = setup.preview();\n    setup.save_and_register(\"setup-overrides.dip\");\n    std::cout << candidate[\"simulation.steps\"].as<int>() << \"\\n\";  // Output: 200\n    std::cout << \"setup-overrides.dip written\\n\";  // Output: setup-overrides.dip written\n    return 0;\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: validated setup-overrides.dip written"
+          "note": "The setup command reads a DIPfile project and prompts for annotated answers; it does not accept inline DIPL.",
+          "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: setup-overrides.dip written"
         }
       ],
       "anchor": "api-dip-tools"
@@ -500,17 +521,18 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse parse;\n    parse.argument_add(\"project\", {\"DIPfile\"});\n    parse.argument_record_dependency_graph();\n    parse.argument_save(\"project.diph5\");\n    parse.execute();\n    std::cout << \"project.diph5 written with dependency provenance\\n\";\n    return 0;\n}\n// Output: project.diph5 written with dependency provenance\n"
+          "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse parse;\n    parse.argument_add(\"string\", {\n        \"distance float = 24 m\\n\"\n        \"duration float = 8 s\\n\"\n        \"speed float = ({?distance} / {?duration}) m/s\"\n    });\n    parse.argument_record_dependency_graph();\n    parse.argument_save(\"project.diph5\");\n    parse.execute();\n    std::cout << \"project.diph5 written\\n\";  // Output: project.diph5 written\n    return 0;\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --project DIPfile --record-graph --save project.diph5\nsnt dip describe --project DIPfile --path simulation.speed --record-graph --format json\n# Output: snapshot includes the dependency graph; describe returns recorded reads"
+          "code": "snt dip parse --input string $'distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s' \\\n  --record-graph --save project.diph5\nsnt dip describe --input project.diph5 --path speed --format json\n# Output: {\"path\":\"speed\",\"dependencies\":[\"?distance\",\"?duration\"],...}"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 10, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"simulation.speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"simulation.speed\",\"dependencies\":[...],\"provenance\":{...}}"
+          "note": "MCP records dependencies for a configured source environment; this example assumes flow contains the shared speed model.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 10, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"speed\",\"dependencies\":[...],\"provenance\":{...}}"
         }
       ],
       "anchor": "api-dip-provenance"

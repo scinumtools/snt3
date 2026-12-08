@@ -60,7 +60,7 @@
       "id": "EXS-02",
       "label": "Syntactic composition graphs",
       "doc": "concepts",
-      "description": "Record operand, operator, and group nodes while evaluating or through a standalone graph pass. DIP inspection and the GUI Viewer can expose the recorded nesting without storing intermediate values.",
+      "description": "Record operand, operator, and group nodes while evaluating or through a standalone graph pass. C++ creates the graph directly; DIP records the same graph for DIPL expressions so Python inspection and the GUI Viewer can expose the nesting without storing intermediate values.",
       "support": {
         "cpp": "yes",
         "python": "partial",
@@ -72,16 +72,19 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::Solver<snt::exs::Atom> solver;\n    snt::exs::CompositionGraph graph;\n    auto result = solver.eval(\"1 + 2 * 3\", &graph);\n    const auto& root = graph.nodes.at(graph.root);\n    std::cout << result.to_string() << \"\\n\";  // Output: 7\n    std::cout << root.text << \"\\n\";  // Output: add\n    return 0;\n}\n"
+          "note": "The canonical EXS API. The solver records the graph directly while evaluating the expression.",
+          "code": "#include <iostream>\n#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::Solver<snt::exs::Atom> solver;\n    snt::exs::CompositionGraph graph;\n    auto result = solver.eval(\"12 / 3\", &graph);\n    const auto& root = graph.nodes.at(graph.root);\n    std::cout << result.to_string() << \"\\n\";  // Output: 4\n    std::cout << root.text << \"\\n\";  // Output: div\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
+          "note": "EXS has no standalone Python API. This example uses DIP, whose evaluator is built on EXS; the inspected composition graph is the graph DIP recorded.",
           "code": "from scinumtools3.dip import DIP, DependencyEventKind, inspect_dependency_graph\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 12 m\\n\"\n    \"duration float = 3 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse(record_dependency_graph=True)\nevent = inspect_dependency_graph(env).latest(\"?speed\", DependencyEventKind.Value)\nroot = event.composition.nodes[event.composition.root]\nprint(root.text)  # Output: div"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The GUI Viewer displays the composition graph recorded by DIP for the selected DIPL value; it does not build graphs for arbitrary EXS expressions.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Select speed; Graph shows div with distance and duration operands"
         }
       ],

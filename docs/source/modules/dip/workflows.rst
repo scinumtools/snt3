@@ -9,17 +9,22 @@ outputs.
 
 .. _dip-workflow-load-project:
 
-Load a project and read a value
+Evaluate input and read a value
 -------------------------------
 
-Load a reusable project, evaluate it, and inspect a known path:
+Register inline source, evaluate it, and inspect a known path:
 
 .. code-block:: cpp
 
    #include <snt/dip/dip.h>
 
    snt::dip::DIP parser;
-   parser.add_project("DIPfile");
+   parser.add_string(
+       "physics\n"
+       "  distance float = 12 m\n"
+       "  duration float = 3 s\n"
+       "  speed float = ({?physics.distance} / {?physics.duration}) m/s\n"
+   );
    snt::dip::Environment env = parser.parse();
 
    double speed = env["physics.speed"].as<double>();      // Output: e.g. 4
@@ -39,7 +44,11 @@ replacement:
 .. code-block:: cpp
 
    snt::dip::DIP parser;
-   parser.add_project("DIPfile");
+   parser.add_string(
+       "simulation\n"
+       "  resolution int = 512\n"
+       "  cells int = ({?simulation.resolution} * 2)\n"
+   );
    parser.add_override_string("simulation.resolution = 1024\n");
 
    snt::dip::Environment env = parser.parse();

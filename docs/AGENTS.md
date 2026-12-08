@@ -173,6 +173,28 @@ links under the module directory.
   generated detail renders those entries in a `code-tabs` group with C++ as the
   default when present. Keep one snippet per interface and do not duplicate a
   snippet that adds no interface-specific detail.
+- When an example reaches the workflow through another module or transport,
+  add a short per-example `note` explaining that route. For example, an EXS
+  graph example exposed through DIP must say that DIP records the EXS graph and
+  the Python or Viewer API only consumes it. A reader must not infer that two
+  tabs expose equivalent standalone APIs.
+- Parallel implementations of one feature must perform the same operation on
+  comparable input and report the same result. Do not replace evaluation with
+  conversion, one MAT type with another, a project with an inline source, or a
+  changed value with an unchanged one merely to fit an interface. When an
+  interface cannot expose the exact operation, show its closest real equivalent
+  and add a short per-example `note` immediately below the tab label explaining
+  the difference. The note is rendered under the tab title and above the code.
+- Within one feature, keep input alternatives comparable across interfaces. If
+  text-capable APIs evaluate an inline source, do not make one tab use a
+  DIPfile merely for variety. Reserve `note` for interfaces that are genuinely
+  file-only or otherwise cannot accept the common input form, and state that
+  limitation in the note.
+- Never present a bare `DIPfile` or other input filename as if it were
+  self-contained. Text-capable APIs must use `add_string()`, an inline command
+  input, or an equivalent text API in every tab. When an API only accepts a
+  path, the example's note must identify that path and the source or project it
+  contains.
 - Every feature marked `yes` or `partial` for an interface must include one
   example for that interface. The example must use the documented command,
   binding call, route, tool, helper, or GUI path and show its result in the

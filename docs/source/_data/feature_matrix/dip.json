@@ -69,12 +69,12 @@
       "id": "DIP-01",
       "label": "Evaluate DIPL text and project manifests",
       "doc": "getting-started",
-      "description": "Register inline DIPL, files, sources, and DIPfile projects on one parser. Evaluation returns an environment with resolved values, units, provenance, and registered schemas.",
+      "description": "Register inline DIPL, files, sources, and DIPfile projects on one parser. Text-capable APIs use inline DIPL in the examples; file-only integrations use a project or source path. Evaluation returns an environment with resolved values, units, provenance, and registered schemas.",
       "examples": [
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_project(\"DIPfile\");\n    snt::dip::Environment env = parser.parse();\n    std::cout << \"environment loaded\\n\";  // Output: resolved project values, units, and schemas\n    return env.to_string().empty();\n}\n"
+          "code": "#include <cstdint>\n#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"steps int = 100\");\n    snt::dip::Environment env = parser.parse();\n    std::cout << env[\"steps\"].as<std::int64_t>() << \"\\n\";  // Output: 100\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -104,6 +104,7 @@
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer opens files rather than inline text, so this tab uses the bundled ParameterViewer DIPfile.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Resolved nodes show the evaluated project values"
         },
         {
@@ -119,7 +120,8 @@
         {
           "interface": "cmake",
           "language": "cmake",
-          "code": "find_package(snt CONFIG REQUIRED)\nsnt_dip_get(FILE config.dip PATH project.name TYPE STRING OUTPUT PROJECT_NAME)\n# Output: PROJECT_NAME contains the evaluated manifest value"
+          "note": "snt_dip_get is a configure-time, file-based helper: FILE supplies the DIPL source and there is no inline-source argument.",
+          "code": "find_package(snt CONFIG REQUIRED)\nsnt_dip_get(FILE config.dip PATH project.name TYPE STRING OUTPUT PROJECT_NAME)\n# Output: PROJECT_NAME contains the evaluated source value"
         }
       ],
       "support": {
@@ -140,57 +142,60 @@
       "id": "DIP-02",
       "label": "Apply overrides before evaluation",
       "doc": "basic-usage",
-      "description": "Register inline or file-based override bodies before evaluation. Replacements are checked against the target and dependent values are calculated from the effective value.",
+      "description": "Register inline or file-based override bodies before evaluation. Text-capable APIs use inline source and override text in the examples; file-only integrations read a source file. Replacements are checked against the target and dependent values are calculated from the effective value.",
       "examples": [
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <cstdint>\n#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_project(\"DIPfile\");\n    parser.add_override_string(\"simulation.resolution = 1024\\n\");\n    auto env = parser.parse();\n    std::cout << env[\"simulation.resolution\"].as<std::int64_t>() << \"\\n\";  // Output: 1024\n    return 0;\n}\n"
+          "code": "#include <cstdint>\n#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\n        \"simulation\\n\"\n        \"  resolution int = 512\\n\"\n        \"  cells int = ({?simulation.resolution} * 2)\\n\"\n    );\n    parser.add_override_string(\"simulation.resolution = 1024\\n\");\n    auto env = parser.parse();\n    std::cout << env[\"simulation.cells\"].as<std::int64_t>() << \"\\n\";  // Output: 2048\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import DIP\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nparser.add_override_string(\"steps = 200\")\nenv = parser.parse()\nprint(env[\"steps\"].value)  # Output: 200"
+          "code": "from scinumtools3.dip import DIP\n\nsource = (\n    \"simulation\\n\"\n    \"  resolution int = 512\\n\"\n    \"  cells int = ({?simulation.resolution} * 2)\\n\"\n)\nparser = DIP()\nparser.add_string(source)\nparser.add_override_string(\"simulation.resolution = 1024\")\nenv = parser.parse()\nprint(env[\"simulation.cells\"].value)  # Output: 2048"
         },
         {
           "interface": "c",
           "language": "c",
-          "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    char value[64];\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_add_override_string(parser, \"steps = 200\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_parser_get(parser, \"steps\", value, sizeof(value), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(value);  // Output: 200\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    char value[64];\n    const char* source =\n        \"simulation\\n\"\n        \"  resolution int = 512\\n\"\n        \"  cells int = ({?simulation.resolution} * 2)\";\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, source, &error) ||\n                 snt_dip_parser_add_override_string(parser,\n                     \"simulation.resolution = 1024\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_parser_get(parser, \"simulation.cells\", value, sizeof(value), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(value);  // Output: 2048\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
         },
         {
           "interface": "rust",
           "language": "rust",
-          "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    parser.add_override_string(\"steps = 200\")?;\n    let env = parser.parse()?;\n    println!(\"{}\", env.get_node(\"steps\")?.as_i64()?);  // Output: 200\n    Ok(())\n}\n"
+          "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"simulation\\n  resolution int = 512\\n  cells int = ({?simulation.resolution} * 2)\")?;\n    parser.add_override_string(\"simulation.resolution = 1024\")?;\n    let env = parser.parse()?;\n    println!(\"{}\", env.get_node(\"simulation.cells\")?.as_i64()?);  // Output: 2048\n    Ok(())\n}\n"
         },
         {
           "interface": "web",
           "language": "javascript",
-          "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst model = dipl.parse(\"steps int = 100\");\nconst candidate = model.withOverride(\"steps = 200\");\nconsole.log(candidate.describe(\"steps\").valueText);  // Output: 200\ncandidate.dispose(); model.dispose();\n"
+          "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst source = [\n  \"simulation\",\n  \"  resolution int = 512\",\n  \"  cells int = ({?simulation.resolution} * 2)\",\n].join(\"\\n\");\nconst model = dipl.parse(source);\nconst candidate = model.withOverride(\"simulation.resolution = 1024\");\nconsole.log(candidate.describe(\"simulation.cells\").valueText);  // Output: 2048\ncandidate.dispose(); model.dispose();\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --input string \"steps int = 100\" \\\n    --input override_string \"steps = 200\" \\\n    --request steps --value --type integer\n# Output: 200"
+          "code": "snt dip parse --input string $'simulation\\n  resolution int = 512\\n  cells int = ({?simulation.resolution} * 2)' \\\n    --input override_string \"simulation.resolution = 1024\" \\\n    --request simulation.cells --value --type integer\n# Output: 2048"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer opens a file-backed project, so this tab uses the bundled ParameterViewer DIPfile; overrides are entered in the viewer.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Overridden nodes lists the effective override and original declaration"
         },
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?request=steps&value=true&type=integer' \\\n    --form-string 'code=steps int = 100' \\\n    --form-string 'override=steps = 200'\n{\"result\":\"200\\n\"}\n# Output: {\"result\":\"200\\n\"}"
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?request=simulation.cells&value=true&type=integer' \\\n    --form-string $'code=simulation\\n  resolution int = 512\\n  cells int = ({?simulation.resolution} * 2)' \\\n    --form-string 'override=simulation.resolution = 1024'\n{\"result\":\"2048\\n\"}\n# Output: {\"result\":\"2048\\n\"}"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
+          "note": "MCP previews overrides against a configured source environment; it cannot pass inline DIPL to dipl_preview. This tab assumes the flow environment contains the same simulation model.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.resolution = 1024\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
         },
         {
           "interface": "cmake",
           "language": "cmake",
-          "code": "snt_dip_get(FILE config.dip PATH build.python TYPE BOOL OUTPUT ENABLE_PYTHON\n            OVERRIDE_STRING \"build.python = true\")\n# Output: ENABLE_PYTHON is true after the override is evaluated"
+          "note": "snt_dip_get reads source from FILE at configure time; OVERRIDE_STRING supplies the inline override body.",
+          "code": "snt_dip_get(FILE config.dip PATH simulation.cells TYPE INTEGER OUTPUT CELLS\n            OVERRIDE_STRING \"simulation.resolution = 1024\")\n# Output: CELLS is 2048 after the dependent value is recalculated"
         }
       ],
       "support": {
@@ -216,12 +221,12 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    auto env = snt::dip::DIP::load(\"DIPfile\");\n    snt::dip::Inspector view{env};\n    auto speed = view.value(\"physics.speed\");\n    std::cout << speed.path << \" = \" << speed.value->to_string() << \"\\n\";  // Output: physics.speed and its value\n    std::cout << speed.declaration_location.line << \"\\n\";  // Output: declaration line\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\n        \"distance float = 24 m\\n\"\n        \"duration float = 8 s\\n\"\n        \"speed float = ({?distance} / {?duration}) m/s\\n\"\n    );\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n    auto speed = view.value(\"speed\");\n    std::cout << speed.path << \" = \" << speed.value->to_string() << \"\\n\";  // Output: speed = 3*m*s-1\n    std::cout << speed.declaration_location.line << \"\\n\";  // Output: 3\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import DIP, inspect_value\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 12 m\\n\"\n    \"duration float = 3 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse()\nview = inspect_value(env, \"speed\")\nprint(view.value, view.units, view.declaration_location.line)\n# Output: 4.0 m*s-1 3"
+          "code": "from scinumtools3.dip import DIP, inspect_value\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 24 m\\n\"\n    \"duration float = 8 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse()\nview = inspect_value(env, \"speed\")\nprint(view.value, view.units, view.declaration_location.line)\n# Output: 3.0 m*s-1 3"
         },
         {
           "interface": "c",
@@ -241,21 +246,25 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip describe --project DIPfile --path simulation.speed --format json\n# Output: {\"schema_version\":1,\"path\":\"simulation.speed\",\"value\":{...},\"units\":\"m*s-1\",...}"
+          "note": "The inspection subcommand reads a file; this example assumes parameters.dip contains the shared three-line source.",
+          "code": "snt dip describe --input parameters.dip --path speed --format json\n# Output: {\"path\":\"speed\",\"value\":{...},\"units\":\"m*s-1\",\"declaration\":{\"line\":3,...}}"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer opens an existing project; it cannot accept inline DIPL.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Selecting speed shows value, units, metadata, and declaration location"
         },
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?request=steps&value=true&type=integer' \\\n    --data-binary $'steps int = 100'\n{\"result\":\"100\\n\"}\n# Output: {\"result\":\"100\\n\"}  (REST exposes the requested value only)"
+          "note": "REST exposes the requested parsed value only; units, metadata, and declaration locations are available through the semantic interfaces.",
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?request=speed&value=true&type=float' \\\n    --data-binary $'distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s'\n{\"result\":\"3\\n\"}\n# Output: {\"result\":\"3\\n\"}"
         },
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP inspects a configured source environment; this example assumes the flow environment contains the same speed model.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"simulation.speed\"\n  }}\n}\n// Output: {\"path\":\"simulation.speed\",\"value\":{\"text\":\"3*m*s-1\"},\"units\":\"m*s-1\",...}"
         }
       ],
@@ -282,7 +291,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    auto env = snt::dip::DIP::load(\"DIPfile\");\n    snt::dip::Inspector view{env};\n    auto schemas = view.schema_hierarchy();\n    auto contract = view.override_contract(\"simulation.steps\");\n    std::cout << \"schema hierarchy loaded\\n\";  // Output: schemas and simulation.steps contract\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"$schema item\\n  mass int = 1\\nitems list : item\\nitems[]\\n\");\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n    auto schemas = view.schema_hierarchy();\n    auto contract = view.override_contract(\"items[0].mass\");\n    std::cout << schemas.definitions[0].id << \"\\n\";  // Output: item\n    std::cout << std::boolalpha\n              << (contract.kind == snt::dip::OverrideTargetKind::ExistingValue) << \"\\n\";\n    // Output: true\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -292,22 +301,26 @@
         {
           "interface": "web",
           "language": "javascript",
-          "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst source = [\n  \"$schema settings\",\n  \"  distance float = 24 m\",\n  \"  duration float = 8 s\",\n  \"  speed float = ({?simulation.distance} / {?simulation.duration}) m/s\",\n  \"simulation : settings\",\n].join(\"\\n\");\nconst model = dipl.parse(source);\nconst hierarchy = model.schemas();\nconsole.log(hierarchy.definitionsAvailable,\n            hierarchy.definitions.length,\n            hierarchy.definitions[0].id);  // Output: true 1 settings\nmodel.dispose();\n"
+          "note": "The Web API exposes schema definitions and applications, but not the native override-contract classification.",
+          "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst source = [\n  \"$schema item\",\n  \"  mass int = 1\",\n  \"items list : item\",\n  \"items[]\",\n].join(\"\\n\");\nconst model = dipl.parse(source);\nconst hierarchy = model.schemas();\nconsole.log(hierarchy.definitionsAvailable,\n            hierarchy.definitions.length,\n            hierarchy.definitions[0].id);  // Output: true 1 item\nmodel.dispose();\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip schemas --project DIPfile --format json\nsnt dip override-contract --project DIPfile --path simulation.steps --format json\n# Output: versioned schema hierarchy and override contract JSON"
+          "note": "The schema inspection commands read a file; this example assumes parameters.dip contains the shared item schema.",
+          "code": "snt dip schemas --input parameters.dip --format json\nsnt dip override-contract --input parameters.dip --path 'items[0].mass' --format json\n# Output:\n# {\"definitions\":[{\"id\":\"item\",...}],...}\n# {\"kind\":\"existing_value\",\"constraints\":{...}}"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer opens an existing project; it shows schema applications but not the complete native override contract.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Schemas branch shows definitions and applied schema IDs; the full contract is not exposed"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_override_contract\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"simulation.steps\"\n  }}\n}\n// Output: {\"kind\":\"existing_value\",\"constraints\":[...]}"
+          "note": "MCP reads a configured source environment; this example assumes the flow environment contains the shared item collection.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_override_contract\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"items[0].mass\"\n  }}\n}\n// Output: {\"kind\":\"existing_value\",\"constraints\":[...]}"
         }
       ],
       "support": {
@@ -333,32 +346,38 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <vector>\n#include <snt/dip/preview.h>\n\nint main() {\n    std::vector<snt::dip::PreviewOverride> overrides{\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    };\n    auto result = snt::dip::preview(\"DIPfile\", overrides);\n    std::cout << std::boolalpha << result.candidate_valid << \"\\n\";  // Output: true\n    std::cout << result.comparison.changed << \" changed entries\\n\";\n    return 0;\n}\n"
+          "note": "preview() accepts a source path, not inline DIPL; this example assumes parameters.dip contains the shared simulation model.",
+          "code": "#include <iostream>\n#include <vector>\n#include <snt/dip/preview.h>\n\nint main() {\n    std::vector<snt::dip::PreviewOverride> overrides{\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    };\n    auto result = snt::dip::preview(\"parameters.dip\", overrides);\n    std::cout << std::boolalpha << result.candidate_valid << \"\\n\";  // Output: true\n    std::cout << result.comparison.changed << \" changed entries\\n\";  // Output: 1 changed entry\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
+          "note": "The Python preview API also accepts a source path; this example assumes parameters.dip contains the shared simulation model.",
           "code": "from scinumtools3.dip import PreviewOverride, PreviewOverrideKind, preview\n\ncandidate = preview(\n    \"parameters.dip\",\n    [PreviewOverride(PreviewOverrideKind.Text, \"simulation.steps = 200\")],\n)\nprint(candidate.candidate_valid, candidate.comparison.changed)\n# Output: True 1"
         },
         {
           "interface": "web",
           "language": "javascript",
-          "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst model = dipl.parse(\"steps int = 100\\nsamples int = ({?steps} * 2)\");\nconst candidate = model.withOverride(\"steps = 200\");\nconsole.log(candidate.describe(\"samples\").valueText);  // Output: 400\ncandidate.dispose(); model.dispose();\n"
+          "note": "The web API returns a candidate model instead of the native preview comparison object; this tab shows the recalculated dependent value.",
+          "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst model = dipl.parse(\"simulation\\n  steps int = 100\");\nconst candidate = model.withOverride(\"simulation.steps = 200\");\nconsole.log(candidate.describe(\"simulation.steps\").valueText);  // Output: 200\ncandidate.dispose(); model.dispose();\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip preview --project DIPfile \\\n    --override 'simulation.steps = 200' --format json\n# Output: {\"candidate_valid\": true, \"changed\": 1}"
+          "note": "The preview subcommand reads a file; this example assumes parameters.dip contains the shared simulation model.",
+          "code": "snt dip preview --input parameters.dip \\\n    --override 'simulation.steps = 200' --format json\n# Output: {\"candidate_valid\": true, \"changed\": 1}"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer previews edits to an open project; it cannot accept inline DIPL.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Edit a source and press Check; an invalid candidate is reported and not applied"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"flow.velocity = 0.2 m/s\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
+          "note": "MCP previews a configured source environment; it cannot pass inline DIPL to dipl_preview.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
         }
       ],
       "support": {
@@ -384,7 +403,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\n    env.save(\"parameters.diph5\");\n    snt::dip::Environment restored;\n    restored.load(\"parameters.diph5\");\n    std::cout << \"parameters.diph5 written and restored\\n\";  // Output: snapshot round trip succeeded\n    return 0;\n}\n"
+          "code": "#include <cstdint>\n#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"steps int = 100\");\n    snt::dip::Environment env = parser.parse();\n    env.save(\"parameters.diph5\");\n    snt::dip::Environment restored;\n    restored.load(\"parameters.diph5\");\n    std::cout << restored[\"steps\"].as<std::int64_t>() << \"\\n\";  // Output: 100\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -394,7 +413,7 @@
         {
           "interface": "c",
           "language": "c",
-          "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_save(parser, \"parameters.diph5\", &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(\"parameters.diph5 written\");  // Output: parameters.diph5 written\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip* restored = NULL;\n    snt_dip_error error = {0};\n    char value[64];\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_save(parser, \"parameters.diph5\", &error) ||\n                 snt_dip_parser_create(&restored, &error) ||\n                 snt_dip_environment_load(restored, \"parameters.diph5\", &error) ||\n                 snt_dip_parser_get(restored, \"steps\", value, sizeof(value), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(value);  // Output: 100\n    snt_dip_parser_free(restored);\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
         },
         {
           "interface": "rust",
@@ -409,16 +428,19 @@
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer operates on an open project and writes snapshots through the GUI.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: File -> Export DIPH5 writes run.diph5; opening it reloads the environment"
         },
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --data-binary @model.dipl --output environment.diph5\n# Output: application/x-hdf5 attachment written to environment.diph5"
+          "note": "REST can write a DIPH5 attachment but does not expose an operation to reload that snapshot.",
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --data-binary 'steps int = 100' --output environment.diph5\n# Output: application/x-hdf5 attachment written to environment.diph5"
         },
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP creates a snapshot from a configured source environment and returns an artifact identifier for later inspection.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 6, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_snapshot\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": []\n  }}\n}\n// Output: {\"environment\":\"artifact-id\",\"artifact\":{\"size\":131072,\"sha256\":\"...\"} }"
         }
       ],
@@ -445,7 +467,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/comparison.h>\n\nint main() {\n    snt::dip::Comparison comparison{\"before.diph5\", \"after.diph5\"};\n    std::string summary = comparison.render();\n    std::cout << summary << \"\\n\";  // Output: added, removed, and changed entries\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/dip/comparison.h>\n\nint main() {\n    snt::dip::Comparison comparison{\"before.diph5\", \"after.diph5\"};\n    std::cout << comparison.result().changed << \" changed entries\\n\";  // Output: 1 changed entry\n    std::cout << comparison.render() << \"\\n\";  // Output: changed simulation.steps: 100 -> 200\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -460,12 +482,13 @@
         {
           "interface": "rust",
           "language": "rust",
+          "note": "Rust exposes the comparison summary; rendered text and typed difference entries remain available in C++, C, Python, REST, and MCP.",
           "code": "use scinumtools3::dip::compare_diph5;\n\nfn main() -> scinumtools3::Result<()> {\n    let changes = compare_diph5(\"before.diph5\", \"after.diph5\")?;\n    println!(\"{}\", changes.changed);  // Output: 1\n    Ok(())\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip compare before.diph5 after.diph5 --scope effective\n# Output: summary with 1 changed entry"
+          "code": "snt dip compare before.diph5 after.diph5 --scope effective\n# Output: changed=1; simulation.steps: 100 -> 200"
         },
         {
           "interface": "rest",
@@ -501,7 +524,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\n    env.generate(snt::dip::ExportFormat::CPP, \"parameters.hpp\");\n    env.generate(snt::dip::ExportFormat::JSON_METADATA, \"parameters.json\");\n    std::cout << \"parameters.hpp and parameters.json written\\n\";\n    return 0;\n}\n// Output: parameters.hpp and parameters.json written\n"
+          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"steps int = 100\");\n    snt::dip::Environment env = parser.parse();\n    env.generate(snt::dip::ExportFormat::CPP, \"parameters.hpp\");\n    std::cout << \"parameters.hpp written\\n\";  // Output: parameters.hpp written\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -516,7 +539,7 @@
         {
           "interface": "rust",
           "language": "rust",
-          "code": "use scinumtools3::dip::{ExportFormat, DIP};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    let env = parser.parse()?;\n    env.generate(ExportFormat::Json, \"parameters.json\")?;\n    println!(\"parameters.json written\");  // Output: parameters.json written\n    Ok(())\n}\n"
+          "code": "use scinumtools3::dip::{ExportFormat, DIP};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    let env = parser.parse()?;\n    env.generate(ExportFormat::Cpp, \"parameters.hpp\")?;\n    println!(\"parameters.hpp written\");  // Output: parameters.hpp written\n    Ok(())\n}\n"
         },
         {
           "interface": "cli",
@@ -526,12 +549,13 @@
         {
           "interface": "rest",
           "language": "bash",
-          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: parameters.hpp contains generated C++ declarations"
+          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: parameters.hpp written"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 8, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_export\", \"arguments\": {\n    \"environment\": \"flow\", \"format\": \"json\"\n  }}\n}\n// Output: {\"format\":\"json\",\"content\":\"{\\\"steps\\\":100}\",\"artifact\":{...}}"
+          "note": "MCP exports a configured source environment and returns the generated content or artifact.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 8, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_export\", \"arguments\": {\n    \"environment\": \"flow\", \"format\": \"cpp\"\n  }}\n}\n// Output: {\"format\":\"cpp\",\"content\":\"... steps ...\",\"artifact\":{...}}"
         }
       ],
       "support": {
@@ -557,7 +581,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n#include <snt/dip/report/report.h>\n\nint main() {\n    snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\n    snt::dip::report::ReportOptions options;\n    options.title = \"Simulation parameters\";\n    snt::dip::report::generate(\n        env, snt::dip::report::ReportFormat::Markdown,\n        \"report.md\", options);\n    std::cout << \"report.md written\\n\";\n    return 0;\n}\n// Output: report.md written\n"
+          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n#include <snt/dip/report/report.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"steps int = 100\");\n    snt::dip::Environment env = parser.parse();\n    snt::dip::report::ReportOptions options;\n    options.title = \"Simulation parameters\";\n    snt::dip::report::generate(\n        env, snt::dip::report::ReportFormat::Markdown,\n        \"report.md\", options);\n    std::cout << \"report.md written\\n\";  // Output: report.md written\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -572,12 +596,13 @@
         {
           "interface": "rust",
           "language": "rust",
-          "code": "use scinumtools3::dip::{DIP, ReportFormat};\n\nfn main() -> scinumtools3::Result<()> {\n    let env = DIP::load(\"DIPfile\")?;\n    env.generate_report(ReportFormat::Markdown, \"report.md\")?;\n    println!(\"report.md written\");  // Output: report.md written\n    Ok(())\n}\n"
+          "note": "Rust exposes the default report options; custom cover and title options are available in C++ and Python.",
+          "code": "use scinumtools3::dip::{DIP, ReportFormat};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    let env = parser.parse()?;\n    env.generate_report(ReportFormat::Markdown, \"report.md\")?;\n    println!(\"report.md written\");  // Output: report.md written\n    Ok(())\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt report --project DIPfile --format markdown --output report.md\n# Output: wrote report.md"
+          "code": "snt report --input string \"steps int = 100\" \\\n    --format markdown --output report.md\n# Output: wrote report.md"
         },
         {
           "interface": "rest",
@@ -587,6 +612,7 @@
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP generates a report for a configured source environment and returns its content or artifact.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 9, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_report\", \"arguments\": {\n    \"environment\": \"flow\", \"format\": \"md\"\n  }}\n}\n// Output: {\"format\":\"md\",\"content\":\"# DIP parameter report\\n...\",\"artifact\":{...}}"
         }
       ],
@@ -625,7 +651,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <string>\n#include <snt/dip/tools/formatter.h>\n#include <snt/dip/tools/linter.h>\n#include <snt/dip/tools/validator.h>\n\nint main() {\n    const std::string source = \"steps int = 100\\n\";\n    std::string formatted = snt::dip::tools::format(source);\n    auto validation = snt::dip::tools::validate_text(formatted);\n    auto lint = snt::dip::tools::lint_text(formatted);\n    std::cout << formatted;  // Output: canonical DIPL source\n    std::cout << validation.valid() << \" \" << lint.clean() << \"\\n\";  // Output: 1 1\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <string>\n#include <snt/dip/tools/formatter.h>\n#include <snt/dip/tools/linter.h>\n#include <snt/dip/tools/validator.h>\n\nint main() {\n    const std::string source = \"steps int=100\\n\";\n    std::string formatted = snt::dip::tools::format(source);\n    auto validation = snt::dip::tools::validate_text(formatted);\n    auto lint = snt::dip::tools::lint_text(formatted);\n    std::cout << formatted;  // Output: steps int = 100\n    std::cout << validation.valid() << \" \" << lint.clean() << \"\\n\";  // Output: 1 1\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -635,41 +661,49 @@
         {
           "interface": "c",
           "language": "c",
+          "note": "The C ABI exposes source formatting and validation; the lint result remains a native, Python, or CLI operation.",
           "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_dip_error error = {0};\n    size_t required = 0;\n    const char* source = \"steps int=100\\n\";\n    if (snt_dip_format_source(source, NULL, NULL, 0, &required, &error)) return 1;\n    char* formatted = malloc(required);\n    if (!formatted) return 1;\n    if (snt_dip_format_source(source, NULL, formatted, required, &required, &error)) {\n        free(formatted);\n        return 1;\n    }\n    fputs(formatted, stdout);  // Output: steps int = 100\n    free(formatted);\n    return 0;\n}"
         },
         {
           "interface": "rust",
           "language": "rust",
+          "note": "The Rust binding exposes source formatting; full validation and linting are available through the native or CLI tools.",
           "code": "use scinumtools3::dip::{format_dip_source, FormatOptions};\n\nfn main() -> scinumtools3::Result<()> {\n    let formatted = format_dip_source(\"steps int=100\\n\", FormatOptions::default())?;\n    print!(\"{formatted}\");  // Output: steps int = 100\n    Ok(())\n}"
         },
         {
           "interface": "web",
           "language": "javascript",
+          "note": "The Web API validates source text but does not expose formatting or linting.",
           "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst validation = dipl.validate(\"steps int = 100\");\nconsole.log(validation.valid);  // Output: true\n"
         },
         {
           "interface": "cli",
           "language": "console",
+          "note": "Developer-tool commands validate, format, and lint file paths; this example assumes parameters.dip exists.",
           "code": "snt dip format --check parameters.dip\nsnt dip validate parameters.dip\nsnt dip lint parameters.dip\n\n# Output: exit 0; lint findings printed only when present"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer checks and formats an open source; linting remains a CLI operation.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Open a source and use Check and Format; linting remains CLI-only"
         },
         {
           "interface": "rest",
           "language": "console",
+          "note": "REST validates while parsing and has no formatter or linter.",
           "code": "$ curl --request POST http://127.0.0.1:8080/snt/dip/parse \\\n    --data-binary $'steps int ='\n{\"error\":\"Additional text remains after the parsed node type.\"}\n# Output: 400 validation diagnostic; REST has no formatter or linter"
         },
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP exposes validation through evaluation errors but has no formatter or linter.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 10, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_evaluate\", \"arguments\": {\n    \"source\": \"steps int =\", \"query\": \"?\"\n  }}\n}\n// Output: {\"isError\":true,\"structuredContent\":{\"error\":{\"code\":\"dip.diagnostic\",...}}}"
         },
         {
           "interface": "cmake",
           "language": "cmake",
+          "note": "snt_dip_get reads source from FILE at configure time; this example validates that file.",
           "code": "snt_dip_get(FILE config.dip PATH build.python TYPE BOOL OUTPUT ENABLE_PYTHON)\n# Output: configure fails with parser diagnostics when config.dip is invalid"
         }
       ]
@@ -678,17 +712,17 @@
       "id": "DIP-11",
       "label": "Register host functions and function collections",
       "doc": "basic-usage",
-      "description": "Expose native callbacks and optional collections to DIPL expressions. Value callbacks receive evaluated positional arguments and preserve value types, shapes, units, and metadata.",
+      "description": "Expose native callbacks and optional collections to DIPL expressions. Native bindings demonstrate a custom `twice` callback; application interfaces that cannot register callbacks demonstrate the built-in `materials` collection instead. Value callbacks receive evaluated positional arguments and preserve value types, shapes, units, and metadata.",
       "examples": [
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_function_value(\n        \"echo\",\n        [](const snt::dip::Environment&,\n           const snt::dip::FunctionArguments& args)\n            -> snt::dip::ValueNodeData {\n            return {args.front()->value->clone(), args.front()->units};\n        });\n    std::cout << \"echo function registered\\n\";  // Output: echo(...) returns its argument\n    return 0;\n}\n"
+          "code": "#include <cstdint>\n#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n#include <snt/val/values.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_function_value(\n        \"twice\",\n        [](const snt::dip::Environment&,\n           const snt::dip::FunctionArguments& args)\n            -> snt::dip::ValueNodeData {\n            const snt::val::ArrayValueFloat64 factor(2);\n            return {args.front()->value->math_mul(&factor),\n                    args.front()->units};\n        });\n    parser.add_string(\"answer int = twice(21)\");\n    auto env = parser.parse();\n    std::cout << env[\"answer\"].as<std::int64_t>() << \"\\n\";  // Output: 42\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import DIP, ValueNodeData\n\ndef echo(env, value):\n    return ValueNodeData(value.value, str(value.units))\n\nparser = DIP()\nparser.add_function_value(\"echo\", echo)\nparser.add_string(\"mass float = echo(10 kg) kg\")\nenv = parser.parse()\nprint(env[\"mass\"].value, env[\"mass\"].units)  # Output: 10.0 kg"
+          "code": "from scinumtools3.dip import DIP, ValueNodeData\n\ndef twice(env, value):\n    return ValueNodeData(value.value * 2)\n\nparser = DIP()\nparser.add_function_value(\"twice\", twice)\nparser.add_string(\"answer int = twice(21)\")\nenv = parser.parse()\nprint(env[\"answer\"].value)  # Output: 42"
         },
         {
           "interface": "c",
@@ -703,22 +737,26 @@
         {
           "interface": "web",
           "language": "javascript",
+          "note": "The Web API cannot register host callbacks. This tab enables the same built-in materials collection used by the CLI and REST tabs and evaluates the collection call.",
           "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL({ functions: [\"materials\"] });\nconst model = dipl.parse('water mat_substance(\"H2O\")');\nconsole.log(model.describe(\"water.protons\").valueText);  // Output: 10\nmodel.dispose();"
         },
         {
           "interface": "cli",
           "language": "bash",
+          "note": "The CLI cannot register host callbacks. This tab enables the built-in materials collection instead.",
           "code": "snt dip parse --input string 'water mat_substance(\"H2O\")' \\\n  --functions materials --request water.protons --value --type float\n# Output: 10"
         },
         {
           "interface": "rest",
           "language": "console",
+          "note": "REST cannot register host callbacks. This tab enables the built-in materials collection instead.",
           "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?functions=materials&request=water.protons&value=true&type=float' \\\n    --data-binary 'water mat_substance(\"H2O\")'\n{\"result\":\"10\\n\"}\n# Output: {\"result\":\"10\\n\"}"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 11, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_export\", \"arguments\": {\n    \"environment\": \"flow\", \"functions\": [\"materials\"], \"format\": \"json\"\n  }}\n}\n// Output: {\"format\":\"json\",\"content\":\"{... water ...}\", \"artifact\":{...}}"
+          "note": "MCP cannot register host callbacks. This tab enables the built-in materials collection for a configured source environment and inspects the resulting value.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 11, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_snapshot\", \"arguments\": {\n    \"environment\": \"flow\", \"functions\": [\"materials\"]\n  }}\n}\n// Output: {\"environment\":\"artifact-id\",\"artifact\":{...}}\n{\n  \"jsonrpc\": \"2.0\", \"id\": 12, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"artifact-id\", \"path\": \"water.protons\"\n  }}\n}\n// Output: {\"path\":\"water.protons\",\"value\":{\"text\":\"10\"},...}"
         }
       ],
       "support": {
@@ -744,12 +782,12 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <cstdint>\n#include <iostream>\n#include <string>\n#include <snt/dip/adapter.h>\n#include <snt/dip/cursor.h>\n#include <snt/dip/environment.h>\n\nclass SolverAdapter : public snt::dip::Adapter {\n  public:\n    void plan(const snt::dip::Environment& env,\n              snt::dip::AdapterContext& context) const override {\n        auto steps = env[\"run.steps\"].as<std::int64_t>();\n        context.add_text(\"control.nml\", \"&run\\n steps=\" +\n                                          std::to_string(steps) + \"\\n/\\n\");\n    }\n};\n\nint main() {\n    auto files = snt::dip::run_adapter_project(\n        \"DIPfile\", SolverAdapter{}, \"solver-inputs\", \"run.diph5\");\n    for (const auto& file : files)\n        std::cout << file << \"\\n\";  // Output: solver-inputs/control.nml and run.diph5\n    return 0;\n}\n"
+          "code": "#include <cstdint>\n#include <iostream>\n#include <string>\n#include <snt/dip/adapter.h>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nclass SolverAdapter : public snt::dip::Adapter {\n  public:\n    void plan(const snt::dip::Environment& env,\n              snt::dip::AdapterContext& context) const override {\n        auto steps = env[\"run.steps\"].as<std::int64_t>();\n        context.add_text(\"control.nml\", \"&run\\n steps=\" +\n                                          std::to_string(steps) + \"\\n/\\n\");\n    }\n};\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"run\\n  steps int = 3\\n\");\n    auto env = parser.parse();\n    auto files = snt::dip::run_adapter(\n        env, SolverAdapter{}, \"solver-inputs\");\n    for (const auto& file : files)\n        std::cout << file << \"\\n\";  // Output: solver-inputs/control.nml\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import Adapter, DIP, run_adapter\n\nclass SolverAdapter(Adapter):\n    def plan(self, env, context):\n        context.add_text(\"control.nml\", f\"&run\\n steps={env['steps'].value}\\n/\\n\")\n\nparser = DIP()\nparser.add_string(\"steps int = 3\")\nenv = parser.parse()\nrun_adapter(env, SolverAdapter(), \"solver-inputs\")\n# Output: solver-inputs/control.nml written"
+          "code": "from scinumtools3.dip import Adapter, DIP, run_adapter\n\nclass SolverAdapter(Adapter):\n    def plan(self, env, context):\n        context.add_text(\"control.nml\", f\"&run\\n steps={env['run.steps'].value}\\n/\\n\")\n\nparser = DIP()\nparser.add_string(\"run\\n  steps int = 3\\n\")\nenv = parser.parse()\nrun_adapter(env, SolverAdapter(), \"solver-inputs\")\n# Output: solver-inputs/control.nml written"
         }
       ],
       "support": {
@@ -775,7 +813,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/pattern/pattern.h>\n\nint main() {\n    snt::dip::pattern::Extractor extract(\"results.h5\");\n    extract.argument_format(\"auto\");\n    snt::dip::pattern::Pattern expected = extract.execute();\n    auto report = snt::dip::pattern::Checker(\n        \"results.h5\", \"results.dip\").execute();\n    std::cout << expected.format << \"\\n\";  // Output: extracted pattern format\n    std::cout << std::boolalpha << report.matches() << \"\\n\";  // Output: true\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/dip/pattern/pattern.h>\n\nint main() {\n    snt::dip::pattern::Extractor extract(\"results.h5\");\n    extract.argument_format(\"auto\");\n    snt::dip::pattern::Pattern expected = extract.execute();\n    auto report = snt::dip::pattern::Checker(\n        \"results.h5\", \"results.dip\").execute();\n    std::cout << expected.format << \"\\n\";  // Output: hdf5\n    std::cout << std::boolalpha << report.matches() << \"\\n\";  // Output: true\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -785,17 +823,17 @@
         {
           "interface": "c",
           "language": "c",
-          "code": "#include <snt/c/pattern.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip_pattern_extractor* extractor = NULL;\n    snt_dip_pattern* pattern = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_pattern_extractor_create(\"observations.nc\", &extractor, &error) ||\n                 snt_dip_pattern_extractor_argument_format(extractor, \"netcdf\", &error) ||\n                 snt_dip_pattern_extractor_execute(extractor, &pattern, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%s\\n\", snt_dip_pattern_format(pattern));  // Output: netcdf4\n    snt_dip_pattern_free(pattern);\n    snt_dip_pattern_extractor_free(extractor);\n    return 0;\n}\n"
+          "code": "#include <snt/c/pattern.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip_pattern_extractor* extractor = NULL;\n    snt_dip_pattern* pattern = NULL;\n    snt_dip_pattern_checker* checker = NULL;\n    snt_dip_pattern_check_result* report = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_pattern_extractor_create(\"results.h5\", &extractor, &error) ||\n                 snt_dip_pattern_extractor_argument_format(extractor, \"auto\", &error) ||\n                 snt_dip_pattern_extractor_execute(extractor, &pattern, &error) ||\n                 snt_dip_pattern_checker_create(\"results.h5\", \"results.dip\", &checker, &error) ||\n                 snt_dip_pattern_checker_execute(checker, &report, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%s\\n\", snt_dip_pattern_format(pattern));  // Output: hdf5\n    printf(\"%s\\n\", snt_dip_pattern_check_result_matches(report) ? \"true\" : \"false\");  // Output: true\n    snt_dip_pattern_check_result_free(report);\n    snt_dip_pattern_checker_free(checker);\n    snt_dip_pattern_free(pattern);\n    snt_dip_pattern_extractor_free(extractor);\n    return 0;\n}\n"
         },
         {
           "interface": "rust",
           "language": "rust",
-          "code": "use scinumtools3::dip::pattern::Extractor;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut extractor = Extractor::new(\"observations.nc\")?;\n    extractor.argument_format(\"netcdf\")?;\n    let pattern = extractor.execute()?;\n    println!(\"{}\", pattern.format());  // Output: netcdf4\n    Ok(())\n}\n"
+          "code": "use scinumtools3::dip::pattern::{Checker, Extractor};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut extractor = Extractor::new(\"results.h5\")?;\n    extractor.argument_format(\"auto\")?;\n    let pattern = extractor.execute()?;\n    let report = Checker::new(\"results.h5\", \"results.dip\")?.execute()?;\n    println!(\"{} {}\", pattern.format(), report.matches());  // Output: hdf5 true\n    Ok(())\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip pattern extract results.h5 --output results.dip\nsnt dip pattern check results.h5 --pattern results.dip\n# Output: extracted pattern; check reports no differences"
+          "code": "snt dip pattern extract results.h5 --output results.dip\nsnt dip pattern check results.h5 --pattern results.dip\n# Output: hdf5 pattern extracted; results.h5 matches results.dip"
         }
       ],
       "support": {
@@ -821,37 +859,42 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    auto env = snt::dip::DIP::load(\"DIPfile\", true);\n    const auto sources = env.get_source_manifest();\n    const auto origin = env[\"physics.speed\"].get_provenance();\n    snt::dip::Inspector view{env};\n    const auto& graph = view.graph();\n    std::cout << sources.size() << \" sources\\n\";  // Output: retained source manifest\n    std::cout << origin.source_name << \"\\n\";  // Output: provenance source\n    return graph.recorded ? 0 : 1;\n}\n"
+          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\n        \"distance float = 24 m\\n\"\n        \"duration float = 8 s\\n\"\n        \"speed float = ({?distance} / {?duration}) m/s\\n\"\n    );\n    auto env = parser.parse(true);\n    snt::dip::Inspector view{env};\n    std::cout << env.get_source_manifest().size() << \" \"\n              << view.graph().dependencies(\"?speed\").size() << \"\\n\";  // Output: 2 2\n    return view.graph().recorded ? 0 : 1;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import DIP, inspect_dependency_graph\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 12 m\\n\"\n    \"duration float = 3 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse(record_dependency_graph=True)\ngraph = inspect_dependency_graph(env)\nprint(len(env.source_manifest), len(graph.dependencies(\"?speed\")))\n# Output: 2 2"
+          "code": "from scinumtools3.dip import DIP, inspect_dependency_graph\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 24 m\\n\"\n    \"duration float = 8 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse(record_dependency_graph=True)\ngraph = inspect_dependency_graph(env)\nprint(len(env.source_manifest), len(graph.dependencies(\"?speed\")))\n# Output: 2 2"
         },
         {
           "interface": "c",
           "language": "c",
-          "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_node* speed = NULL;\n    snt_dip_error error = {0};\n    char source_name[64], source_code[128], override_name[16], override_code[16];\n    size_t source_name_required, source_code_required;\n    size_t override_name_required, override_code_required, line = 0;\n    size_t override_line = 0;\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser,\n                     \"distance float = 24 m\\nspeed float = 3 m/s\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_get_node(parser, \"speed\", &speed, &error) ||\n                 snt_dip_node_get_provenance(speed,\n                     source_name, sizeof(source_name), &source_name_required,\n                     &line, source_code, sizeof(source_code), &source_code_required,\n                     override_name, sizeof(override_name), &override_name_required,\n                     &override_line, override_code, sizeof(override_code), &override_code_required,\n                     &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%zu: %s\\n\", line, source_code);  // Output: 2: speed float = 3 m/s\n    snt_dip_node_free(speed);\n    snt_dip_parser_free(parser);\n    return 0;\n}"
+          "note": "The C ABI exposes declaration provenance but not source-manifest or dependency-graph inspection; those are available in C++ and Python.",
+          "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_node* speed = NULL;\n    snt_dip_error error = {0};\n    char source_name[64], source_code[128], override_name[16], override_code[16];\n    size_t source_name_required, source_code_required;\n    size_t override_name_required, override_code_required, line = 0;\n    size_t override_line = 0;\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser,\n                     \"distance float = 24 m\\n\"\n                     \"duration float = 8 s\\n\"\n                     \"speed float = ({?distance} / {?duration}) m/s\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_get_node(parser, \"speed\", &speed, &error) ||\n                 snt_dip_node_get_provenance(speed,\n                     source_name, sizeof(source_name), &source_name_required,\n                     &line, source_code, sizeof(source_code), &source_code_required,\n                     override_name, sizeof(override_name), &override_name_required,\n                     &override_line, override_code, sizeof(override_code), &override_code_required,\n                     &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%zu: %s\\n\", line, source_code);\n    // Output: 3: speed float = ({?distance} / {?duration}) m/s\n    snt_dip_node_free(speed);\n    snt_dip_parser_free(parser);\n    return 0;\n}"
         },
         {
           "interface": "rust",
           "language": "rust",
-          "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"distance float = 24 m\\nspeed float = 3 m/s\")?;\n    let env = parser.parse()?;\n    let provenance = env.get_node(\"speed\")?.provenance()?;\n    println!(\"{}: {}\", provenance.source_line, provenance.source_code);\n    // Output: 2: speed float = 3 m/s\n    Ok(())\n}\n"
+          "note": "The Rust binding exposes declaration provenance but not source-manifest or dependency-graph inspection; those are available in C++ and Python.",
+          "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s\")?;\n    let env = parser.parse()?;\n    let provenance = env.get_node(\"speed\")?.provenance()?;\n    println!(\"{}: {}\", provenance.source_line, provenance.source_code);\n    // Output: 3: speed float = ({?distance} / {?duration}) m/s\n    Ok(())\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip describe --project DIPfile --path simulation.speed \\\n  --record-graph --format json\n# Output: JSON with provenance, source fingerprints, and dependency_graph"
+          "note": "The describe command reads a file; this example assumes parameters.dip contains the shared speed model. The CLI reports the recorded graph and provenance, while fine-grained graph queries remain native and Python APIs.",
+          "code": "snt dip describe --input parameters.dip --path speed \\\n  --record-graph --format json\n# Output: {\"path\":\"speed\",\"sources\":[...],\"dependencies\":[\"?distance\",\"?duration\"],...}"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer opens an existing project and displays provenance and the recorded dependency graph.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Select speed and open Source or Graph to inspect provenance and dependencies"
         },
         {
           "interface": "mcp",
           "language": "json",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 12, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"simulation.speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"simulation.speed\",\"sources\":[...],\"dependencies\":[...]}"
+          "note": "MCP records dependencies for a configured source environment; this example assumes flow contains the shared speed model.",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 12, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"speed\",\"sources\":[...],\"dependencies\":[...]}"
         }
       ],
       "support": {
@@ -890,7 +933,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_file(\"people.dipl\");\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n\n    snt::dip::RecordQuery query;\n    query.collection = \"persons\";\n    query.filters = {{\"city\", \"Prague\"}};\n    query.fields = {\"name\", \"age\"};\n\n    const auto rows = view.records(query);\n    std::cout << rows.total << \" matching records\\n\";\n    std::cout << view.records_text(query, snt::dip::RecordFormat::Tsv, true);\n    return 0;\n}\n// Output:\n// 1 matching records\n// name\\tage\n// Ada\\t36\n"
+          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\n        \"persons[ada]\\n\"\n        \"  name str = \\\"Ada\\\"\\n\"\n        \"  age int = 36\\n\"\n        \"  city str = \\\"Prague\\\"\\n\"\n    );\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n\n    snt::dip::RecordQuery query;\n    query.collection = \"persons\";\n    query.filters = {{\"city\", \"Prague\"}};\n    query.fields = {\"name\", \"age\"};\n\n    const auto rows = view.records(query);\n    std::cout << rows.total << \" matching records\\n\";\n    std::cout << view.records_text(query, snt::dip::RecordFormat::Tsv, true);\n    return 0;\n}\n// Output:\n// 1 matching records\n// name\\tage\n// Ada\\t36\n"
         },
         {
           "interface": "python",
@@ -905,6 +948,7 @@
         {
           "interface": "mcp",
           "language": "json",
+          "note": "MCP queries records in a configured source environment; this example assumes flow contains the persons collection.",
           "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 13, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_records\", \"arguments\": {\n    \"environment\": \"flow\", \"collection\": \"persons\",\n    \"filters\": [{\"field\": \"city\", \"value\": \"Prague\"}],\n    \"fields\": [\"name\", \"age\"], \"limit\": 20\n  }}\n}\n// Output: {\"total\":1,\"items\":[{\"id\":\"ada\",\"fields\":{\"name\":{\"value\":\"Ada\"},\"age\":{\"value\":36}}}]}"
         }
       ]
@@ -931,16 +975,19 @@
         {
           "interface": "cpp",
           "language": "cpp",
+          "note": "Guided setup is project-backed because answers are registered as override files; this example assumes DIPfile defines simulation.steps with a !setup annotation.",
           "code": "#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/setup.h>\n\nint main() {\n    snt::dip::SetupSession setup(\"DIPfile\");\n    setup.answer(\"simulation.steps\", \"700\");\n    auto candidate = setup.preview();\n    setup.save_and_register(\"setup-overrides.dip\");\n    std::cout << candidate[\"simulation.steps\"].as<int>() << \"\\n\";  // Output: 700\n    return 0;\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
+          "note": "The setup command reads a DIPfile project and writes an override file; it does not accept inline DIPL.",
           "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: validated setup-overrides.dip written"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer discovers !setup annotations in an open project and commits validated overrides.",
           "code": "snt view DIPfile\n# Output: Setup menu commits validated answers and reloads the model"
         }
       ]
@@ -998,11 +1045,13 @@
         {
           "interface": "cpp",
           "language": "cpp",
+          "note": "Editing is file-backed because save_document() preserves project-relative paths and source ownership; this example assumes DIPfile bundles parameters.dip.",
           "code": "#include <iostream>\n#include <snt/dip/edit_session.h>\n\nint main() {\n    snt::dip::EditSession session(\"DIPfile\");\n    const std::string edited = \"steps int = 200\\n\";\n    const auto preview = session.preview_document(\"parameters.dip\", edited);\n    std::cout << preview.candidate_valid << \"\\n\";  // Output: 1\n    session.save_document(\"parameters.dip\", edited);\n    return 0;\n}\n"
         },
         {
           "interface": "viewer",
           "language": "bash",
+          "note": "The Viewer edits an existing project and writes its bundled source files.",
           "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Edit a source, press Check, then Save; the file is written and the model reloads"
         }
       ]
@@ -1029,6 +1078,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
+          "note": "Packaging starts from an on-disk DIPfile so it can collect every referenced source; this example assumes the project contains speed in its model.",
           "code": "#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n#include <snt/dip/project_bundle.h>\n\nint main() {\n    auto bundle = snt::dip::package_project(\"DIPfile\");\n    snt::dip::DIP parser;\n    parser.add_project(bundle);\n    auto environment = parser.parse();\n    std::cout << bundle.files.size() << \" files\\n\";  // Output: 3 files\n    std::cout << environment[\"speed\"].as<double>() << \"\\n\";  // Output: 4\n    return 0;\n}\n"
         },
         {
@@ -1039,6 +1089,7 @@
         {
           "interface": "cli",
           "language": "bash",
+          "note": "The package command reads an on-disk DIPfile project and writes a portable bundle.",
           "code": "snt dip package --project DIPfile --output project.bundle.json\n# Output: snt-dipl-project-bundle/1 with entry DIPfile and bundled sources"
         }
       ]

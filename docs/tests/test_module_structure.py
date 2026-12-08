@@ -293,9 +293,27 @@ class FeatureMatrixCatalogTest(unittest.TestCase):
                     self.assertTrue(examples)
                     seen_example_interfaces = set()
                     for example in examples:
-                        self.assertEqual(
-                            set(example), {'interface', 'language', 'code'}
+                        self.assertLessEqual(
+                            set(example), {'interface', 'language', 'code', 'note'}
                         )
+                        self.assertIn('interface', example)
+                        self.assertIn('language', example)
+                        self.assertIn('code', example)
+                        if 'note' in example:
+                            self.assertIsInstance(example['note'], str)
+                            self.assertTrue(example['note'].strip())
+                        if module == 'dip' and 'DIPfile' in example['code']:
+                            self.assertIn(
+                                'note',
+                                example,
+                                f"{feature['id']} {example['interface']} must explain its file-backed DIPfile input",
+                            )
+                        if feature['support'][example['interface']] == 'partial':
+                            self.assertIn(
+                                'note',
+                                example,
+                                f"{feature['id']} {example['interface']} must explain its partial interface support",
+                            )
                         self.assertIn(example['interface'], interface_ids)
                         self.assertNotEqual(feature['support'][example['interface']], 'no')
                         self.assertNotIn(example['interface'], seen_example_interfaces)

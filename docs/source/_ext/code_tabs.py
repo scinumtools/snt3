@@ -43,6 +43,7 @@ class CodeTabDirective(SphinxDirective):
     option_spec = {
         "language": directives.unchanged,
         "linenos": directives.flag,
+        "note": directives.unchanged,
     }
 
     def run(self):
@@ -56,6 +57,10 @@ class CodeTabDirective(SphinxDirective):
         panel = nodes.container(classes=["snt-code-tab", language_class(language)])
         title = nodes.paragraph(label, label, classes=["snt-code-tab-title"])
         panel += title
+
+        note = self.options.get("note", "").strip()
+        if note:
+            panel += nodes.paragraph(note, note, classes=["snt-code-tab-note"])
 
         code = "\n".join(self.content)
         literal = nodes.literal_block(code, code, classes=["highlight", language])

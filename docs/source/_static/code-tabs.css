@@ -59,6 +59,13 @@
   text-transform: uppercase;
 }
 
+.snt-code-tab-note {
+  margin: 0.55rem 0 0.45rem;
+  color: #59636e;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
 .snt-code-tabs-ready > .snt-code-tab {
   display: none;
 }

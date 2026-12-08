@@ -90,7 +90,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto scalar = std::make_unique<snt::val::ArrayValueFloat64>(1.0);\n    auto shifted = grid->math_add(scalar.get());\n    grid->math_add_equal(scalar.get());\n    std::cout << shifted->to_string() << \"\\n\";  // Output: grid + scalar\n    std::cout << grid->to_string() << \"\\n\";     // Output: grid updated in place\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto scalar = std::make_unique<snt::val::ArrayValueFloat64>(1.0);\n    auto shifted = grid->math_add(scalar.get());\n    grid->math_add_equal(scalar.get());\n    std::cout << shifted->to_string() << \"\\n\";  // Output: [[2, 3, 4], [5, 6, 7], [8, 9, 10]]\n    std::cout << grid->to_string() << \"\\n\";     // Output: [[2, 3, 4], [5, 6, 7], [8, 9, 10]]\n    return 0;\n}\n"
         }
       ],
       "anchor": "val-workflow-arithmetic"
@@ -110,7 +110,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto block = grid->slice({{0, 1}, {1, 2}});\n    std::cout << snt::val::to_string(block->get_shape()) << \"\\n\";  // Output: [2,2]\n    std::cout << block->to_string() << \"\\n\";\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto block = grid->slice({{0, 1}, {1, 2}});\n    std::cout << snt::val::to_string(block->get_shape()) << \"\\n\";  // Output: [2,2]\n    std::cout << block->to_string() << \"\\n\";  // Output: [[2, 3], [5, 6]]\n    return 0;\n}\n"
         }
       ],
       "anchor": "val-workflow-slicing"
@@ -130,7 +130,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto mask = std::make_unique<snt::val::ArrayValueBool>(\n        std::vector<bool>{true, false, true, false, true, false, true, false, true});\n    auto fallback = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{9, 8, 7, 6, 5, 4, 3, 2, 1},\n        snt::val::Array::ShapeType{3, 3});\n    auto roots = grid->math_sqrt();\n    auto selected = grid->where(mask.get(), fallback.get());\n    std::cout << roots->to_string() << \"\\n\";     // Output: square roots with shape [3,3]\n    std::cout << selected->to_string() << \"\\n\";  // Output: selected values with shape [3,3]\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto mask = std::make_unique<snt::val::ArrayValueBool>(\n        std::vector<bool>{true, false, true, false, true, false, true, false, true});\n    auto fallback = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{9, 8, 7, 6, 5, 4, 3, 2, 1},\n        snt::val::Array::ShapeType{3, 3});\n    auto roots = grid->math_sqrt();\n    auto selected = grid->where(mask.get(), fallback.get());\n    std::cout << roots->to_string() << \"\\n\";     // Output: [[1, 1.41421, 1.73205], [2, 2.23607, 2.44949], [2.64575, 2.82843, 3]]\n    std::cout << selected->to_string() << \"\\n\";  // Output: [[1, 8, 3], [6, 5, 4], [7, 2, 9]]\n    return 0;\n}\n"
         }
       ],
       "anchor": "val-workflow-math"
@@ -150,7 +150,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/core/string_format.h>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    snt::core::StringFormatType format;\n    format.specifier = 'e';\n    format.valuePrecision = 4;\n    std::string text = grid->to_string(format);\n    std::cout << text << \"\\n\";  // Output: 1.0000e+00 ...\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/core/string_format.h>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    snt::core::StringFormatType format;\n    format.specifier = 'e';\n    format.valuePrecision = 4;\n    std::string text = grid->to_string(format);\n    std::cout << text << \"\\n\";  // Output: [[1.0000e+00, 2.0000e+00, 3.0000e+00], ...]\n    return 0;\n}\n"
         }
       ],
       "anchor": "val-workflow-formatting"

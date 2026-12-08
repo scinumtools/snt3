@@ -43,10 +43,16 @@ def output_marker(language: str) -> str:
 def validate_example(example, feature_id: str, module: str, interfaces, support):
     """Validate one feature example and return its interface id."""
 
-    if not isinstance(example, dict) or set(example) != {"interface", "language", "code"}:
+    valid_keys = {"interface", "language", "code", "note"}
+    required_keys = {"interface", "language", "code"}
+    if (
+        not isinstance(example, dict)
+        or not required_keys.issubset(example)
+        or set(example) - valid_keys
+    ):
         raise ValueError(
             f"feature {feature_id!r} in {module!r} has an invalid example; "
-            "examples require interface, language, and code"
+            "examples require interface, language, and code, with an optional note"
         )
     interface_id = example["interface"]
     language = example["language"]
@@ -64,6 +70,11 @@ def validate_example(example, feature_id: str, module: str, interfaces, support)
     if not language or not isinstance(code, str) or not code.strip():
         raise ValueError(
             f"feature {feature_id!r} in {module!r} has an incomplete example"
+        )
+    note = example.get("note")
+    if note is not None and (not isinstance(note, str) or not note.strip()):
+        raise ValueError(
+            f"feature {feature_id!r} in {module!r} has an invalid example note"
         )
     if output_marker(language) not in code:
         raise ValueError(
@@ -288,6 +299,8 @@ class FeatureMatrixDirective(SphinxDirective):
                 )
                 if len(examples) == 1:
                     example = examples[0]
+                    if example.get("note"):
+                        lines.extend(["", f".. note:: {example['note']}"])
                     lines.extend(["", f".. code-block:: {example['language']}", ""])
                     lines.extend(
                         f"   {line}" if line else "" for line in example["code"].splitlines()
@@ -299,8 +312,10 @@ class FeatureMatrixDirective(SphinxDirective):
                         lines.extend([
                             f"   .. code-tab:: {label}",
                             f"      :language: {example['language']}",
-                            "",
                         ])
+                        if example.get("note"):
+                            lines.append(f"      :note: {example['note']}")
+                        lines.append("")
                         lines.extend(
                             f"      {line}" if line else ""
                             for line in example["code"].splitlines()
