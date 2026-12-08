@@ -2,7 +2,7 @@ use scinumtools3 as snt;
 use snt::{
     dip::{Environment, ValueNode, DIP},
     mat::{Element, Material, MatterSpec, Norm, Substance},
-    puq::Quantity,
+    puq::{catalog, Catalog, Quantity},
 };
 
 #[test]
@@ -85,6 +85,13 @@ fn familiar_quantity_and_material_objects_share_native_quantities() {
     assert_eq!(length.get_value().unwrap(), 3.048);
     assert!(length.convert("kg").is_err());
     assert!(Quantity::new("bad_unit_for_test").is_err());
+
+    assert_eq!(Quantity::new("10(2)*m").unwrap().uncertainty().unwrap(), Some(2.0));
+    assert_eq!(Quantity::new("10*m").unwrap().uncertainty().unwrap(), None);
+    let prefixes = catalog(Catalog::Prefixes, true).unwrap();
+    assert!(prefixes.starts_with('{'));
+    assert!(prefixes.contains("kilo"));
+    assert!(Catalog::BaseUnits.text(false).unwrap().contains("meter"));
 
     let carbon = Element::new("C{13}").unwrap();
     assert_eq!(carbon.protons().unwrap(), 6.0);

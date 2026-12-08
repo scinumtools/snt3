@@ -124,10 +124,10 @@ namespace snt::server {
             server.Get("/", [](const httplib::Request&, httplib::Response& response) {
                 response.set_content(
 #ifdef ENABLE_SNT_MAT
-                    R"({"service":"SNT REST API","endpoints":["/snt/puq/eval","/snt/puq/convert","/snt/puq/info","/snt/puq/list","/snt/mat/element","/snt/mat/substance","/snt/mat/material","/snt/dip/parse","/snt/dip/compare","/snt/dip/report","/snt/dip/environments","/snt/dip/environment"]}
+                    R"({"service":"SNT REST API","endpoints":["/snt/puq/eval","/snt/puq/convert","/snt/puq/info","/snt/puq/list","/snt/mat/element","/snt/mat/substance","/snt/mat/material","/snt/dip/parse","/snt/dip/export","/snt/dip/compare","/snt/dip/report","/snt/dip/environments","/snt/dip/environment"]}
 )",
 #else
-                    R"({"service":"SNT REST API","endpoints":["/snt/puq/eval","/snt/puq/convert","/snt/puq/info","/snt/puq/list","/snt/dip/parse","/snt/dip/compare","/snt/dip/report","/snt/dip/environments","/snt/dip/environment"]}
+                    R"({"service":"SNT REST API","endpoints":["/snt/puq/eval","/snt/puq/convert","/snt/puq/info","/snt/puq/list","/snt/dip/parse","/snt/dip/export","/snt/dip/compare","/snt/dip/report","/snt/dip/environments","/snt/dip/environment"]}
 )",
 #endif
                     "application/json"

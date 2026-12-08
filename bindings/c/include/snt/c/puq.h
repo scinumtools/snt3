@@ -15,6 +15,18 @@ typedef struct {
     const char* message;
 } snt_puq_error;
 
+/** Built-in PUQ catalog returned as text or JSON. */
+typedef enum {
+    SNT_PUQ_CATALOG_UNIT_SYSTEMS,
+    SNT_PUQ_CATALOG_PREFIXES,
+    SNT_PUQ_CATALOG_BASE_UNITS,
+    SNT_PUQ_CATALOG_DERIVED_UNITS,
+    SNT_PUQ_CATALOG_CONSTANTS,
+    SNT_PUQ_CATALOG_QUANTITIES,
+    SNT_PUQ_CATALOG_TEMPERATURE_UNITS,
+    SNT_PUQ_CATALOG_LOGARITHMIC_UNITS,
+} snt_puq_catalog;
+
 /** Construct the native Quantity object; result is independently owned. */
 int snt_puq_quantity_create(const char* expression, snt_puq_quantity** result, snt_puq_error* error);
 int snt_puq_quantity_create_value(double value, const char* units, snt_puq_quantity** result, snt_puq_error* error);
@@ -24,6 +36,17 @@ int snt_puq_quantity_to_string(
 );
 /** Read the scalar estimate in the quantity's current units. */
 int snt_puq_quantity_get_value(const snt_puq_quantity* quantity, double* result, snt_puq_error* error);
+/** Set result to 1 when the scalar quantity carries an uncertainty, otherwise 0. */
+int snt_puq_quantity_has_uncertainty(const snt_puq_quantity* quantity, int* result, snt_puq_error* error);
+/** Read the scalar absolute uncertainty in the quantity's current units. */
+int snt_puq_quantity_get_uncertainty(
+    const snt_puq_quantity* quantity, double* result, snt_puq_error* error
+);
+
+/** Copy a built-in catalog. Query required bytes with buffer=NULL and capacity=0. */
+int snt_puq_catalog_text(
+    snt_puq_catalog catalog, int json, char* buffer, size_t capacity, size_t* required, snt_puq_error* error
+);
 
 /** Evaluate a PUEL quantity expression. */
 int snt_puq_quantity_eval(const char* expression, snt_puq_quantity** result, snt_puq_error* error);

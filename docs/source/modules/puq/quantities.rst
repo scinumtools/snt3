@@ -169,8 +169,15 @@ interfaces. The C++ listing helpers return formatted text or JSON:
    std::string json = snt::puq::lists::unit_systems(true);
 
 The Python binding exposes the same catalogs as ``scinumtools3.puq.lists``,
-and the CLI provides the ``snt puq list`` commands. See the
-:doc:`command guide <interfaces/cli>` for interface-specific examples.
+Rust exposes them through ``puq::catalog`` and ``puq::Catalog``, and the C ABI
+through ``snt_puq_catalog_text``. The CLI provides the ``snt puq list``
+commands. See the :doc:`command guide <interfaces/cli>` for
+interface-specific examples.
+
+C and Rust can also read a quantity's scalar absolute uncertainty with
+``snt_puq_quantity_has_uncertainty``/``snt_puq_quantity_get_uncertainty`` and
+``Quantity::uncertainty`` respectively. Use formatted quantity text for array
+or non-scalar uncertainty values.
 
 .. _puq-distribution-uncertainty:
 

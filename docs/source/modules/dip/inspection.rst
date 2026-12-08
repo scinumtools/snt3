@@ -377,8 +377,9 @@ fields are empty; a missing filter field does not match. ``offset`` and
 fields, and validates the complete output before returning it. Headers are
 available only for TSV. Set ``query.limit = std::nullopt`` to export every
 matching row. The same query is available from ``snt dip records`` and the MCP
-``dipl_records`` tool; the Python, C, Rust, and Web bindings do not expose the
-record-query API and should use those interfaces instead.
+``dipl_records`` tool, and from the Python ``records`` and ``records_text``
+helpers. The C, Rust, and Web bindings do not expose the record-query API and
+should use those interfaces instead.
 
 Check available views
 ~~~~~~~~~~~~~~~~~~~~~

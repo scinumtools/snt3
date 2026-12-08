@@ -76,6 +76,10 @@ Common workflows
    * - Persist or compare
      - ``save(path)``; ``compare_diph5(before, after)``
      - DIPH5 file; ``Comparison``
+   * - Export or report
+     - ``generate(ExportFormat, path)``;
+       ``generate_report(ReportFormat, path, ...)``
+     - Generated parameter or report file
    * - Release resources
      - Drop the node and project
      - Automatic; no manual free function
@@ -170,8 +174,11 @@ Current limitations and differences
 Compared with the canonical C++ implementation:
 
 - The safe crate wraps a subset of the C ABI. It has no native Inspector or
-  semantic preview API, adapters, report/export helpers,
-  editing sessions, guided setup, or experiment lifecycle.
+  semantic preview API, adapters, editing sessions, guided setup, or experiment
+  lifecycle.
+- ``Environment::generate`` and the report methods call the native generators.
+  Report calls require a native build with ``ENABLE_SNT_REPORT``; bundled Rust
+  builds disable report support and return the native disabled error.
 - Safe callback result builders support the standard primitive types and
   arrays. Use the raw C result-copy helpers for exact native ``float128``
   storage or metadata on generated nodes. Absent values may be inspected as
@@ -210,6 +217,9 @@ DIPL objects and lifecycle
 - ``parse(self)`` returns ``Environment`` and consumes the parser.
 - ``Environment::get_node(path)``, ``cursor(path)``, ``save(path)``, and
   ``source_files()``.
+- ``Environment::generate(ExportFormat, path)``.
+- ``Environment::generate_report(ReportFormat, path)`` and
+  ``generate_report_with_options(ReportFormat, path, &ReportOptions)``.
 - ``Cursor::get_node()`` and ``as_value::<T>()``; cursor methods also expose
   the value-node reads listed below.
 - ``FromValueNode`` implements scalar and vector conversions for ``bool``,
@@ -252,6 +262,16 @@ Comparison
   ``removed``, ``changed``, and ``differences``.
 - ``Difference`` exposes ``path``, ``category``, ``kind``, ``fields``,
   ``before``, ``after``, ``changed_elements``, and ``example_indices``.
+
+Export and reports
+~~~~~~~~~~~~~~~~~~
+
+- ``ExportFormat`` values ``Cpp``, ``C``, ``Fortran``, ``Rust``, ``R``,
+  ``Julia``, ``Json``, ``Toml``, and ``Yaml``.
+- ``ReportFormat`` values ``Tex``, ``Pdf``, ``Markdown``, ``Rst``, ``Html``,
+  ``Typst``, ``Text``, and ``Json`` when native report support is built.
+- ``ReportOptions`` fields ``input_label``, ``intro_file``, ``tex_compiler``,
+  ``title``, ``author``, ``date``, and ``version``.
 
 Formatting
 ~~~~~~~~~~

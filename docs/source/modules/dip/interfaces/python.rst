@@ -139,11 +139,13 @@ See the :doc:`Python binding guide <../../../integrations/python>` and
 :doc:`Python API reference <../../../api/python_dip>` for environments,
 cursors, adapters, comparison, and reports.
 
-**DIPL developer tools.** The Python binding evaluates DIPL through the native
-parser, so invalid input raises a parse error. It does not currently expose
-standalone formatter, validator, or linter helpers. Use ``snt dip format``,
-``snt dip validate``, and ``snt dip lint``, or the C++ tooling API, for those
-workflows.
+**DIPL developer tools.** ``format_source`` formats in-memory source,
+``validate_text`` and ``validate_file`` return validation diagnostics, and
+``lint_text``, ``lint_file``, and ``lint_environment`` return advisory lint
+results. The ``scinumtools3.dip.tools`` module mirrors these helpers, and
+``scinumtools3.dip.inspect`` groups the record-query and inspection names.
+File-aware formatting with the nearest DIPfile's schema-backed settings is not
+exposed; use ``snt dip format`` or the C++ API when that context is required.
 
 Current limitations and differences
 -----------------------------------
@@ -156,9 +158,9 @@ Compared with the canonical C++ implementation:
 - Original block retention can be requested through ``DIP.load(...,
   retain_block_inputs=True)``. The Python ``parse()`` method only exposes the
   dependency-graph recording option.
-- Standalone formatter, validator, and linter helpers are not exposed.
-  Parsing still validates the model. Use ``snt dip format``, ``snt dip
-  validate``, ``snt dip lint``, or the C++ tooling API for those operations.
+- Python formats in-memory source with ``format_source`` and validates or lints
+  text, files, and evaluated environments. File-aware formatting with nearest
+  DIPfile settings remains limited to the CLI and C++ API.
 - EXS composition graphs are available only through recorded DIP dependency
   events. Python does not expose a standalone EXS solver, operator registry,
   or settings API.
@@ -242,6 +244,10 @@ Inspection
   ``inspect_capabilities(env, path)``.
 - ``inspect_dependency_graph(env)``, ``inspect_table(env, path)``, and
   ``inspect_tables(env)``.
+- ``records(env, query)`` returns typed rows and ``records_text(env, query,
+  format=RecordFormat.Tsv, header=False)`` emits TSV or NUL-separated cells.
+- ``RecordFilter(field, value)``, ``RecordQuery(collection, ...)``,
+  ``RecordField``, ``RecordItem``, ``RecordResult``, and ``RecordFormat``.
 - ``read_value_slice(env, path, ranges, as_numpy=False)``.
 - ``describe(env, path, max_value_elements=16)``,
   ``list_descriptions(env, query="?", ...)``, ``schema_hierarchy(env)``,
@@ -262,6 +268,20 @@ Inspection
   ``SchemaApplicationInspection``, ``SchemaValueAssociation``, and
   ``SchemaHierarchyInspection``.
 - ``PreviewOverrideKind``, ``PreviewOverride``, and ``PreviewResult``.
+
+DIPL developer tools
+~~~~~~~~~~~~~~~~~~~~
+
+- ``format_source(source, options=None) -> str`` applies in-memory canonical
+  formatting. ``tools.format`` is the namespace-aligned alias.
+- ``validate_text(source, source_name="<memory>", options=None)`` and
+  ``validate_file(path, project=False)`` return ``ValidationResult``.
+- ``lint_text(...)``, ``lint_file(path, project=False)``, and
+  ``lint_environment(env, options=None)`` return ``LintResult``.
+- ``FormatOptions``, ``ValidationOptions``, ``ValidationResult``,
+  ``LintOptions``, and ``LintResult`` configure and describe those runs.
+- ``scinumtools3.dip.inspect`` re-exports the inspection and record-query API;
+  ``scinumtools3.dip.tools`` re-exports the formatter, validator, and linter.
 
 Comparison, adapters, and command facade
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

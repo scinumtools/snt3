@@ -53,6 +53,12 @@ Use ``json-metadata`` with the CLI to request the versioned form:
 
    snt dip parse --input file settings.dip --generate json-metadata settings.json
 
+The same native generator is available from ``Environment.generate()`` in
+Python and Rust, ``snt_dip_environment_generate`` in the C ABI, and
+``POST /snt/dip/export`` in the REST server. The REST endpoint returns the
+generated declarations as an attachment; set ``format`` to ``cpp``, ``c``,
+``fortran``, ``rust``, ``julia``, ``json``, or ``yaml``.
+
 Each metadata object has a ``present`` list and a ``values`` object. Missing
 properties are absent from ``values``; explicitly empty scalar metadata appear
 as ``""`` and their names remain in ``present``. Thus absence and an explicit

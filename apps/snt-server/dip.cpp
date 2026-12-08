@@ -11,10 +11,12 @@
 #include <map>
 #include <snt/api/dip_compare.h>
 #include <snt/api/dip_report.h>
+#include <snt/core/path.h>
 #include <sstream>
 #include <stdexcept>
 #include <system_error>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace snt::server {
@@ -151,6 +153,26 @@ namespace snt::server {
             return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
         }
 
+        std::pair<std::string, std::string> export_response_type(const std::string& format) {
+            if (format == "cpp")
+                return {"parameters.hpp", "text/x-c++hdr"};
+            if (format == "c")
+                return {"parameters.h", "text/x-chdr"};
+            if (format == "fortran")
+                return {"parameters.f90", "text/x-fortran"};
+            if (format == "rust")
+                return {"parameters.rs", "text/x-rust"};
+            if (format == "julia")
+                return {"parameters.jl", "text/x-julia"};
+            if (format == "json")
+                return {"parameters.json", "application/json"};
+            if (format == "yaml")
+                return {"parameters.yaml", "application/yaml"};
+            throw std::invalid_argument(
+                "Export format must be cpp, c, fortran, rust, julia, json, or yaml."
+            );
+        }
+
 #ifdef SNT_ENABLE_REPORT
         dip::report::ReportFormat report_format(const httplib::Request& request) {
             const auto format = request.has_param("format") ? request.get_param_value("format") : "tex";
@@ -274,6 +296,20 @@ namespace snt::server {
             });
         });
 #endif
+        server.Post("/snt/dip/export", [](const httplib::Request& request, httplib::Response& response) {
+            handle_response(response, [&] {
+                const auto format = request.has_param("format") ? request.get_param_value("format") : "cpp";
+                const auto [filename, content_type] = export_response_type(format);
+                ProjectBundle bundle;
+                api::DIPParse command;
+                add_dip_input(request, command, bundle);
+                const auto output = bundle.output_file(filename);
+                command.argument_generate(format, snt::core::path_to_utf8(output));
+                command.execute();
+                response.set_header("Content-Disposition", "attachment; filename=" + filename);
+                response.set_content(read_binary_file(output), content_type);
+            });
+        });
         server.Post("/snt/dip/parse", [](const httplib::Request& request, httplib::Response& response) {
             if (request.has_param("output")) {
                 handle_response(response, [&] {

@@ -297,7 +297,11 @@ class FeatureMatrixDirective(SphinxDirective):
                     lines.extend(["", ".. code-tabs::", ""])
                     for example in examples:
                         label = interfaces[interface_ids.index(example["interface"])]["label"]
-                        lines.extend([f"   .. code-tab:: {label}", ""])
+                        lines.extend([
+                            f"   .. code-tab:: {label}",
+                            f"      :language: {example['language']}",
+                            "",
+                        ])
                         lines.extend(
                             f"      {line}" if line else ""
                             for line in example["code"].splitlines()

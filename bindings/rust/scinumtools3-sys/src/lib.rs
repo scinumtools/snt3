@@ -177,6 +177,39 @@ pub struct snt_dip_format_options {
     pub final_newline: c_int,
 }
 
+pub type snt_dip_export_format = c_int;
+pub const SNT_DIP_EXPORT_CPP: snt_dip_export_format = 0;
+pub const SNT_DIP_EXPORT_C: snt_dip_export_format = 1;
+pub const SNT_DIP_EXPORT_FORTRAN: snt_dip_export_format = 2;
+pub const SNT_DIP_EXPORT_RUST: snt_dip_export_format = 3;
+pub const SNT_DIP_EXPORT_R: snt_dip_export_format = 4;
+pub const SNT_DIP_EXPORT_JULIA: snt_dip_export_format = 5;
+pub const SNT_DIP_EXPORT_JSON: snt_dip_export_format = 6;
+pub const SNT_DIP_EXPORT_TOML: snt_dip_export_format = 7;
+pub const SNT_DIP_EXPORT_YAML: snt_dip_export_format = 8;
+
+pub type snt_dip_report_format = c_int;
+pub const SNT_DIP_REPORT_TEX: snt_dip_report_format = 0;
+pub const SNT_DIP_REPORT_PDF: snt_dip_report_format = 1;
+pub const SNT_DIP_REPORT_MD: snt_dip_report_format = 2;
+pub const SNT_DIP_REPORT_RST: snt_dip_report_format = 3;
+pub const SNT_DIP_REPORT_HTML: snt_dip_report_format = 4;
+pub const SNT_DIP_REPORT_TYP: snt_dip_report_format = 5;
+pub const SNT_DIP_REPORT_TXT: snt_dip_report_format = 6;
+pub const SNT_DIP_REPORT_JSON: snt_dip_report_format = 7;
+
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct snt_dip_report_options {
+    pub input_label: *const c_char,
+    pub intro_file: *const c_char,
+    pub tex_compiler: *const c_char,
+    pub title: *const c_char,
+    pub author: *const c_char,
+    pub date: *const c_char,
+    pub version: *const c_char,
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct snt_mat_error {
@@ -361,6 +394,19 @@ extern "C" {
         buffer: *mut c_char,
         capacity: usize,
         required: *mut usize,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_environment_generate(
+        dip: *mut snt_dip,
+        format: snt_dip_export_format,
+        path: *const c_char,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_environment_generate_report_with_options(
+        dip: *mut snt_dip,
+        format: snt_dip_report_format,
+        path: *const c_char,
+        options: *const snt_dip_report_options,
         error: *mut snt_dip_error,
     ) -> c_int;
     pub fn snt_dip_environment_get_node(
@@ -595,6 +641,15 @@ extern "C" {
 pub struct snt_puq_quantity {
     _private: [u8; 0],
 }
+pub type snt_puq_catalog = c_int;
+pub const SNT_PUQ_CATALOG_UNIT_SYSTEMS: snt_puq_catalog = 0;
+pub const SNT_PUQ_CATALOG_PREFIXES: snt_puq_catalog = 1;
+pub const SNT_PUQ_CATALOG_BASE_UNITS: snt_puq_catalog = 2;
+pub const SNT_PUQ_CATALOG_DERIVED_UNITS: snt_puq_catalog = 3;
+pub const SNT_PUQ_CATALOG_CONSTANTS: snt_puq_catalog = 4;
+pub const SNT_PUQ_CATALOG_QUANTITIES: snt_puq_catalog = 5;
+pub const SNT_PUQ_CATALOG_TEMPERATURE_UNITS: snt_puq_catalog = 6;
+pub const SNT_PUQ_CATALOG_LOGARITHMIC_UNITS: snt_puq_catalog = 7;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct snt_puq_error {
@@ -652,6 +707,24 @@ extern "C" {
     pub fn snt_puq_quantity_get_value(
         quantity: *const snt_puq_quantity,
         result: *mut f64,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_has_uncertainty(
+        quantity: *const snt_puq_quantity,
+        result: *mut c_int,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_quantity_get_uncertainty(
+        quantity: *const snt_puq_quantity,
+        result: *mut f64,
+        error: *mut snt_puq_error,
+    ) -> c_int;
+    pub fn snt_puq_catalog_text(
+        catalog: snt_puq_catalog,
+        json: c_int,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
         error: *mut snt_puq_error,
     ) -> c_int;
     pub fn snt_puq_quantity_eval(

@@ -1,6 +1,6 @@
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-set(SERVER_TESTS PUQConvert DIPSingleValue DIPProjectBundle DIPSchemaUploads DIPH5 DIPCompare)
+set(SERVER_TESTS PUQConvert DIPSingleValue DIPProjectBundle DIPSchemaUploads DIPH5 DIPCompare DIPExport)
 if(ENABLE_SNT_REPORT)
   list(APPEND SERVER_TESTS DIPReport)
 endif()

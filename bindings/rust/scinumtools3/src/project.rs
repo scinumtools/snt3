@@ -14,6 +14,76 @@ pub struct Project {
     pub(crate) raw: NonNull<ffi::snt_dip>,
     ready: bool,
 }
+
+/// Static parameter-list formats supported by the native DIP exporter.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ExportFormat {
+    Cpp,
+    C,
+    Fortran,
+    Rust,
+    R,
+    Julia,
+    Json,
+    Toml,
+    Yaml,
+}
+
+impl ExportFormat {
+    fn raw(self) -> ffi::snt_dip_export_format {
+        match self {
+            Self::Cpp => ffi::SNT_DIP_EXPORT_CPP,
+            Self::C => ffi::SNT_DIP_EXPORT_C,
+            Self::Fortran => ffi::SNT_DIP_EXPORT_FORTRAN,
+            Self::Rust => ffi::SNT_DIP_EXPORT_RUST,
+            Self::R => ffi::SNT_DIP_EXPORT_R,
+            Self::Julia => ffi::SNT_DIP_EXPORT_JULIA,
+            Self::Json => ffi::SNT_DIP_EXPORT_JSON,
+            Self::Toml => ffi::SNT_DIP_EXPORT_TOML,
+            Self::Yaml => ffi::SNT_DIP_EXPORT_YAML,
+        }
+    }
+}
+
+/// Human-readable report formats supported by the native DIP report generator.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReportFormat {
+    Tex,
+    Pdf,
+    Markdown,
+    Rst,
+    Html,
+    Typst,
+    Text,
+    Json,
+}
+
+impl ReportFormat {
+    fn raw(self) -> ffi::snt_dip_report_format {
+        match self {
+            Self::Tex => ffi::SNT_DIP_REPORT_TEX,
+            Self::Pdf => ffi::SNT_DIP_REPORT_PDF,
+            Self::Markdown => ffi::SNT_DIP_REPORT_MD,
+            Self::Rst => ffi::SNT_DIP_REPORT_RST,
+            Self::Html => ffi::SNT_DIP_REPORT_HTML,
+            Self::Typst => ffi::SNT_DIP_REPORT_TYP,
+            Self::Text => ffi::SNT_DIP_REPORT_TXT,
+            Self::Json => ffi::SNT_DIP_REPORT_JSON,
+        }
+    }
+}
+
+/// Optional cover and compiler settings for generated reports.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct ReportOptions {
+    pub input_label: Option<String>,
+    pub intro_file: Option<std::path::PathBuf>,
+    pub tex_compiler: Option<String>,
+    pub title: Option<String>,
+    pub author: Option<String>,
+    pub date: Option<String>,
+    pub version: Option<String>,
+}
 impl Drop for Project {
     fn drop(&mut self) {
         unsafe { ffi::snt_dip_parser_free(self.raw.as_ptr()) }
@@ -207,6 +277,70 @@ impl Project {
         let mut error = ffi::snt_dip_error::default();
         check(
             unsafe { ffi::snt_dip_environment_save(self.raw.as_ptr(), path.as_ptr(), &mut error) },
+            error,
+        )
+    }
+    /// Export evaluated parameters as source code or structured data.
+    pub fn generate(&self, format: ExportFormat, path: impl AsRef<Path>) -> Result<()> {
+        self.ensure_ready()?;
+        let path = path_text(path.as_ref())?;
+        let mut error = ffi::snt_dip_error::default();
+        check(
+            unsafe {
+                ffi::snt_dip_environment_generate(
+                    self.raw.as_ptr(),
+                    format.raw(),
+                    path.as_ptr(),
+                    &mut error,
+                )
+            },
+            error,
+        )
+    }
+    /// Generate a report with default cover settings.
+    pub fn generate_report(&self, format: ReportFormat, path: impl AsRef<Path>) -> Result<()> {
+        self.generate_report_with_options(format, path, &ReportOptions::default())
+    }
+    /// Generate a report. PDF output requires an available TeX compiler; report
+    /// support also depends on the native build enabling `ENABLE_SNT_REPORT`.
+    pub fn generate_report_with_options(
+        &self,
+        format: ReportFormat,
+        path: impl AsRef<Path>,
+        options: &ReportOptions,
+    ) -> Result<()> {
+        self.ensure_ready()?;
+        let path = path_text(path.as_ref())?;
+        let input_label = options.input_label.as_deref().map(text).transpose()?;
+        let intro_file = options.intro_file.as_deref().map(path_text).transpose()?;
+        let tex_compiler = options.tex_compiler.as_deref().map(text).transpose()?;
+        let title = options.title.as_deref().map(text).transpose()?;
+        let author = options.author.as_deref().map(text).transpose()?;
+        let date = options.date.as_deref().map(text).transpose()?;
+        let version = options.version.as_deref().map(text).transpose()?;
+        let pointer = |value: &Option<std::ffi::CString>| {
+            value.as_ref().map_or(std::ptr::null(), |value| value.as_ptr())
+        };
+        let native = ffi::snt_dip_report_options {
+            input_label: pointer(&input_label),
+            intro_file: pointer(&intro_file),
+            tex_compiler: pointer(&tex_compiler),
+            title: pointer(&title),
+            author: pointer(&author),
+            date: pointer(&date),
+            version: pointer(&version),
+        };
+        let mut error = ffi::snt_dip_error::default();
+        check(
+            unsafe {
+                ffi::snt_dip_environment_generate_report_with_options(
+                    self.raw.as_ptr(),
+                    format.raw(),
+                    path.as_ptr(),
+                    &native,
+                    &mut error,
+                )
+            },
             error,
         )
     }

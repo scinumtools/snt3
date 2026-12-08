@@ -3,6 +3,7 @@
 #include <cstring>
 #include <exception>
 #include <snt/puq/calc/calculator.h>
+#include <snt/puq/lists.h>
 #include <snt/puq/quantity.h>
 #include <stdexcept>
 #include <string>
@@ -16,6 +17,19 @@ namespace {
             e->message = last.c_str();
         }
         return 1;
+    }
+
+    int copy_text(
+        const std::string& text, char* buffer, size_t capacity, size_t* required, snt_puq_error* error
+    ) {
+        if (!required) throw std::invalid_argument("required-size output is required");
+        *required = text.size() + 1;
+        if (buffer || capacity) {
+            if (!buffer || capacity < *required) throw std::invalid_argument("output buffer is too small");
+            std::memcpy(buffer, text.c_str(), *required);
+        }
+        if (error) *error = {0, nullptr};
+        return 0;
     }
 } // namespace
 extern "C" int snt_puq_quantity_create(const char* expression, snt_puq_quantity** result, snt_puq_error* error) {
@@ -59,6 +73,55 @@ extern "C" int snt_puq_quantity_get_value(const snt_puq_quantity* quantity, doub
         *result = snt::val::ArrayValueFloat64(value.get()).get_value(0);
         if (error) *error = {0, nullptr};
         return 0;
+    } catch (const std::exception& exception) { return fail(error, exception); }
+}
+extern "C" int snt_puq_quantity_has_uncertainty(
+    const snt_puq_quantity* quantity, int* result, snt_puq_error* error
+) {
+    try {
+        if (!quantity || !result) throw std::invalid_argument("quantity and result output are required");
+        *result = quantity->value.measurement.result.uncertainty ? 1 : 0;
+        if (error) *error = {0, nullptr};
+        return 0;
+    } catch (const std::exception& exception) { return fail(error, exception); }
+}
+extern "C" int snt_puq_quantity_get_uncertainty(
+    const snt_puq_quantity* quantity, double* result, snt_puq_error* error
+) {
+    try {
+        if (!quantity || !result) throw std::invalid_argument("quantity and result output are required");
+        const auto& uncertainty = quantity->value.measurement.result.uncertainty;
+        if (!uncertainty) throw std::invalid_argument("quantity has no uncertainty");
+        if (uncertainty->get_size() != 1) throw std::invalid_argument("quantity uncertainty is not scalar");
+        *result = snt::val::ArrayValueFloat64(uncertainty.get()).get_value(0);
+        if (error) *error = {0, nullptr};
+        return 0;
+    } catch (const std::exception& exception) { return fail(error, exception); }
+}
+extern "C" int snt_puq_catalog_text(
+    snt_puq_catalog catalog, int json, char* buffer, size_t capacity, size_t* required, snt_puq_error* error
+) {
+    try {
+        const bool as_json = json != 0;
+        switch (catalog) {
+        case SNT_PUQ_CATALOG_UNIT_SYSTEMS:
+            return copy_text(snt::puq::lists::unit_systems(as_json), buffer, capacity, required, error);
+        case SNT_PUQ_CATALOG_PREFIXES:
+            return copy_text(snt::puq::lists::prefixes(as_json), buffer, capacity, required, error);
+        case SNT_PUQ_CATALOG_BASE_UNITS:
+            return copy_text(snt::puq::lists::base_units(as_json), buffer, capacity, required, error);
+        case SNT_PUQ_CATALOG_DERIVED_UNITS:
+            return copy_text(snt::puq::lists::derived_units(as_json), buffer, capacity, required, error);
+        case SNT_PUQ_CATALOG_CONSTANTS:
+            return copy_text(snt::puq::lists::constants(as_json), buffer, capacity, required, error);
+        case SNT_PUQ_CATALOG_QUANTITIES:
+            return copy_text(snt::puq::lists::quantities(as_json), buffer, capacity, required, error);
+        case SNT_PUQ_CATALOG_TEMPERATURE_UNITS:
+            return copy_text(snt::puq::lists::temperature_units(as_json), buffer, capacity, required, error);
+        case SNT_PUQ_CATALOG_LOGARITHMIC_UNITS:
+            return copy_text(snt::puq::lists::logarithmic_units(as_json), buffer, capacity, required, error);
+        }
+        throw std::invalid_argument("unknown PUQ catalog");
     } catch (const std::exception& exception) { return fail(error, exception); }
 }
 extern "C" int snt_puq_quantity_eval(const char* expr, snt_puq_quantity** out, snt_puq_error* e) {

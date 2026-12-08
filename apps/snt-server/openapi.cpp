@@ -155,6 +155,33 @@ namespace snt::server {
         }
       }
     },
+    "/snt/dip/export": {
+      "post": {
+        "summary": "Export evaluated parameters for a source language",
+        "description": "Accepts the same DIPL text or multipart project bundle as /snt/dip/parse and returns the generated declarations as a downloadable attachment.",
+        "parameters": [
+          {"$ref": "#/components/parameters/functions"},
+          {"name": "format", "in": "query", "schema": {"type": "string", "enum": ["cpp", "c", "fortran", "rust", "julia", "json", "yaml"], "default": "cpp"}}
+        ],
+        "requestBody": {"required": true, "content": {
+          "text/plain": {"schema": {"type": "string"}},
+          "application/octet-stream": {"schema": {"type": "string", "format": "binary"}},
+          "multipart/form-data": {"schema": {"type": "object", "required": ["project"], "properties": {"project": {"type": "string", "format": "binary"}, "file": {"type": "array", "items": {"type": "string", "format": "binary"}}}}}
+        }},
+        "responses": {
+          "200": {"description": "Generated source-language or structured-data attachment", "content": {
+            "text/x-c++hdr": {"schema": {"type": "string"}},
+            "text/x-chdr": {"schema": {"type": "string"}},
+            "text/x-fortran": {"schema": {"type": "string"}},
+            "text/x-rust": {"schema": {"type": "string"}},
+            "text/x-julia": {"schema": {"type": "string"}},
+            "application/json": {"schema": {"type": "object"}},
+            "application/yaml": {"schema": {"type": "string"}}
+          }},
+          "400": {"$ref": "#/components/responses/error"}
+        }
+      }
+    },
     "/snt/dip/report": {
       "post": {
         "summary": "Generate a report from client-supplied DIPL",

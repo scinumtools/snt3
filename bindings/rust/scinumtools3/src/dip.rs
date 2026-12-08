@@ -1,10 +1,10 @@
 //! DIPL parser, evaluated environment, cursors, and value nodes.
 pub mod pattern;
 use crate::{
-    project::Project,
     shared::{check, path_text, text},
     Result,
 };
+pub use crate::project::{ExportFormat, Project, ReportFormat, ReportOptions};
 use scinumtools3_sys as ffi;
 use std::{ops::Deref, path::Path};
 
@@ -115,6 +115,23 @@ impl Environment {
     }
     pub fn save(&self, path: impl AsRef<Path>) -> Result<()> {
         self.project.save(path)
+    }
+    /// Export evaluated parameters using the native generator.
+    pub fn generate(&self, format: ExportFormat, path: impl AsRef<Path>) -> Result<()> {
+        self.project.generate(format, path)
+    }
+    /// Generate a report with default cover settings.
+    pub fn generate_report(&self, format: ReportFormat, path: impl AsRef<Path>) -> Result<()> {
+        self.project.generate_report(format, path)
+    }
+    /// Generate a report with explicit cover and compiler settings.
+    pub fn generate_report_with_options(
+        &self,
+        format: ReportFormat,
+        path: impl AsRef<Path>,
+        options: &ReportOptions,
+    ) -> Result<()> {
+        self.project.generate_report_with_options(format, path, options)
     }
     pub fn get_node(&self, path: &str) -> Result<ValueNode<'_>> {
         let node = self.project.node(path)?;

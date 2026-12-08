@@ -6,6 +6,9 @@
 #include <snt/core/diagnostic.h>
 #include <snt/dip/artifact.h>
 #include <snt/dip/inspect/inspector.h>
+#include <snt/dip/tools/formatter.h>
+#include <snt/dip/tools/linter.h>
+#include <snt/dip/tools/validator.h>
 #include <utility>
 
 namespace py = pybind11;
@@ -148,6 +151,114 @@ namespace snt::bind::python {
             .def_readonly("rows", &dip::TableInspection::rows)
             .def_readonly("columns", &dip::TableInspection::columns);
 
+        py::class_<dip::RecordFilter>(m, "RecordFilter", "Equality filter for a scalar string record field.")
+            .def(
+                py::init([](std::string field, std::string value) {
+                    return dip::RecordFilter{std::move(field), std::move(value)};
+                }),
+                py::arg("field"),
+                py::arg("value")
+            )
+            .def_readwrite("field", &dip::RecordFilter::field)
+            .def_readwrite("value", &dip::RecordFilter::value);
+
+        py::class_<dip::RecordQuery>(
+            m, "RecordQuery", "A filtered and paginated query over a map or list collection."
+        )
+            .def(
+                py::init([](std::string collection,
+                            std::vector<dip::RecordFilter> filters,
+                            std::vector<std::string> fields,
+                            std::size_t offset,
+                            std::optional<std::size_t> limit) {
+                    return dip::RecordQuery{
+                        std::move(collection), std::move(filters), std::move(fields), offset, limit
+                    };
+                }),
+                py::arg("collection"),
+                py::kw_only(),
+                py::arg("filters") = std::vector<dip::RecordFilter>{},
+                py::arg("fields") = std::vector<std::string>{},
+                py::arg("offset") = 0,
+                py::arg("limit") = std::optional<std::size_t>{100}
+            )
+            .def_readwrite("collection", &dip::RecordQuery::collection)
+            .def_readwrite("filters", &dip::RecordQuery::filters)
+            .def_readwrite("fields", &dip::RecordQuery::fields)
+            .def_readwrite("offset", &dip::RecordQuery::offset)
+            .def_readwrite("limit", &dip::RecordQuery::limit)
+            .def(
+                "add_filter",
+                [](dip::RecordQuery& query, dip::RecordFilter filter) -> dip::RecordQuery& {
+                    query.filters.push_back(std::move(filter));
+                    return query;
+                },
+                py::arg("filter"),
+                py::return_value_policy::reference_internal
+            )
+            .def(
+                "add_field",
+                [](dip::RecordQuery& query, std::string field) -> dip::RecordQuery& {
+                    query.fields.push_back(std::move(field));
+                    return query;
+                },
+                py::arg("field"),
+                py::return_value_policy::reference_internal
+            );
+
+        py::class_<dip::RecordField>(m, "RecordField", "One selected field and its evaluated description.")
+            .def_readonly("name", &dip::RecordField::name)
+            .def_readonly("present", &dip::RecordField::present)
+            .def_readonly("description", &dip::RecordField::description);
+
+        py::class_<dip::RecordItem>(m, "RecordItem", "One matching collection item in declaration order.")
+            .def_readonly("id", &dip::RecordItem::id)
+            .def_readonly("path", &dip::RecordItem::path)
+            .def_readonly("fields", &dip::RecordItem::fields);
+
+        py::class_<dip::RecordResult>(m, "RecordResult", "Matching records and the total before pagination.")
+            .def_readonly("total", &dip::RecordResult::total)
+            .def_readonly("items", &dip::RecordResult::items)
+            .def("__len__", [](const dip::RecordResult& result) { return result.items.size(); })
+            .def(
+                "__iter__",
+                [](const dip::RecordResult& result) { return py::make_iterator(result.items); },
+                py::keep_alive<0, 1>()
+            );
+
+        py::enum_<dip::RecordFormat>(m, "RecordFormat")
+            .value("Tsv", dip::RecordFormat::Tsv)
+            .value("Nul", dip::RecordFormat::Nul);
+
+        py::class_<dip::tools::FormatOptions>(m, "FormatOptions", "DIPL formatter style options.")
+            .def(py::init<>())
+            .def_readwrite("blank_lines_between_nodes", &dip::tools::FormatOptions::blank_lines_between_nodes)
+            .def_readwrite("final_newline", &dip::tools::FormatOptions::final_newline);
+
+        py::class_<dip::tools::ValidationOptions>(m, "ValidationOptions", "DIPL diagnostic collection limits.")
+            .def(py::init<>())
+            .def_readwrite("max_syntax_errors", &dip::tools::ValidationOptions::max_syntax_errors);
+
+        py::class_<dip::tools::ValidationResult>(m, "ValidationResult", "Validation diagnostics for one DIPL input.")
+            .def_readonly("diagnostics", &dip::tools::ValidationResult::diagnostics)
+            .def_property_readonly("valid", &dip::tools::ValidationResult::valid);
+
+        py::class_<dip::tools::LintOptions>(m, "LintOptions", "Advisory DIPL lint rules.")
+            .def(py::init<>())
+            .def_readwrite("require_public_descriptions", &dip::tools::LintOptions::require_public_descriptions)
+            .def_readwrite("warn_deprecated_values", &dip::tools::LintOptions::warn_deprecated_values)
+            .def_readwrite("warn_duplicate_options", &dip::tools::LintOptions::warn_duplicate_options)
+            .def_readwrite("require_public_option_labels", &dip::tools::LintOptions::require_public_option_labels)
+            .def_readwrite(
+                "warn_broken_metadata_references", &dip::tools::LintOptions::warn_broken_metadata_references
+            )
+            .def_readwrite("warn_unused_schemas", &dip::tools::LintOptions::warn_unused_schemas);
+
+        py::class_<dip::tools::LintResult>(m, "LintResult", "Validation errors or advisory lint diagnostics.")
+            .def_readonly("input_valid", &dip::tools::LintResult::input_valid)
+            .def_readonly("diagnostics", &dip::tools::LintResult::diagnostics)
+            .def_property_readonly("clean", &dip::tools::LintResult::clean);
+
         m.def(
             "detect_artifact",
             &dip::detect_artifact,
@@ -217,6 +328,89 @@ namespace snt::bind::python {
             [](const dip::Environment& env) { return dip::Inspector{env}.tables(); },
             py::arg("env"),
             "Return all evaluated tables in environment order."
+        );
+        m.def(
+            "records",
+            [](const dip::Environment& env, const dip::RecordQuery& query) {
+                return dip::Inspector{env}.records(query);
+            },
+            py::arg("env"),
+            py::arg("query"),
+            "Query fields of map or list collection items in declaration order."
+        );
+        m.def(
+            "records_text",
+            [](const dip::Environment& env,
+               const dip::RecordQuery& query,
+               dip::RecordFormat format,
+               bool header) {
+                return dip::Inspector{env}.records_text(query, format, header);
+            },
+            py::arg("env"),
+            py::arg("query"),
+            py::arg("format") = dip::RecordFormat::Tsv,
+            py::arg("header") = false,
+            "Format selected scalar record fields as escaped TSV or raw NUL-separated cells."
+        );
+        m.def(
+            "format_source",
+            [](std::string_view source, const dip::tools::FormatOptions& options) {
+                return dip::tools::format(source, options);
+            },
+            py::arg("source"),
+            py::arg("options") = dip::tools::FormatOptions{},
+            "Format DIPL source without evaluating values or changing node order."
+        );
+        m.def(
+            "validate_text",
+            [](std::string_view source,
+               const std::string& source_name,
+               const dip::tools::ValidationOptions& options) {
+                return dip::tools::validate_text(source, source_name, options);
+            },
+            py::arg("source"),
+            py::arg("source_name") = "<memory>",
+            py::arg("options") = dip::tools::ValidationOptions{},
+            "Validate in-memory DIPL with the native parser and evaluator."
+        );
+        m.def(
+            "validate_file",
+            [](const std::filesystem::path& path, bool project) {
+                return dip::tools::validate_file(path, project);
+            },
+            py::arg("path"),
+            py::arg("project") = false,
+            "Validate a DIPL file or DIPfile project without writing output."
+        );
+        m.def(
+            "lint_text",
+            [](std::string_view source,
+               const std::string& source_name,
+               const dip::tools::LintOptions& options) {
+                return dip::tools::lint_text(source, source_name, options);
+            },
+            py::arg("source"),
+            py::arg("source_name") = "<memory>",
+            py::arg("options") = dip::tools::LintOptions{},
+            "Validate and lint in-memory DIPL. Invalid input reports validation errors only."
+        );
+        m.def(
+            "lint_file",
+            [](const std::filesystem::path& path, bool project) {
+                return dip::tools::lint_file(path, project);
+            },
+            py::arg("path"),
+            py::arg("project") = false,
+            "Validate and lint a DIPL file or DIPfile project."
+        );
+        m.def(
+            "lint_environment",
+            [](const dip::Environment& env, const dip::tools::LintOptions& options) {
+                return dip::tools::lint_environment(env, options);
+            },
+            py::arg("env"),
+            py::arg("options") = dip::tools::LintOptions{},
+            "Lint an already evaluated environment without reparsing or modifying it."
         );
         m.def(
             "read_value_slice",

@@ -14,5 +14,5 @@ pub use comparison::{compare_diph5, Comparison, Difference, DifferenceKind};
 pub use format::{format_dip_file, format_dip_source, FormatOptions};
 pub use functions::{FunctionContext, FunctionNode, FunctionValue, ValueNodeData};
 pub use node::{Node, NodeKind, Provenance, ValueType};
-pub use project::Project;
+pub use project::{ExportFormat, Project, ReportFormat, ReportOptions};
 pub use shared::{Error, Result};

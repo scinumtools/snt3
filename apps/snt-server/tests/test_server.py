@@ -185,6 +185,19 @@ class ServerTests(unittest.TestCase):
         with self.request("/snt/dip/compare?format=text", body, content_type) as response:
             self.assertIn("1 changed", response.read().decode())
 
+    def test_DIPExport(self):
+        with self.request("/snt/dip/export?format=json", b"answer int = 42\n") as response:
+            self.assertEqual(response.headers.get_content_type(), "application/json")
+            self.assertIn("attachment; filename=parameters.json", response.headers["Content-Disposition"])
+            self.assertEqual(json.loads(response.read())["answer"], 42)
+
+        with self.request("/snt/dip/export?format=cpp", b"answer int = 42\n") as response:
+            self.assertEqual(response.headers.get_content_type(), "text/x-c++hdr")
+            self.assertIn("answer", response.read().decode())
+
+        with self.assertRaises(urllib.error.HTTPError):
+            self.request("/snt/dip/export?format=bad", b"answer int = 42\n")
+
     def test_DIPProjectBundle(self):
         project = """schemas[]
   name = \"settings\"

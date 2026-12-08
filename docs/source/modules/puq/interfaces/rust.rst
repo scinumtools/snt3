@@ -44,6 +44,12 @@ Common workflows
    * - Read a scalar estimate
      - ``quantity.get_value()``
      - ``Result<f64>`` in current units
+   * - Read a scalar uncertainty
+     - ``quantity.uncertainty()``
+     - ``Result<Option<f64>>`` in current units
+   * - Inspect a built-in catalog
+     - ``catalog(Catalog::Prefixes, json)``; ``Catalog::BaseUnits.text(json)``
+     - ``Result<String>`` as text or JSON
    * - Format
      - ``quantity.to_string()``
      - ``Result<String>`` using the native formatter
@@ -68,11 +74,14 @@ Current limitations and differences
 
 - Rust constructors use ``new``/``from_value`` and return ``Result``.
   ``to_string`` is also fallible because it calls the native formatter.
-- The safe wrapper currently covers construction, conversion, scalar estimates,
-  and formatting. Quantity arithmetic operators, uncertainty sampling,
-  unit-system contexts, and PUQ listing APIs are not yet wrapped.
-- The raw ``scinumtools3-sys`` crate also exposes calculator evaluation and
-  the legacy fixed-buffer formatter through the C ABI.
+- The safe wrapper covers construction, conversion, scalar estimates, scalar
+  uncertainty access, built-in catalogs, and formatting. Quantity arithmetic
+  operators, array access, uncertainty sampling, and unit-system contexts are
+  not yet wrapped.
+- Uncertainty access is scalar-only. Use the formatted quantity text when an
+  array or non-scalar uncertainty is needed.
+- The raw ``scinumtools3-sys`` crate also exposes calculator evaluation and the
+  legacy fixed-buffer formatter through the C ABI.
 
 Binding reference
 -----------------
@@ -84,4 +93,10 @@ index for the safe quantity wrapper.
 - ``Quantity::from_value(value: f64, units) -> Result<Quantity>``.
 - ``convert(units) -> Result<Quantity>``.
 - ``get_value() -> Result<f64>``.
+- ``uncertainty() -> Result<Option<f64>>``.
 - ``to_string() -> Result<String>``.
+- ``Catalog`` variants ``UnitSystems``, ``Prefixes``, ``BaseUnits``,
+  ``DerivedUnits``, ``Constants``, ``Quantities``, ``TemperatureUnits``, and
+  ``LogarithmicUnits``.
+- ``catalog(Catalog, json: bool) -> Result<String>`` and
+  ``Catalog::text(json: bool) -> Result<String>``.

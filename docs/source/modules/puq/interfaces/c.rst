@@ -4,7 +4,8 @@ C ABI
 =====
 
 The experimental C ABI represents a parsed PUQ quantity as an opaque handle.
-Construct a native quantity or evaluate a PUEL expression, convert units, format, and
+Construct a native quantity or evaluate a PUEL expression, convert units, read
+scalar estimates and uncertainties, inspect built-in catalogs, format, and
 release every owned handle.
 
 Basic examples
@@ -69,6 +70,13 @@ Common workflows
    * - Read a value as text
      - ``snt_puq_quantity_format``
      - Caller-owned buffer
+   * - Read a scalar uncertainty
+     - ``snt_puq_quantity_has_uncertainty``;
+       ``snt_puq_quantity_get_uncertainty``
+     - Presence flag and ``double`` in current units
+   * - Inspect a built-in catalog
+     - ``snt_puq_catalog_text``
+     - Caller-owned text or JSON buffer
    * - Release a handle
      - ``snt_puq_quantity_free``
      - No result; accepts ``NULL``
@@ -87,12 +95,13 @@ Current limitations and differences
 
 Compared with the canonical C++ implementation:
 
-- The ABI exposes evaluation, conversion, and formatting through opaque
-  handles. It has no typed arithmetic, array access, correlation, Monte Carlo,
-  unit-listing, or custom unit-system registration entry points.
-- PUEL input can carry uncertainties, which conversion retains. Returned
-  scalar estimates are available through ``snt_puq_quantity_get_value`` and
-  full quantities can be formatted as text.
+- The ABI exposes evaluation, conversion, scalar uncertainty reads, built-in
+  catalogs, and formatting through opaque handles. It has no typed arithmetic,
+  array access, correlation, Monte Carlo, or custom unit-system registration
+  entry points.
+- Uncertainty access is scalar-only. Array quantities and non-scalar
+  uncertainties can be formatted as text but cannot be queried through the
+  scalar getters.
 - Callers allocate output buffers and free each handle explicitly. C++ RAII
   and exceptions are replaced by return codes and ``snt_puq_error``.
 
@@ -120,3 +129,12 @@ See the linked C API reference for complete argument details.
   supports NULL/0 to query the required bytes including NUL.
 - ``snt_puq_quantity_get_value(quantity, &value, &error)`` reads a scalar estimate
   in the quantity's current units.
+- ``snt_puq_quantity_has_uncertainty(quantity, &present, &error)`` reports
+  whether a scalar uncertainty is attached.
+- ``snt_puq_quantity_get_uncertainty(quantity, &value, &error)`` reads the
+  absolute uncertainty in current units. It fails when no scalar uncertainty
+  is present.
+- ``snt_puq_catalog_text(catalog, json, buffer, capacity, &required, &error)``
+  copies unit-system, prefix, base-unit, derived-unit, constant, quantity,
+  temperature-unit, or logarithmic-unit catalogs as text or JSON. Query the
+  required bytes with a null buffer and zero capacity.

@@ -45,9 +45,20 @@ DependencyEvent = _dip.DependencyEvent
 DependencyGraph = _dip.DependencyGraph
 TableColumnInspection = _dip.TableColumnInspection
 TableInspection = _dip.TableInspection
+RecordFilter = _dip.RecordFilter
+RecordQuery = _dip.RecordQuery
+RecordField = _dip.RecordField
+RecordItem = _dip.RecordItem
+RecordResult = _dip.RecordResult
+RecordFormat = _dip.RecordFormat
 SourceLocation = _dip.SourceLocation
 DiagnosticSeverity = _dip.DiagnosticSeverity
 Diagnostic = _dip.Diagnostic
+FormatOptions = _dip.FormatOptions
+ValidationOptions = _dip.ValidationOptions
+ValidationResult = _dip.ValidationResult
+LintOptions = _dip.LintOptions
+LintResult = _dip.LintResult
 
 detect_artifact = _dip.detect_artifact
 open_artifact = _dip.open_artifact
@@ -58,6 +69,14 @@ inspect_capabilities = _dip.inspect_capabilities
 inspect_dependency_graph = _dip.inspect_dependency_graph
 inspect_table = _dip.inspect_table
 inspect_tables = _dip.inspect_tables
+records = _dip.records
+records_text = _dip.records_text
+format_source = _dip.format_source
+validate_text = _dip.validate_text
+validate_file = _dip.validate_file
+lint_text = _dip.lint_text
+lint_file = _dip.lint_file
+lint_environment = _dip.lint_environment
 read_value_slice = _dip.read_value_slice
 SemanticDescription = _dip.SemanticDescription
 OverrideTargetKind = _dip.OverrideTargetKind
@@ -77,6 +96,8 @@ override_contract = _dip.override_contract
 list_descriptions = _dip.list_descriptions
 schema_hierarchy = _dip.schema_hierarchy
 preview = _dip.preview
+
+from . import inspect, tools
 
 
 def diagnostic_from_exception(error):

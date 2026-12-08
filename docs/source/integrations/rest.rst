@@ -4,9 +4,9 @@ REST API server
 The optional ``snt server`` command exposes the command-oriented C++ API
 over HTTP. It uses the same ``snt::api`` commands as the command-line tool;
 PUEL evaluation and DIPL parsing therefore retain the same semantics.
-Optional DIPL function collections are disabled by default. The parse and
-report endpoints accept ``?functions=materials`` to enable MAT functions for
-that request; multiple collection names are comma-separated.
+Optional DIPL function collections are disabled by default. The parse, export,
+and report endpoints accept ``?functions=materials`` to enable MAT functions
+for that request; multiple collection names are comma-separated.
 
 Getting started
 ---------------
@@ -292,7 +292,29 @@ the complete environment; request and tag filters apply only to textual
 output and therefore do not filter the DIPH5 result.
 
 The REST endpoint does not expose DIPH5 loading, direct server-side save
-paths, static parameter code generation, or direct server-side file paths.
+paths, or direct server-side file paths.
+
+Exporting parameter sets
+------------------------
+
+``POST /snt/dip/export`` accepts the same DIPL body or multipart project bundle
+as ``/snt/dip/parse`` and returns the evaluated parameters as a downloadable
+attachment. Set ``format`` to ``cpp`` (the default), ``c``, ``fortran``,
+``rust``, ``julia``, ``json``, or ``yaml``. The response filename and media
+type follow the selected format. This uses the same native generator as
+``snt dip parse --generate`` and the C++, Python, C, and Rust APIs.
+
+.. code-block:: console
+
+   $ curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \
+       --data-binary @model.dipl --output parameters.hpp
+
+   $ curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=json' \
+       --data-binary @model.dipl --output parameters.json
+
+Project bundles use the same ``project`` and relative ``file`` parts described
+above. The generated attachment includes the complete evaluated environment;
+the ``request`` and ``tags`` filters used by ``/snt/dip/parse`` do not apply.
 
 Generating reports
 ------------------
@@ -344,8 +366,8 @@ native object model:
 
 - Requests evaluate inline sources or uploaded project bundles. The server does
   not load saved DIPH5 inputs for re-evaluation, expose server-side source
-  paths, generate static parameter source, run formatters or linters, extract
-  scientific file patterns, run adapters, or register host callbacks.
+  paths, run formatters or linters, extract scientific file patterns, run
+  adapters, or register host callbacks.
 - DIP inspection returns evaluated values and report-ready relationships, but
   it does not expose the full semantic schema hierarchy or override-preview
   APIs. Use the CLI, Python, or C++ interfaces for those workflows.

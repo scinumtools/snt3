@@ -228,7 +228,12 @@
           {
             "interface": "c",
             "language": "c",
-            "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* area = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_eval(\"10(2)*m * 4(1)*m\", &area, &error) ||\n                 snt_puq_quantity_format(area, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 4.0(13)e1*m2\n    snt_puq_quantity_free(area);\n    return 0;\n}\n"
+            "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* area = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int has_uncertainty = 0;\n    double uncertainty = 0.0;\n    int failed = snt_puq_quantity_eval(\"10(2)*m * 4(1)*m\", &area, &error) ||\n                 snt_puq_quantity_format(area, text, sizeof(text), &error) ||\n                 snt_puq_quantity_has_uncertainty(area, &has_uncertainty, &error) ||\n                 snt_puq_quantity_get_uncertainty(area, &uncertainty, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%s\\n\", text);  // Output: 4.0(13)e1*m2\n    printf(\"%d %.1f\\n\", has_uncertainty, uncertainty);  // Output: 1 12.8\n    snt_puq_quantity_free(area);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let area = Quantity::new(\"10(2)*m * 4(1)*m\")?;\n    println!(\"{}\", area.to_string()?);  // Output: 4.0(13)e1*m2\n    println!(\"{:.1}\", area.uncertainty()?.unwrap());  // Output: 12.8\n    Ok(())\n}\n"
           }
         ],
         "support": {
@@ -324,6 +329,16 @@
             "code": "from scinumtools3.puq import lists\n\nsystems = lists.unit_systems()\nderived = lists.derived_units()\nprint(\"SI\" in systems, \"J\" in derived)  # Output: True True\n"
           },
           {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    char buffer[8192];\n    size_t required = 0;\n    snt_puq_error error = {0};\n    int failed = snt_puq_catalog_text(\n        SNT_PUQ_CATALOG_PREFIXES, 1, NULL, 0, &required, &error);\n    failed = failed || required > sizeof(buffer) ||\n             snt_puq_catalog_text(\n                 SNT_PUQ_CATALOG_PREFIXES, 1, buffer, sizeof(buffer), &required, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(buffer);  // Output: JSON prefix catalog beginning with {\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::puq::{catalog, Catalog};\n\nfn main() -> scinumtools3::Result<()> {\n    let json = catalog(Catalog::Prefixes, true)?;\n    println!(\"{}\", json.starts_with('{'));  // Output: true\n    Ok(())\n}\n"
+          },
+          {
             "interface": "web",
             "language": "javascript",
             "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.systems().slice(0, 3).join(\",\"));  // Output: AU,EMU,ESU\n"
@@ -337,8 +352,8 @@
         "support": {
           "cpp": "yes",
           "python": "yes",
-          "c": "no",
-          "rust": "no",
+          "c": "yes",
+          "rust": "yes",
           "web": "partial",
           "cli": "yes",
           "viewer": "no",
@@ -1208,20 +1223,30 @@
             "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_generate(parser, SNT_DIP_EXPORT_CPP, \"parameters.hpp\", &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(\"parameters.hpp written\");  // Output: parameters.hpp written\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
           },
           {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::{ExportFormat, DIP};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    let env = parser.parse()?;\n    env.generate(ExportFormat::Json, \"parameters.json\")?;\n    println!(\"parameters.json written\");  // Output: parameters.json written\n    Ok(())\n}\n"
+          },
+          {
             "interface": "cli",
             "language": "bash",
             "code": "snt dip parse --input string \"steps int = 100\" --generate cpp parameters.hpp\n# Output: wrote parameters.hpp"
+          },
+          {
+            "interface": "rest",
+            "language": "bash",
+            "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: parameters.hpp contains generated C++ declarations"
           }
         ],
         "support": {
           "cpp": "yes",
           "python": "yes",
           "c": "yes",
-          "rust": "no",
+          "rust": "yes",
           "web": "no",
           "cli": "yes",
           "viewer": "no",
-          "rest": "no",
+          "rest": "yes",
           "mcp": "yes",
           "cmake": "no"
         },
@@ -1249,16 +1274,26 @@
             "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_generate_report(\n                     parser, SNT_DIP_REPORT_MD, \"report.md\", NULL, NULL, NULL, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(\"report.md written\");  // Output: report.md written\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
           },
           {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::{DIP, ReportFormat};\n\nfn main() -> scinumtools3::Result<()> {\n    let env = DIP::load(\"DIPfile\")?;\n    env.generate_report(ReportFormat::Markdown, \"report.md\")?;\n    println!(\"report.md written\");  // Output: report.md written\n    Ok(())\n}\n"
+          },
+          {
             "interface": "cli",
             "language": "bash",
             "code": "snt report --project DIPfile --format markdown --output report.md\n# Output: wrote report.md"
+          },
+          {
+            "interface": "rest",
+            "language": "bash",
+            "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/report?format=markdown' \\\n  --data-binary 'steps int = 100' --output report.md\n# Output: report.md written"
           }
         ],
         "support": {
           "cpp": "yes",
           "python": "yes",
           "c": "yes",
-          "rust": "no",
+          "rust": "partial",
           "web": "no",
           "cli": "yes",
           "viewer": "no",
@@ -1275,7 +1310,7 @@
         "description": "Check DIPL without writing outputs, normalize source formatting, and report advisory lint findings with stable source locations and machine-readable results.",
         "support": {
           "cpp": "yes",
-          "python": "no",
+          "python": "yes",
           "c": "partial",
           "rust": "partial",
           "web": "partial",
@@ -1290,6 +1325,11 @@
             "interface": "cpp",
             "language": "cpp",
             "code": "#include <iostream>\n#include <string>\n#include <snt/dip/tools/formatter.h>\n#include <snt/dip/tools/linter.h>\n#include <snt/dip/tools/validator.h>\n\nint main() {\n    const std::string source = \"steps int = 100\\n\";\n    std::string formatted = snt::dip::tools::format(source);\n    auto validation = snt::dip::tools::validate_text(formatted);\n    auto lint = snt::dip::tools::lint_text(formatted);\n    std::cout << formatted;  // Output: canonical DIPL source\n    std::cout << validation.valid() << \" \" << lint.clean() << \"\\n\";  // Output: 1 1\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import format_source, lint_text, validate_text\n\nformatted = format_source(\"steps int=100\\n\")\nvalidation = validate_text(formatted)\nlint = lint_text(formatted)\nprint(formatted, end=\"\")  # Output: steps int = 100\nprint(validation.valid, lint.clean)  # Output: True True"
           },
           {
             "interface": "web",
@@ -1465,7 +1505,7 @@
         "description": "Read selected fields from map or list collection items as typed rows, or emit TSV and NUL-separated text for shell tools without copying the whole environment.",
         "support": {
           "cpp": "yes",
-          "python": "no",
+          "python": "yes",
           "c": "no",
           "rust": "no",
           "web": "no",
@@ -1480,6 +1520,11 @@
             "interface": "cpp",
             "language": "cpp",
             "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_file(\"people.dipl\");\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n\n    snt::dip::RecordQuery query;\n    query.collection = \"persons\";\n    query.filters = {{\"city\", \"Prague\"}};\n    query.fields = {\"name\", \"age\"};\n\n    const auto rows = view.records(query);\n    std::cout << rows.total << \" matching records\\n\";\n    std::cout << view.records_text(query, snt::dip::RecordFormat::Tsv, true);\n    return 0;\n}\n// Output:\n// 1 matching records\n// name\\tage\n// Ada\\t36\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, RecordFilter, RecordQuery, records, records_text\n\nparser = DIP()\nparser.add_string('persons[ada]\\n  name str = \"Ada\"\\n  age int = 36\\n  city str = \"Prague\"\\n')\nenv = parser.parse()\nquery = RecordQuery(\n    \"persons\",\n    filters=[RecordFilter(\"city\", \"Prague\")],\n    fields=[\"name\", \"age\"],\n)\nrows = records(env, query)\nprint(rows.total)  # Output: 1\nprint(records_text(env, query, header=True), end=\"\")\n# Output:\n# name\tage\n# Ada\t36"
           },
           {
             "interface": "cli",
@@ -1694,7 +1739,7 @@
           "cpp": "yes",
           "python": "yes",
           "cli": "yes",
-          "rest": "no",
+          "rest": "yes",
           "mcp": "yes",
           "cmake": "no"
         },
@@ -1703,6 +1748,11 @@
             "interface": "cpp",
             "language": "cpp",
             "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse generate;\n    generate.argument_add(\"file\", {\"parameters.dip\"});\n    generate.argument_generate(\"cpp\", \"parameters.hpp\");\n    generate.execute();\n    std::cout << \"parameters.hpp written\\n\";\n    return 0;\n}\n// Output: parameters.hpp written\n"
+          },
+          {
+            "interface": "rest",
+            "language": "bash",
+            "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=json' \\\n  --data-binary @parameters.dip --output parameters.json\n# Output: parameters.json contains the evaluated parameter tree"
           }
         ],
         "anchor": "api-dip-generate"
@@ -1714,7 +1764,7 @@
         "description": "Generate TeX, PDF, Markdown, reStructuredText, HTML, Typst, plain-text, or Brief++ reports from an evaluated DIP environment, including a DIPH5 snapshot that retains provenance.",
         "support": {
           "cpp": "yes",
-          "python": "no",
+          "python": "yes",
           "cli": "yes",
           "rest": "yes",
           "mcp": "partial",
@@ -1736,7 +1786,7 @@
         "description": "Validate DIPL files and projects and return structured diagnostics or advisory lint findings. The same checks back the CLI's machine-readable output and the CMake configure-time helper.",
         "support": {
           "cpp": "yes",
-          "python": "no",
+          "python": "yes",
           "cli": "yes",
           "rest": "partial",
           "mcp": "partial",
@@ -1747,6 +1797,11 @@
             "interface": "cpp",
             "language": "cpp",
             "code": "#include <iostream>\n#include <snt/api/dip_lint.h>\n#include <snt/api/dip_validate.h>\n\nint main() {\n    auto validation = snt::api::validate_dip_file(\"config.dip\");\n    auto lint = snt::api::lint_dip_file(\"config.dip\");\n    std::string json = snt::api::dip_validation_json(\"config.dip\", validation);\n    std::cout << json << \"\\n\";  // Output: validation and lint diagnostics as JSON\n    return lint.clean() ? 0 : 1;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import lint_text, validate_text\n\nsource = \"answer int = 42\\n\"\nvalidation = validate_text(source)\nlint = lint_text(source)\nprint(validation.valid, lint.clean)  # Output: True True\n"
           }
         ],
         "anchor": "api-dip-tools"
@@ -1758,7 +1813,7 @@
         "description": "Read DIPL source and return canonical formatting without changing values or declaration order. The formatter resolves schema-backed options from the nearest DIPfile.",
         "support": {
           "cpp": "yes",
-          "python": "no",
+          "python": "partial",
           "cli": "yes",
           "rest": "no",
           "mcp": "no",
@@ -1769,6 +1824,11 @@
             "interface": "cpp",
             "language": "cpp",
             "code": "#include <iostream>\n#include <snt/api/dip_format.h>\n\nint main() {\n    std::string formatted = snt::api::format_dip_file(\"config.dip\");\n    std::cout << formatted;  // Output: canonical DIPL text\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import format_source\n\nprint(format_source(\"steps int=100\\n\"), end=\"\")  # Output: steps int = 100\n"
           }
         ],
         "anchor": "api-dip-tools"
