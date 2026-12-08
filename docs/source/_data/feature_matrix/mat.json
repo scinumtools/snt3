@@ -99,7 +99,7 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt mat element \"C{13+2}\" --field isotope_selection --field charge\n# Output: explicit\n# Output: 2"
+          "code": "snt mat element \"C{13+2}\" --field isotope_selection --field charge\n# Output: explicit\n# Output: +2"
         },
         {
           "interface": "rest",
@@ -221,7 +221,7 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt mat element \"B{11}\" --field mass\n# Output: 11.0093*u"
+          "code": "snt mat element \"B{11}\" --field mass\n# Output: 11.009305*u"
         },
         {
           "interface": "rest",
@@ -379,7 +379,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/mat/element.h>\n\nint main() {\n    auto helium = snt::mat::Element(\"He{4+2}\").data();\n    std::cout << helium.mass.to_string() << \"\\n\";  // Output: 4.0015062*u\n    std::cout << std::boolalpha << helium.ion_mass_correction << \"\\n\";  // Output: true\n    std::cout << *helium.applied_ionization_energy_eV << \" eV\\n\";  // Output: 79.005155 eV\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/mat/element.h>\n\nint main() {\n    auto helium = snt::mat::Element(\"He{4+2}\").data();\n    std::cout << helium.mass.to_string() << \"\\n\";  // Output: 4.00151*u\n    std::cout << std::boolalpha << helium.ion_mass_correction << \"\\n\";  // Output: true\n    std::cout << *helium.applied_ionization_energy_eV << \" eV\\n\";  // Output: 79.0052 eV\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -502,12 +502,12 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::Material brine({{\"H2O\", 1.0}});\n    brine.add(\"NaCl\", 0.035);\n    snt::mat::MatterSpec matter;\n    matter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\n    brine.set_matter(matter);\n    std::cout << brine.to_string() << \"\\n\";  // Output: Material(1 H2O; 0.035 NaCl)\n    std::cout << brine.get_mass_density()->to_string() << \"\\n\";  // Output: 1.02*g/cm3\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::Material brine({{\"H2O\", 1.0}});\n    brine.add(\"NaCl\", 0.035);\n    snt::mat::MatterSpec matter;\n    matter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\n    brine.set_matter(matter);\n    std::cout << brine.to_string() << \"\\n\";  // Output: Material(1 H2O; 0.035 NaCl)\n    std::cout << brine.get_mass_density()->to_string() << \"\\n\";  // Output: 1.02*g*cm-3\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.mat import Material, MatterSpec\nfrom scinumtools3.puq import Quantity\n\nbrine = Material(\"1 <H2O>\")\nbrine.add(\"NaCl\", 0.035)\nmatter = MatterSpec()\nmatter.mass_density = Quantity(1.02, \"g/cm3\")\nbrine.set_matter(matter)\nprint(brine.to_string())  # Output: Material(1 H2O; 0.035 NaCl)\nprint(brine.mass_density())  # Output: 1.02*g/cm3"
+          "code": "from scinumtools3.mat import Material, MatterSpec\nfrom scinumtools3.puq import Quantity\n\nbrine = Material(\"1 <H2O>\")\nbrine.add(\"NaCl\", 0.035)\nmatter = MatterSpec()\nmatter.mass_density = Quantity(1.02, \"g/cm3\")\nbrine.set_matter(matter)\nprint(brine.to_string())  # Output: Material(1 H2O; 0.035 NaCl)\nprint(brine.mass_density())  # Output: 1.02*g*cm-3"
         },
         {
           "interface": "c",

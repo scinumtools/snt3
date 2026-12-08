@@ -189,7 +189,7 @@
           "interface": "mcp",
           "language": "json",
           "note": "MCP previews overrides against a configured source environment; it cannot pass inline DIPL to dipl_preview. This tab assumes the flow environment contains the same simulation model.",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.resolution = 1024\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.resolution = 1024\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"diff\":{\"changed\":1},...}"
         },
         {
           "interface": "cmake",
@@ -221,7 +221,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\n        \"distance float = 24 m\\n\"\n        \"duration float = 8 s\\n\"\n        \"speed float = ({?distance} / {?duration}) m/s\\n\"\n    );\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n    auto speed = view.value(\"speed\");\n    std::cout << speed.path << \" = \" << speed.value->to_string() << \"\\n\";  // Output: speed = 3*m*s-1\n    std::cout << speed.declaration_location.line << \"\\n\";  // Output: 3\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\n        \"distance float = 24 m\\n\"\n        \"duration float = 8 s\\n\"\n        \"speed float = ({?distance} / {?duration}) m/s\\n\"\n    );\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n    auto speed = view.value(\"speed\");\n    std::cout << speed.path << \" = \" << speed.value->to_string();\n    if (speed.units) std::cout << \" \" << speed.units->to_string();\n    std::cout << \"\\n\";  // Output: speed = 3 m*s-1\n    std::cout << speed.declaration_location.line << \"\\n\";  // Output: 3\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -258,14 +258,14 @@
         {
           "interface": "rest",
           "language": "console",
-          "note": "REST exposes the requested parsed value only; units, metadata, and declaration locations are available through the semantic interfaces.",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?request=speed&value=true&type=float' \\\n    --data-binary $'distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s'\n{\"result\":\"3\\n\"}\n# Output: {\"result\":\"3\\n\"}"
+          "note": "REST can print the selected value with units, but it does not expose the full inspection record with metadata and source locations.",
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?request=speed' \\\n    --data-binary $'distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s'\n{\"result\":\"speed = 3 m*s-1\\n\"}\n# Output: {\"result\":\"speed = 3 m*s-1\\n\"}"
         },
         {
           "interface": "mcp",
           "language": "json",
           "note": "MCP inspects a configured source environment; this example assumes the flow environment contains the same speed model.",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"simulation.speed\"\n  }}\n}\n// Output: {\"path\":\"simulation.speed\",\"value\":{\"text\":\"3*m*s-1\"},\"units\":\"m*s-1\",...}"
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"simulation.speed\"\n  }}\n}\n// Output: {\"path\":\"simulation.speed\",\"value\":{\"text\":\"3\"},\"units\":\"m*s-1\",...}"
         }
       ],
       "support": {
@@ -347,7 +347,7 @@
           "interface": "cpp",
           "language": "cpp",
           "note": "preview() accepts a source path, not inline DIPL; this example assumes parameters.dip contains the shared simulation model.",
-          "code": "#include <iostream>\n#include <vector>\n#include <snt/dip/preview.h>\n\nint main() {\n    std::vector<snt::dip::PreviewOverride> overrides{\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    };\n    auto result = snt::dip::preview(\"parameters.dip\", overrides);\n    std::cout << std::boolalpha << result.candidate_valid << \"\\n\";  // Output: true\n    std::cout << result.comparison.changed << \" changed entries\\n\";  // Output: 1 changed entry\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <vector>\n#include <snt/dip/preview.h>\n\nint main() {\n    std::vector<snt::dip::PreviewOverride> overrides{\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    };\n    auto result = snt::dip::preview(\"parameters.dip\", overrides);\n    std::cout << std::boolalpha << result.candidate_valid << \"\\n\";  // Output: true\n    std::cout << result.comparison.changed << \"\\n\";  // Output: 1\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -365,7 +365,7 @@
           "interface": "cli",
           "language": "bash",
           "note": "The preview subcommand reads a file; this example assumes parameters.dip contains the shared simulation model.",
-          "code": "snt dip preview --input parameters.dip \\\n    --override 'simulation.steps = 200' --format json\n# Output: {\"candidate_valid\": true, \"changed\": 1}"
+          "code": "snt dip preview --input parameters.dip \\\n    --override 'simulation.steps = 200' --format json\n# Output: {\"candidate_valid\": true, \"diff\": {\"changed\": 1}, ...}"
         },
         {
           "interface": "viewer",
@@ -377,7 +377,7 @@
           "interface": "mcp",
           "language": "json",
           "note": "MCP previews a configured source environment; it cannot pass inline DIPL to dipl_preview.",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"diff\":{\"changed\":1},...}"
         }
       ],
       "support": {
@@ -467,7 +467,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/dip/comparison.h>\n\nint main() {\n    snt::dip::Comparison comparison{\"before.diph5\", \"after.diph5\"};\n    std::cout << comparison.result().changed << \" changed entries\\n\";  // Output: 1 changed entry\n    std::cout << comparison.render() << \"\\n\";  // Output: changed simulation.steps: 100 -> 200\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/dip/comparison.h>\n\nint main() {\n    snt::dip::Comparison comparison{\"before.diph5\", \"after.diph5\"};\n    std::cout << comparison.result().changed << \"\\n\";  // Output: 1\n    std::cout << comparison.render() << \"\\n\";\n    // Output:\n    // Effective DIPH5 comparison\n    // 0 added, 0 removed, 1 changed\n    //\n    // ~ simulation.steps [value]: 100 -> 200; 1 elements differ; first flat indices: [0]\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -488,12 +488,12 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip compare before.diph5 after.diph5 --scope effective\n# Output: changed=1; simulation.steps: 100 -> 200"
+          "code": "snt dip compare before.diph5 after.diph5 --scope effective\n# Output:\n# Effective DIPH5 comparison\n# 0 added, 0 removed, 1 changed\n#\n# ~ simulation.steps [value]: 100 -> 200; 1 elements differ; first flat indices: [0]"
         },
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl -F 'before=@before.diph5' -F 'after=@after.diph5' \\\n    'http://127.0.0.1:8080/snt/dip/compare?scope=full&format=text'\n# Output: changed=1; simulation.steps: 100 -> 200"
+          "code": "$ curl -F 'before=@before.diph5' -F 'after=@after.diph5' \\\n    'http://127.0.0.1:8080/snt/dip/compare?scope=full&format=text'\n# Output: Full DIPH5 comparison; 2 added, 1 removed, 1 changed; then source and value differences"
         },
         {
           "interface": "mcp",
@@ -544,12 +544,12 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --input string \"steps int = 100\" --generate cpp parameters.hpp\n# Output: wrote parameters.hpp"
+          "code": "snt dip parse --input string \"steps int = 100\" --generate cpp parameters.hpp\n# Output: no console output; writes parameters.hpp"
         },
         {
           "interface": "rest",
           "language": "bash",
-          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: parameters.hpp written"
+          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: empty response body; writes parameters.hpp"
         },
         {
           "interface": "mcp",
@@ -602,12 +602,12 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt report --input string \"steps int = 100\" \\\n    --format markdown --output report.md\n# Output: wrote report.md"
+          "code": "snt report --input string \"steps int = 100\" \\\n    --format md --output report.md\n# Output: no console output; writes report.md"
         },
         {
           "interface": "rest",
           "language": "bash",
-          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/report?format=markdown' \\\n  --data-binary 'steps int = 100' --output report.md\n# Output: report.md written"
+          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/report?format=md' \\\n  --data-binary 'steps int = 100' --output report.md\n# Output: empty response body; writes report.md"
         },
         {
           "interface": "mcp",
@@ -680,7 +680,7 @@
           "interface": "cli",
           "language": "console",
           "note": "Developer-tool commands validate, format, and lint file paths; this example assumes parameters.dip exists.",
-          "code": "snt dip format --check parameters.dip\nsnt dip validate parameters.dip\nsnt dip lint parameters.dip\n\n# Output: exit 0; lint findings printed only when present"
+          "code": "snt dip format --check parameters.dip\nsnt dip validate parameters.dip\nsnt dip lint parameters.dip\n\n# Output:\n# parameters.dip: valid\n# parameters.dip: clean"
         },
         {
           "interface": "viewer",
@@ -782,12 +782,12 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <cstdint>\n#include <iostream>\n#include <string>\n#include <snt/dip/adapter.h>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nclass SolverAdapter : public snt::dip::Adapter {\n  public:\n    void plan(const snt::dip::Environment& env,\n              snt::dip::AdapterContext& context) const override {\n        auto steps = env[\"run.steps\"].as<std::int64_t>();\n        context.add_text(\"control.nml\", \"&run\\n steps=\" +\n                                          std::to_string(steps) + \"\\n/\\n\");\n    }\n};\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"run\\n  steps int = 3\\n\");\n    auto env = parser.parse();\n    auto files = snt::dip::run_adapter(\n        env, SolverAdapter{}, \"solver-inputs\");\n    for (const auto& file : files)\n        std::cout << file << \"\\n\";  // Output: solver-inputs/control.nml\n    return 0;\n}\n"
+          "code": "#include <cstdint>\n#include <iostream>\n#include <string>\n#include <snt/dip/adapter.h>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nclass SolverAdapter : public snt::dip::Adapter {\n  public:\n    void plan(const snt::dip::Environment& env,\n              snt::dip::AdapterContext& context) const override {\n        auto steps = env[\"run.steps\"].as<std::int64_t>();\n        context.add_text(\"control.nml\", \"&run\\n steps=\" +\n                                          std::to_string(steps) + \"\\n/\\n\");\n    }\n};\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_string(\"run\\n  steps int = 3\\n\");\n    auto env = parser.parse();\n    auto files = snt::dip::run_adapter(\n        env, SolverAdapter{}, \"solver-inputs\");\n    for (const auto& file : files)\n        std::cout << file << \"\\n\";  // Output: \"solver-inputs/control.nml\"\n    return 0;\n}\n"
         },
         {
           "interface": "python",
           "language": "python",
-          "code": "from scinumtools3.dip import Adapter, DIP, run_adapter\n\nclass SolverAdapter(Adapter):\n    def plan(self, env, context):\n        context.add_text(\"control.nml\", f\"&run\\n steps={env['run.steps'].value}\\n/\\n\")\n\nparser = DIP()\nparser.add_string(\"run\\n  steps int = 3\\n\")\nenv = parser.parse()\nrun_adapter(env, SolverAdapter(), \"solver-inputs\")\n# Output: solver-inputs/control.nml written"
+          "code": "from scinumtools3.dip import Adapter, DIP, run_adapter\n\nclass SolverAdapter(Adapter):\n    def plan(self, env, context):\n        context.add_text(\"control.nml\", f\"&run\\n steps={env['run.steps'].value}\\n/\\n\")\n\nparser = DIP()\nparser.add_string(\"run\\n  steps int = 3\\n\")\nenv = parser.parse()\nrun_adapter(env, SolverAdapter(), \"solver-inputs\")\n# Output: writes solver-inputs/control.nml (no console output)"
         }
       ],
       "support": {
@@ -833,7 +833,7 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip pattern extract results.h5 --output results.dip\nsnt dip pattern check results.h5 --pattern results.dip\n# Output: hdf5 pattern extracted; results.h5 matches results.dip"
+          "code": "snt dip pattern extract results.h5 --output results.dip\nsnt dip pattern check results.h5 --pattern results.dip\n# Output: File matches the pattern."
         }
       ],
       "support": {
@@ -882,7 +882,7 @@
           "interface": "cli",
           "language": "bash",
           "note": "The describe command reads a file; this example assumes parameters.dip contains the shared speed model. The CLI reports the recorded graph and provenance, while fine-grained graph queries remain native and Python APIs.",
-          "code": "snt dip describe --input parameters.dip --path speed \\\n  --record-graph --format json\n# Output: {\"path\":\"speed\",\"sources\":[...],\"dependencies\":[\"?distance\",\"?duration\"],...}"
+          "code": "snt dip describe --input parameters.dip --path speed \\\n  --record-graph --format json\n# Output: {\"path\":\"speed\",\"value\":{\"text\":\"3\"},\"units\":\"m*s-1\",\"dependencies\":{\"available\":true,\"reads\":[{\"target\":\"?distance\",\"request\":\"?distance\"},{\"target\":\"?duration\",\"request\":\"?duration\"}]},...}"
         },
         {
           "interface": "viewer",
@@ -894,7 +894,7 @@
           "interface": "mcp",
           "language": "json",
           "note": "MCP records dependencies for a configured source environment; this example assumes flow contains the shared speed model.",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 12, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"speed\",\"sources\":[...],\"dependencies\":[...]}"
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 12, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"speed\",\"value\":{\"text\":\"3\"},\"units\":\"m*s-1\",\"dependencies\":{\"available\":true,\"reads\":[...]},\"provenance\":{...}}"
         }
       ],
       "support": {
@@ -982,7 +982,7 @@
           "interface": "cli",
           "language": "bash",
           "note": "The setup command reads a DIPfile project and writes an override file; it does not accept inline DIPL.",
-          "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: validated setup-overrides.dip written"
+          "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: Saved setup-overrides.dip after validation"
         },
         {
           "interface": "viewer",
@@ -1019,7 +1019,7 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip experiment prepare --input environment.diph5 --output run.diph5\nsnt dip experiment start --file run.diph5 -- python simulate.py\nsnt dip experiment add --file run.diph5 --name energy --values 42.5 --unit J\nsnt dip experiment finalize --file run.diph5\nsnt dip experiment finish --file run.diph5 --status completed --exit-code 0\nsnt dip experiment verify --file run.diph5\n# Output: completed experiment; integrity=pass"
+          "code": "snt dip experiment prepare --input environment.diph5 --output run.diph5\nsnt dip experiment start --file run.diph5 -- python simulate.py\nsnt dip experiment add --file run.diph5 --name energy --values 42.5 --unit J\nsnt dip experiment finalize --file run.diph5\nsnt dip experiment finish --file run.diph5 --status completed --exit-code 0\nsnt dip experiment verify --file run.diph5\n# Output: run.diph5, a snapshot ID, then Structural/Integrity/Configuration fingerprint/External artifacts: pass and Re-executability: unavailable"
         }
       ]
     },
@@ -1090,7 +1090,7 @@
           "interface": "cli",
           "language": "bash",
           "note": "The package command reads an on-disk DIPfile project and writes a portable bundle.",
-          "code": "snt dip package --project DIPfile --output project.bundle.json\n# Output: snt-dipl-project-bundle/1 with entry DIPfile and bundled sources"
+          "code": "snt dip package --project DIPfile --output project.bundle.json\n# Output: no console output; writes a snt-dipl-project-bundle/1 artifact"
         }
       ]
     }

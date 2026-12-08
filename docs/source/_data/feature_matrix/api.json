@@ -206,7 +206,7 @@
           "interface": "mcp",
           "language": "json",
           "note": "MCP previews overrides against a configured source environment; it cannot pass inline DIPL to dipl_preview. This example assumes the flow environment contains steps initialized to 100.",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1}}"
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_preview\", \"arguments\": {\n    \"environment\": \"flow\", \"overrides\": [\"simulation.steps = 200\"]\n  }}\n}\n// Output: {\"candidate_valid\":true,\"diff\":{\"changed\":1},...}"
         },
         {
           "interface": "cmake",
@@ -244,13 +244,13 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --input string \"steps int = 100\" --save before.diph5\nsnt dip parse --input string \"steps int = 100\" \\\n  --input override_string \"steps = 200\" --save after.diph5\nsnt dip compare before.diph5 after.diph5\n# Output: changed=1"
+          "code": "snt dip parse --input string \"steps int = 100\" --save before.diph5\nsnt dip parse --input string \"steps int = 100\" \\\n  --input override_string \"steps = 200\" --save after.diph5\nsnt dip compare before.diph5 after.diph5\n# Output:\n# Effective DIPH5 comparison\n# 0 added, 0 removed, 1 changed\n#\n# ~ steps [value]: 100 -> 200; 1 elements differ; first flat indices: [0]"
         },
         {
           "interface": "rest",
           "language": "console",
           "note": "REST stores and compares uploaded DIPH5 files; the before and after snapshots must be created or supplied by the client.",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --data-binary $'steps int = 100' --output before.diph5\n$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --form-string 'code=steps int = 100' --form-string 'override=steps = 200' \\\n    --output after.diph5\n$ curl -F 'before=@before.diph5' -F 'after=@after.diph5' \\\n    http://127.0.0.1:8080/snt/dip/compare\n# Output: {\"equal\":false,\"changed\":1,...}"
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --data-binary $'steps int = 100' --output before.diph5\n$ curl --request POST 'http://127.0.0.1:8080/snt/dip/parse?output=diph5' \\\n    --form-string 'code=steps int = 100' --form-string 'override=steps = 200' \\\n    --output after.diph5\n$ curl -F 'before=@before.diph5' -F 'after=@after.diph5' \\\n    http://127.0.0.1:8080/snt/dip/compare\n# Output: {\"added\":0,\"changed\":1,\"differences\":[...],\"equal\":false,\"removed\":0,...}"
         },
         {
           "interface": "mcp",
@@ -279,13 +279,13 @@
           "interface": "cpp",
           "language": "cpp",
           "note": "DIPSemantic starts from a file or project because descriptions and previews share one evaluated input.",
-          "code": "#include <iostream>\n#include <snt/api/dip_semantic.h>\n\nint main() {\n    snt::api::DIPSemantic model(\"DIPfile\");\n    auto description = model.describe_json(\"simulation.steps\");\n    auto selected = model.list_json(\"?simulation.\");\n    auto candidate = model.preview_json({\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    });\n    std::cout << description << \"\\n\";  // Output: {\"path\":\"simulation.steps\",\"value\":{\"text\":\"100\"},...}\n    std::cout << selected << \"\\n\";     // Output: {\"items\":[{\"path\":\"simulation.steps\",...}],...}\n    std::cout << candidate << \"\\n\";    // Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1},...}\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/api/dip_semantic.h>\n\nint main() {\n    snt::api::DIPSemantic model(\"DIPfile\");\n    auto description = model.describe_json(\"simulation.steps\");\n    auto selected = model.list_json(\"?simulation.\");\n    auto candidate = model.preview_json({\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    });\n    std::cout << description << \"\\n\";  // Output: {\"path\":\"simulation.steps\",\"value\":{\"text\":\"100\"},...}\n    std::cout << selected << \"\\n\";     // Output: {\"items\":[{\"path\":\"simulation.steps\",...}],...}\n    std::cout << candidate << \"\\n\";    // Output: {\"candidate_valid\":true,\"diff\":{\"changed\":1},...}\n    return 0;\n}\n"
         },
         {
           "interface": "cli",
           "language": "bash",
           "note": "The CLI inspection commands read a DIPfile project rather than inline DIPL.",
-          "code": "snt dip list --project DIPfile --query '?simulation.' --format json\nsnt dip preview --project DIPfile --override 'simulation.steps = 200' --format json\n# Output: {\"items\":[{\"path\":\"simulation.steps\",...}],...}\n# Output: {\"candidate_valid\":true,\"comparison\":{\"changed\":1},...}"
+          "code": "snt dip list --project DIPfile --query '?simulation.' --format json\nsnt dip preview --project DIPfile --override 'simulation.steps = 200' --format json\n# Output: {\"items\":[{\"path\":\"simulation.steps\",...}],...}\n# Output: {\"candidate_valid\":true,\"diff\":{\"changed\":1},...}"
         },
         {
           "interface": "rest",
@@ -329,12 +329,12 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --input string \"steps int = 100\" --generate cpp parameters.hpp\n# Output: wrote parameters.hpp"
+          "code": "snt dip parse --input string \"steps int = 100\" --generate cpp parameters.hpp\n# Output: no console output; writes parameters.hpp"
         },
         {
           "interface": "rest",
           "language": "bash",
-          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: parameters.hpp written"
+          "code": "curl --request POST 'http://127.0.0.1:8080/snt/dip/export?format=cpp' \\\n  --data-binary 'steps int = 100' --output parameters.hpp\n# Output: empty response body; writes parameters.hpp"
         },
         {
           "interface": "mcp",
@@ -372,12 +372,12 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt report --input string \"steps int = 100\" --format md --output report.md\n# Output: wrote report.md"
+          "code": "snt report --input string \"steps int = 100\" --format md --output report.md\n# Output: no console output; writes report.md"
         },
         {
           "interface": "rest",
           "language": "console",
-          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/report?format=md' \\\n    --data-binary 'steps int = 100' --output report.md\n# Output: report.md written"
+          "code": "$ curl --request POST 'http://127.0.0.1:8080/snt/dip/report?format=md' \\\n    --data-binary 'steps int = 100' --output report.md\n# Output: empty response body; writes report.md"
         },
         {
           "interface": "mcp",
@@ -499,7 +499,7 @@
           "interface": "cli",
           "language": "bash",
           "note": "The setup command reads a DIPfile project and prompts for annotated answers; it does not accept inline DIPL.",
-          "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: setup-overrides.dip written"
+          "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: Saved setup-overrides.dip after validation"
         }
       ],
       "anchor": "api-dip-tools"
@@ -526,13 +526,13 @@
         {
           "interface": "cli",
           "language": "bash",
-          "code": "snt dip parse --input string $'distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s' \\\n  --record-graph --save project.diph5\nsnt dip describe --input project.diph5 --path speed --format json\n# Output: {\"path\":\"speed\",\"dependencies\":[\"?distance\",\"?duration\"],...}"
+          "code": "snt dip parse --input string $'distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s' \\\n  --record-graph --save project.diph5\nsnt dip describe --input project.diph5 --path speed --format json\n# Output: {\"path\":\"speed\",\"value\":{\"text\":\"3\"},\"units\":\"m*s-1\",\"dependencies\":{\"available\":true,\"reads\":[{\"target\":\"?distance\",\"request\":\"?distance\"},{\"target\":\"?duration\",\"request\":\"?duration\"}]},...}"
         },
         {
           "interface": "mcp",
           "language": "json",
           "note": "MCP records dependencies for a configured source environment; this example assumes flow contains the shared speed model.",
-          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 10, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"speed\",\"dependencies\":[...],\"provenance\":{...}}"
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 10, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"dipl_describe\", \"arguments\": {\n    \"environment\": \"flow\", \"path\": \"speed\",\n    \"record_dependencies\": true\n  }}\n}\n// Output: {\"path\":\"speed\",\"value\":{\"text\":\"3\"},\"units\":\"m*s-1\",\"dependencies\":{\"available\":true,\"reads\":[...]},\"provenance\":{...}}"
         }
       ],
       "anchor": "api-dip-provenance"

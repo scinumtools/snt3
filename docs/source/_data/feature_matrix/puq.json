@@ -241,7 +241,7 @@
         {
           "interface": "cpp",
           "language": "cpp",
-          "code": "#include <iostream>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity length(10.0, 0.2, \"m\");\n    snt::puq::Quantity width(4.0, 0.1, \"m\");\n    snt::puq::Quantity area = length * width;\n    std::cout << area.to_string() << \"\\n\";  // Output: 4.0(13)e1*m2\n    return 0;\n}\n"
+          "code": "#include <iostream>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity length(10.0, 0.2, \"m\");\n    snt::puq::Quantity width(4.0, 0.1, \"m\");\n    snt::puq::Quantity area = length * width;\n    std::cout << area.to_string() << \"\\n\";  // Output: 4.00(13)e1*m2\n    return 0;\n}\n"
         },
         {
           "interface": "python",
@@ -385,7 +385,7 @@
         {
           "interface": "rust",
           "language": "rust",
-          "code": "use scinumtools3::puq::{catalog, Catalog};\n\nfn main() -> scinumtools3::Result<()> {\n    let json = catalog(Catalog::Systems, true)?;\n    println!(\"{}\", json.contains(\"\\\"SI\\\"\"));  // Output: true\n    Ok(())\n}\n"
+          "code": "use scinumtools3::puq::{catalog, Catalog};\n\nfn main() -> scinumtools3::Result<()> {\n    let json = catalog(Catalog::UnitSystems, true)?;\n    println!(\"{}\", json.contains(\"\\\"SI\\\"\"));  // Output: true\n    Ok(())\n}\n"
         },
         {
           "interface": "web",

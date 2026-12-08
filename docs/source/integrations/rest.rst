@@ -368,9 +368,12 @@ native object model:
   not load saved DIPH5 inputs for re-evaluation, expose server-side source
   paths, run formatters or linters, extract scientific file patterns, run
   adapters, or register host callbacks.
-- DIP inspection returns evaluated values and report-ready relationships, but
-  it does not expose the full semantic schema hierarchy or override-preview
-  APIs. Use the CLI, Python, or C++ interfaces for those workflows.
+- DIP inspection can print selected values with their units and report-ready
+  relationships, but it does not expose the full semantic schema hierarchy,
+  metadata and source-location records, or override-preview APIs. In
+  particular, ``value=true`` returns only a unitless scalar and rejects
+  unit-bearing values. Use the CLI, Python, or C++ interfaces for those
+  workflows.
 - Optional DIPL function collections can be named per request. Arbitrary host
   callbacks cannot be supplied over HTTP.
 - PUQ uncertainty is returned through formatted quantity text rather than as a

@@ -60,17 +60,18 @@ for shared utilities, and [API](https://scinumtools.github.io/snt3/modules/api/i
 for application commands and services.
 
 Start from any [module landing page](https://scinumtools.github.io/snt3/modules/index.html).
-Each one opens with a runnable native example, common workflows, and an
-implementation feature matrix. The matrix shows whether a feature is complete,
-restricted, or unavailable through C++, Python, C, Rust,
-WebAssembly/JavaScript, the CLI, GUI Viewer, REST, MCP, and CMake, with
-anchored details and examples below the table.
+PUQ, MAT, DIP, API, EXS, and VAL open with a runnable native example, common
+workflows, and an implementation feature matrix; CORE uses a reduced guide
+without a feature matrix. The matrix shows whether a feature is complete,
+restricted, or unavailable through C++, Python, C, Rust, WebAssembly/JavaScript,
+the CLI, GUI Viewer, REST, MCP, and CMake, with anchored details and examples
+below the table.
 
 Use the native [C++17 APIs](https://scinumtools.github.io/snt3/api/index.html),
 [Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html),
 [Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html),
 experimental [C bindings](https://scinumtools.github.io/snt3/modules/dip/interfaces/c.html),
-or [JavaScript / WebAssembly](https://scinumtools.github.io/snt3/integrations/web.html)
+or [JavaScript / WebAssembly](https://scinumtools.github.io/snt3/modules/dip/interfaces/web.html)
 in the browser.
 
 [Static parameter generation](https://scinumtools.github.io/snt3/modules/dip/generation.html)
@@ -143,7 +144,7 @@ int main() {
 }
 ```
 
-Use the same objects from [Python](https://scinumtools.github.io/snt3/integrations/python.html):
+Use the same objects from [Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html):
 
 ```python
 from scinumtools3.puq import Quantity

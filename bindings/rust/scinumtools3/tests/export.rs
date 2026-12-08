@@ -1,9 +1,8 @@
-use scinumtools3::{
-    dip::{ExportFormat, ReportFormat, ReportOptions, DIP},
-};
+use scinumtools3::dip::{ExportFormat, ReportFormat, ReportOptions, DIP};
 use std::{
     fs,
     path::PathBuf,
+    sync::atomic::{AtomicU64, Ordering},
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -12,9 +11,42 @@ fn temporary_dir() -> PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = std::env::temp_dir().join(format!("snt3-export-{}-{stamp}", std::process::id()));
-    fs::create_dir_all(&path).unwrap();
+    temporary_dir_with_stamp(stamp)
+}
+
+fn temporary_dir_with_stamp(stamp: u128) -> PathBuf {
+    // Parallel tests can see the same Windows clock tick.
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let count = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let path = std::env::temp_dir().join(format!(
+        "snt3-export-{}-{stamp}-{count}",
+        std::process::id()
+    ));
+    fs::create_dir(&path).unwrap();
     path
+}
+
+#[test]
+fn parallel_export_directories_are_unique_with_the_same_timestamp() {
+    let directories: Vec<_> = (0..8)
+        .map(|_| std::thread::spawn(|| temporary_dir_with_stamp(0)))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|thread| thread.join().unwrap())
+        .collect();
+    let unique: std::collections::HashSet<_> = directories.iter().collect();
+    assert_eq!(unique.len(), directories.len());
+
+    for (index, directory) in directories.iter().enumerate() {
+        fs::write(directory.join("owner"), index.to_string()).unwrap();
+    }
+    for (index, directory) in directories.iter().enumerate() {
+        assert_eq!(
+            fs::read_to_string(directory.join("owner")).unwrap(),
+            index.to_string()
+        );
+        fs::remove_dir_all(directory).unwrap();
+    }
 }
 
 #[test]
