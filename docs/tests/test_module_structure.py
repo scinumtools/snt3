@@ -7,7 +7,7 @@ import unittest
 
 
 MODULES = Path(__file__).resolve().parents[1] / 'source' / 'modules'
-FEATURE_CATALOG = Path(__file__).resolve().parents[1] / 'source' / '_data' / 'feature_matrix.json'
+FEATURE_DIR = Path(__file__).resolve().parents[1] / 'source' / '_data' / 'feature_matrix'
 FEATURE_MODULES = ('puq', 'mat', 'dip', 'api', 'exs', 'val')
 WORKFLOW_MODULES = FEATURE_MODULES + ('core',)
 LANGUAGE_INTERFACES = {'cpp', 'python', 'c', 'rust', 'web'}
@@ -92,6 +92,13 @@ LEGACY_EXAMPLE_INTERFACES = {
 
 def read_page(module, page):
     return (MODULES / module / f'{page}.rst').read_text()
+
+
+def feature_catalog():
+    return {
+        module: json.loads((FEATURE_DIR / f'{module}.json').read_text(encoding='utf-8'))
+        for module in FEATURE_MODULES
+    }
 
 
 def toctrees(text):
@@ -216,13 +223,20 @@ class ModulePagePrecedenceTest(unittest.TestCase):
 
 
 class FeatureMatrixCatalogTest(unittest.TestCase):
+    def test_catalogs_are_split_by_module(self):
+        self.assertFalse((FEATURE_DIR.parent / 'feature_matrix.json').exists())
+        self.assertEqual(
+            {path.name for path in FEATURE_DIR.glob('*.json')},
+            {f'{module}.json' for module in FEATURE_MODULES},
+        )
+
     def test_feature_anchors_point_to_their_documented_pages(self):
         labels = {}
         for path in (Path(__file__).resolve().parents[1] / 'source').rglob('*.rst'):
             text = path.read_text(encoding='utf-8')
             for label in re.findall(r'^\.\. _([A-Za-z0-9-]+):\s*$', text, re.M):
                 labels.setdefault(label, []).append(path.resolve())
-        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        catalog = feature_catalog()
         for module, spec in catalog.items():
             for feature in spec['features']:
                 anchor = feature.get('anchor')
@@ -234,7 +248,7 @@ class FeatureMatrixCatalogTest(unittest.TestCase):
                     self.assertIn(page, labels[anchor])
 
     def test_catalog_defines_complete_checked_matrices(self):
-        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        catalog = feature_catalog()
         self.assertEqual(set(catalog), set(FEATURE_MODULES))
         for module, spec in catalog.items():
             with self.subTest(module=module):
@@ -295,6 +309,15 @@ class FeatureMatrixCatalogTest(unittest.TestCase):
                         if example['language'] == 'cpp':
                             self.assertIn('#include', example['code'], feature['id'])
                             self.assertIn('int main(', example['code'], feature['id'])
+                    self.assertEqual(
+                        seen_example_interfaces,
+                        {
+                            interface_id
+                            for interface_id, status in feature['support'].items()
+                            if status != 'no'
+                        },
+                        f"{feature['id']} must demonstrate every supported interface",
+                    )
                     self.assertLessEqual(
                         set(feature['support'].values()),
                         {'yes', 'partial', 'no'},
@@ -305,7 +328,7 @@ class FeatureMatrixCatalogTest(unittest.TestCase):
                 self.assertLessEqual(REQUIRED_FEATURE_DOCS[module], feature_docs)
 
     def test_partial_support_links_to_limitations_documentation(self):
-        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        catalog = feature_catalog()
         for module, spec in catalog.items():
             docs = {
                 interface['id']: MODULES / module / f"{interface['doc']}.rst"

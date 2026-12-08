@@ -1,0 +1,159 @@
+{
+  "caption": "VAL implementation support by interface",
+  "widths": [
+    10,
+    10,
+    18,
+    14,
+    14
+  ],
+  "interfaces": [
+    {
+      "id": "cpp",
+      "label": "C++"
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "doc": "../../api/python_val"
+    },
+    {
+      "id": "cli",
+      "label": "CLI",
+      "doc": "../../integrations/cli"
+    },
+    {
+      "id": "cmake",
+      "label": "CMake",
+      "doc": "../../integrations/cmake"
+    }
+  ],
+  "boundary_labels": {
+    "python": "native types",
+    "cli": "text",
+    "cmake": "string"
+  },
+  "boundary_note": "Python, CLI, and CMake do not expose a standalone VAL API. Their cells show the value representation used at each boundary: native Python types, CLI text, and CMake strings.",
+  "features": [
+    {
+      "id": "VAL-01",
+      "label": "Typed scalar and array value model",
+      "doc": "concepts",
+      "description": "Represent scalars and flattened arrays with a public data type, shape, element count, and owned storage. The same value interface supports numbers, Booleans, strings, and array specializations.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto shape = grid->get_shape();\n    std::cout << grid->to_string() << \"\\n\";  // Output: [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\n    std::cout << snt::val::to_string(shape) << \"\\n\";  // Output: [3,3]\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "val-value-hierarchy"
+    },
+    {
+      "id": "VAL-02",
+      "label": "Explicit dtype conversion with shape preservation",
+      "doc": "workflows",
+      "description": "Cast a value to a requested data type while retaining its shape, or let binary operations produce a compatible result type. Unsupported casts and shape combinations fail explicitly instead of silently coercing.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto integers = grid->cast_as(snt::core::DataType::Integer32);\n    std::cout << snt::val::to_string(integers->get_shape()) << \"\\n\";  // Output: [3,3]\n    std::cout << integers->to_string() << \"\\n\";  // Output: [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "val-workflow-conversion"
+    },
+    {
+      "id": "VAL-03",
+      "label": "Array arithmetic and in-place updates",
+      "doc": "workflows",
+      "description": "Apply scalar-array and array-array arithmetic with shape checks. Operations return new owned values by default, while `math_*_equal` methods update storage in place for performance-sensitive kernels.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto scalar = std::make_unique<snt::val::ArrayValueFloat64>(1.0);\n    auto shifted = grid->math_add(scalar.get());\n    grid->math_add_equal(scalar.get());\n    std::cout << shifted->to_string() << \"\\n\";  // Output: grid + scalar\n    std::cout << grid->to_string() << \"\\n\";     // Output: grid updated in place\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "val-workflow-arithmetic"
+    },
+    {
+      "id": "VAL-04",
+      "label": "Multidimensional slicing and inspection",
+      "doc": "workflows",
+      "description": "Select ranges from each array dimension and receive a new value with the reduced shape. Shape-aware access, iteration, and printing stay separate from the flattened storage representation.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto block = grid->slice({{0, 1}, {1, 2}});\n    std::cout << snt::val::to_string(block->get_shape()) << \"\\n\";  // Output: [2,2]\n    std::cout << block->to_string() << \"\\n\";\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "val-workflow-slicing"
+    },
+    {
+      "id": "VAL-05",
+      "label": "Mathematical, comparison, and selection operations",
+      "doc": "workflows",
+      "description": "Apply element-wise trigonometry, exponential, logarithmic, root, absolute, power, min/max, comparison, logical, and where-selection operations. Results retain array shape and raise explicit VAL errors for unsupported type combinations.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto mask = std::make_unique<snt::val::ArrayValueBool>(\n        std::vector<bool>{true, false, true, false, true, false, true, false, true});\n    auto fallback = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{9, 8, 7, 6, 5, 4, 3, 2, 1},\n        snt::val::Array::ShapeType{3, 3});\n    auto roots = grid->math_sqrt();\n    auto selected = grid->where(mask.get(), fallback.get());\n    std::cout << roots->to_string() << \"\\n\";     // Output: square roots with shape [3,3]\n    std::cout << selected->to_string() << \"\\n\";  // Output: selected values with shape [3,3]\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "val-workflow-math"
+    },
+    {
+      "id": "VAL-06",
+      "label": "Shape-aware formatting and serialization",
+      "doc": "workflows",
+      "description": "Format scalars and nested arrays with shared precision, exponent, delimiter, and quoting controls. The same representation is used by PUQ and DIP when they render values for users and integrations.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/core/string_format.h>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    snt::core::StringFormatType format;\n    format.specifier = 'e';\n    format.valuePrecision = 4;\n    std::string text = grid->to_string(format);\n    std::cout << text << \"\\n\";  // Output: 1.0000e+00 ...\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "val-workflow-formatting"
+    }
+  ]
+}

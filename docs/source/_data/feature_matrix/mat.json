@@ -1,0 +1,563 @@
+{
+  "caption": "MAT implementation support by interface",
+  "widths": [
+    8,
+    8,
+    9,
+    8,
+    8,
+    9,
+    8,
+    11,
+    8,
+    8,
+    10
+  ],
+  "interfaces": [
+    {
+      "id": "cpp",
+      "label": "C++"
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "doc": "interfaces/python"
+    },
+    {
+      "id": "c",
+      "label": "C ABI",
+      "doc": "interfaces/c"
+    },
+    {
+      "id": "rust",
+      "label": "Rust",
+      "doc": "interfaces/rust"
+    },
+    {
+      "id": "web",
+      "label": "Web/JS",
+      "doc": "interfaces/web"
+    },
+    {
+      "id": "cli",
+      "label": "CLI",
+      "doc": "interfaces/cli"
+    },
+    {
+      "id": "viewer",
+      "label": "GUI Viewer",
+      "doc": "../../integrations/viewer"
+    },
+    {
+      "id": "rest",
+      "label": "REST",
+      "doc": "../../integrations/rest"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP",
+      "doc": "../../integrations/mcp"
+    },
+    {
+      "id": "cmake",
+      "label": "CMake",
+      "doc": "../../integrations/cmake"
+    }
+  ],
+  "features": [
+    {
+      "id": "MAT-01",
+      "label": "Element, isotope, ion, and particle evaluation",
+      "doc": "model",
+      "description": "Evaluate element symbols, explicit isotopes, charged ions, and free particles through one expression model. Typed element data reports charge, particle counts, isotope selection, and mass.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/element.h>\n\nint main() {\n    auto ion = snt::mat::Element(\"C{13+2}\").data();\n    auto neutron = snt::mat::Element(\"[n]\").data();\n    std::cout << ion.element << \" charge \" << ion.charge << \"\\n\";  // Output: C charge 2\n    std::cout << neutron.element << \"\\n\";  // Output: [n]\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import Element\n\nion = Element(\"C{13+2}\").data()\nneutron = Element(\"[n]\").data()\nprint(ion.element, ion.declared_isotope, ion.charge)  # Output: C 13 2\nprint(neutron.element)  # Output: [n]"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_mat_result* carbon = NULL;\n    snt_mat_error error = {0};\n    size_t required = 0;\n    if (snt_mat_element_eval(\"C{13+2}\", 1, NULL, NULL, NULL, NULL, &carbon, &error))\n        return 1;\n    snt_mat_result_json(carbon, NULL, 0, &required, &error);\n    char* json = malloc(required);\n    snt_mat_result_json(carbon, json, required, &required, &error);\n    puts(json);  // Output: JSON with \"element\":\"C\", \"charge\":2, \"electrons\":4\n    free(json);\n    snt_mat_result_free(carbon);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::mat::Element;\n\nfn main() -> scinumtools3::Result<()> {\n    let carbon = Element::new(\"C{13+2}\")?;\n    println!(\"{}\", carbon.get_component_mass()?.to_string()?);  // Output: 13.0023*u\n    println!(\"{} {} {}\", carbon.protons()?, carbon.neutrons()?, carbon.electrons()?);  // Output: 6 7 4\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst carbon = mat.element(\"C{13+2}\").element;\nconsole.log(carbon.charge, carbon.electrons, carbon.mass.text);  // Output: 2 4 13.0023*u\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt mat element \"C{13+2}\" --field isotope_selection --field charge\n# Output: explicit\n# Output: 2"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/element \\\n    --data-urlencode 'expression=C{13+2}'\n{\"kind\":\"element\",\"element\":{\"element\":\"C\",\"charge\":2,\"electrons\":4,...}}\n# Output: typed element JSON with charge 2 and 4 electrons"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"element\", \"expression\": \"C{13+2}\"\n  }}\n}\n// Output: {\"kind\":\"element\",\"element\":{\"charge\":2,\"electrons\":4,...}}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "mat-formula-syntax"
+    },
+    {
+      "id": "MAT-02",
+      "label": "Chemical formula composition",
+      "doc": "model",
+      "description": "Parse stoichiometric formulas with counts, parentheses, repeated elements, isotope labels, and particle tokens. Component and aggregate records expose per-element mass and particle counts.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/settings.h>\n#include <snt/mat/substance.h>\n\nint main() {\n    snt::mat::Substance water(\"H2O\");\n    auto composition = water.data_composite();\n    double formula_mass = snt::mat::quantity_value(composition.sum.mass, \"u\");\n    std::cout << formula_mass << \" u\\n\";  // Output: 18.0153 u\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import Substance\n\nwater = Substance(\"H2O\")\nprint(water.data_composite().sum.mass)  # Output: 18.0153*u"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_substance* water = NULL;\n    snt_puq_quantity* mass = NULL;\n    snt_mat_error error = {0};\n    snt_puq_error quantity_error = {0};\n    char text[64];\n    int failed = snt_mat_substance_create(\"H2O\", &water, &error) ||\n                 snt_mat_substance_get_composite_mass(water, &mass, &error);\n    if (!failed) failed = snt_puq_quantity_format(mass, text, sizeof(text), &quantity_error);\n    if (!failed) puts(text);  // Output: 18.0153*u\n    snt_puq_quantity_free(mass);\n    snt_mat_substance_free(water);\n    return failed;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::mat::Substance;\n\nfn main() -> scinumtools3::Result<()> {\n    let water = Substance::new(\"H2O\")?;\n    println!(\"{}\", water.get_composite_mass()?.to_string()?);  // Output: 18.0153*u\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst water = mat.substance(\"H2O\");\nconsole.log(water.composite.sum.mass.text);  // Output: 18.0153*u\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt mat substance \"H2O\" --field formula_mass\n# Output: 18.015286*u"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/substance \\\n    --data-urlencode 'expression=H2O'\n{\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{\"sum\":{\"mass\":{...}}},...}\n# Output: typed composition JSON with formula H2O"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"substance\", \"expression\": \"H2O\"\n  }}\n}\n// Output: {\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{...}}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "mat-formula-syntax"
+    },
+    {
+      "id": "MAT-03",
+      "label": "Natural, explicit, and default isotope selection",
+      "doc": "model",
+      "description": "Use natural-abundance averages by default, request a specific isotope in the expression, or select MAT's deterministic default isotope for elements without a usable natural abundance.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/settings.h>\n#include <snt/mat/substance.h>\n\nint main() {\n    snt::mat::Substance natural_water(\"H2O\");\n    snt::mat::Substance default_water(\"H2O\", 1.0, false);\n    snt::mat::Substance boron_11(\"B{11}\");\n    std::cout << natural_water.data_composite().sum.mass.to_string() << \"\\n\";  // Output: 18.0153*u\n    std::cout << default_water.data_composite().sum.mass.to_string() << \"\\n\";  // Output: 18.0106*u\n    std::cout << boron_11.data_composite().sum.mass.to_string() << \"\\n\";       // Output: 11.0093*u\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import Substance\n\nnatural = Substance(\"H2O\").data_composite().sum.mass\ndefault = Substance(\"H2O\", natural=False).data_composite().sum.mass\nboron_11 = Substance(\"B{11}\").data_composite().sum.mass\nprint(natural, default, boron_11)  # Output: 18.0153*u 18.0106*u 11.0093*u"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_element* boron = NULL;\n    snt_puq_quantity* mass = NULL;\n    snt_mat_error error = {0};\n    snt_puq_error quantity_error = {0};\n    char text[64];\n    int failed = snt_mat_element_create(\"B{11}\", &boron, &error) ||\n                 snt_mat_element_get_component_mass(boron, &mass, &error);\n    if (!failed) failed = snt_puq_quantity_format(mass, text, sizeof(text), &quantity_error);\n    if (!failed) puts(text);  // Output: 11.0093*u\n    snt_puq_quantity_free(mass);\n    snt_mat_element_free(boron);\n    return failed;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::mat::Element;\n\nfn main() -> scinumtools3::Result<()> {\n    let boron = Element::new(\"B{11}\")?;\n    println!(\"{}\", boron.get_component_mass()?.to_string()?);  // Output: 11.0093*u\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst boron = mat.element(\"B{11}\").element;\nconsole.log(boron.selection, boron.mass.text);  // Output: explicit 11.0093*u\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt mat substance \"H2O\" --field formula_mass\nsnt mat substance \"H2O\" --default-isotopes --field formula_mass\n# Output: 18.015286*u\n# Output: 18.010565*u"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/substance \\\n    --data-urlencode 'expression=H2O' \\\n    --data-urlencode 'natural=false'\n{\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{\"sum\":{\"mass\":{\"text\":\"18.0106*u\"}}}}\n# Output: typed composition JSON with mass 18.0106*u"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"substance\", \"expression\": \"H2O\", \"natural\": false\n  }}\n}\n// Output: {\"kind\":\"substance\",\"composite\":{\"sum\":{\"mass\":{\"text\":\"18.0106*u\"}}}}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "mat-formula-syntax"
+    },
+    {
+      "id": "MAT-04",
+      "label": "Normalized material mixtures",
+      "doc": "model",
+      "description": "Build mechanical mixtures from substances with number, number-fraction, or mass-fraction inputs. Component rows report both normalized fractions and the supplied weights.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::Material air(\n        {{\"N2\", 0.7808}, {\"O2\", 0.2095},\n         {\"Ar\", 0.0093}, {\"CO2\", 0.0004}},\n        snt::mat::Norm::NUMBER_FRACTION);\n    auto rows = air.data_components();\n    std::cout << rows.size() << \" normalized components\\n\";  // Output: 4 normalized components\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import Material, Norm\n\nair = Material(\n    \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\",\n    normalization=Norm.NUMBER_FRACTION,\n)\nprint(len(air.data_components()))  # Output: 4"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_material* air = NULL;\n    snt_mat_error error = {0};\n    char text[128];\n    size_t required = 0;\n    int failed = snt_mat_material_create(\n        \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\", &air, &error) ||\n        snt_mat_material_to_string(air, text, sizeof(text), &required, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: Material(0.0093 Ar; 0.0004 CO2; 0.7808 N2; 0.2095 O2)\n    snt_mat_material_free(air);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::mat::{Material, Norm};\n\nfn main() -> scinumtools3::Result<()> {\n    let air = Material::with_norm(\n        \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\",\n        Norm::NumberFraction,\n    )?;\n    println!(\"{}\", air.to_string()?);  // Output: Material(0.0093 Ar; 0.0004 CO2; 0.7808 N2; 0.2095 O2)\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst air = mat.material(\n  \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\",\n  { normalization: \"number_fraction\" },\n);\nconsole.log(air.normalization, air.composite.components.length);  // Output: number_fraction 4\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt mat material \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\" \\\n    --norm number_fraction --field reference_count\n# Output: 1"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/material \\\n    --data-urlencode 'expression=0.965 <H2O> 0.035 <NaCl>' \\\n    --data-urlencode 'normalization=mass_fraction'\n{\"kind\":\"material\",\"normalization\":\"mass_fraction\",\"reference_count\":1.0,...}\n# Output: typed material JSON normalized by mass fraction"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"material\",\n    \"expression\": \"0.965 <H2O> 0.035 <NaCl>\",\n    \"normalization\": \"mass_fraction\"\n  }}\n}\n// Output: {\"kind\":\"material\",\"normalization\":\"mass_fraction\",...}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "mat-normalization"
+    },
+    {
+      "id": "MAT-05",
+      "label": "Matter derivation from density, volume, and mass",
+      "doc": "model",
+      "description": "Supply any independent combination of density, volume, mass, and number density. MAT derives the missing values when the inputs are sufficient and rejects contradictory constraints.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::MatterSpec matter;\n    matter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\n    matter.volume = snt::puq::Quantity(1.0, \"L\");\n    snt::mat::Material brine(\n        {{\"H2O\", 0.965}, {\"NaCl\", 0.035}},\n        snt::mat::Norm::MASS_FRACTION, true, matter);\n    auto mass = brine.get_mass();\n    if (mass)\n        std::cout << mass->to_string() << \"\\n\";  // Output: 1.02*kg\n    return mass ? 0 : 1;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import Material, MatterSpec, Norm\nfrom scinumtools3.puq import Quantity\n\nmatter = MatterSpec()\nmatter.mass_density = Quantity(1.02, \"g/cm3\")\nmatter.volume = Quantity(1.0, \"L\")\nbrine = Material(\n    \"0.965 <H2O> 0.035 <NaCl>\",\n    normalization=Norm.MASS_FRACTION,\n    matter=matter,\n)\nprint(brine.mass())  # Output: 1.02e3*g"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_mat_result* brine = NULL;\n    snt_mat_error error = {0};\n    size_t required = 0;\n    if (snt_mat_material_eval(\"0.965 <H2O> 0.035 <NaCl>\", \"mass_fraction\",\n            1, NULL, \"1.02*g/cm3\", \"1*L\", NULL, &brine, &error))\n        return 1;\n    snt_mat_result_json(brine, NULL, 0, &required, &error);\n    char* json = malloc(required);\n    snt_mat_result_json(brine, json, required, &required, &error);\n    puts(json);  // Output: JSON with matter.mass \"1.02e3*g\"\n    free(json);\n    snt_mat_result_free(brine);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::{mat::{Material, MatterSpec, Norm}, puq::Quantity};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut brine = Material::with_norm(\"0.965 <H2O> 0.035 <NaCl>\", Norm::MassFraction)?;\n    brine.set_matter(&MatterSpec {\n        mass_density: Some(Quantity::new(\"1.02*g/cm3\")?),\n        volume: Some(Quantity::new(\"1*L\")?),\n        ..Default::default()\n    })?;\n    println!(\"{}\", brine.get_mass()?.unwrap().to_string()?);  // Output: 1.02e3*g\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst brine = mat.material(\"0.965 <H2O> 0.035 <NaCl>\", {\n  normalization: \"mass_fraction\", massDensity: \"1.02*g/cm3\", volume: \"1*L\",\n});\nconsole.log(brine.matter.mass.text);  // Output: 1.02e3*g\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt mat material \"0.965 <H2O> 0.035 <NaCl>\" --norm mass_fraction \\\n    --mass-density \"1.02*g/cm3\" --volume \"1*L\" --field matter_mass\n# Output: 1.02e3*g"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/material \\\n    --data-urlencode 'expression=0.965 <H2O> 0.035 <NaCl>' \\\n    --data-urlencode 'normalization=mass_fraction' \\\n    --data-urlencode 'mass_density=1.02*g/cm3' \\\n    --data-urlencode 'volume=1*L'\n{\"kind\":\"material\",\"matter\":{\"mass\":{\"text\":\"1020*g\"},\"volume\":{\"text\":\"1e3*cm3\"}},...}\n# Output: typed material JSON with derived mass and volume"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 5, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"material\",\n    \"expression\": \"0.965 <H2O> 0.035 <NaCl>\",\n    \"normalization\": \"mass_fraction\",\n    \"mass_density\": \"1.02*g/cm3\", \"volume\": \"1*L\"\n  }}\n}\n// Output: {\"matter\":{\"mass\":{\"text\":\"1020*g\"},\"volume\":{\"text\":\"1e3*cm3\"}}}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "mat-matter-semantics"
+    },
+    {
+      "id": "MAT-06",
+      "label": "NIST ionization-corrected ion masses",
+      "doc": "limits",
+      "description": "Apply complete NIST reference ionization-energy sums to positive-ion masses. Records distinguish a corrected mass from the electron-rest-mass approximation and report the applied energy.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/element.h>\n\nint main() {\n    auto helium = snt::mat::Element(\"He{4+2}\").data();\n    std::cout << helium.mass.to_string() << \"\\n\";  // Output: 4.0015062*u\n    std::cout << std::boolalpha << helium.ion_mass_correction << \"\\n\";  // Output: true\n    std::cout << *helium.applied_ionization_energy_eV << \" eV\\n\";  // Output: 79.005155 eV\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import Element\n\nhelium = Element(\"He{4+2}\").data()\nprint(helium.ion_mass_correction, round(helium.applied_ionization_energy_eV, 3))\n# Output: True 79.005"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_mat_result* helium = NULL;\n    snt_mat_error error = {0};\n    size_t required = 0;\n    if (snt_mat_element_eval(\"He{4+2}\", 1, NULL, NULL, NULL, NULL, &helium, &error))\n        return 1;\n    snt_mat_result_json(helium, NULL, 0, &required, &error);\n    char* json = malloc(required);\n    snt_mat_result_json(helium, json, required, &required, &error);\n    puts(json);  // Output: JSON with mass_correction=true and ionization_energy_sum=79.005155 eV\n    free(json);\n    snt_mat_result_free(helium);\n    return 0;\n}"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::mat::Element;\n\nfn main() -> scinumtools3::Result<()> {\n    let helium = Element::new(\"He{4+2}\")?;\n    println!(\"{}\", helium.get_component_mass()?.to_string()?);  // Output: 4.00151*u\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst helium = mat.element(\"He{4+2}\").element;\nconsole.log(helium.ion_mass_correction,\n            helium.applied_ionization_energy_eV.toFixed(6));  // Output: true 79.005155\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt mat element \"He{4+2}\" \\\n  --field mass --field ionization_energy_sum \\\n  --field mass_correction --field mass_approximation\n# Output:\n# 4.0015062*u\n# 79.005155*eV\n# true\n# false"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/element \\\n    --data-urlencode 'expression=He{4+2}'\n{\"kind\":\"element\",\"element\":{\"mass\":{\"text\":\"4.0015062*u\"},\"ion_mass_correction\":true,\"applied_ionization_energy_eV\":79.005155}}\n# Output: typed element JSON with the applied NIST ionization correction"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 6, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"element\", \"expression\": \"He{4+2}\"\n  }}\n}\n// Output: {\"element\":{\"ion_mass_correction\":true,\"applied_ionization_energy_eV\":79.005155}}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "mat-ionization-corrections"
+    },
+    {
+      "id": "MAT-07",
+      "label": "Complete composition and matter records",
+      "doc": "workflows",
+      "description": "Read caller-owned typed records for components, the aggregate reference batch, descriptive averages, matter inputs, and species densities instead of parsing formatted text.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/substance.h>\n\nint main() {\n    snt::mat::Substance water(\"H2O\");\n    auto components = water.data_components();\n    auto composition = water.data_composite();\n    auto matter = water.data_matter();\n    std::cout << components.size() << \" components\\n\";  // Output: 2 components\n    std::cout << composition.sum.mass.to_string() << \"\\n\";  // Output: 18.0153*u\n    std::cout << (matter.mass ? \"mass available\" : \"mass not set\") << \"\\n\";\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import Substance\n\nwater = Substance(\"H2O\")\ncomponents = water.data_components()\ncomposite = water.data_composite()\nmatter = water.data_matter()\nprint(len(components), composite.sum.mass, matter.mass)  # Output: 2 18.0153*u None"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_mat_result* water = NULL;\n    snt_mat_error error = {0};\n    size_t required = 0;\n    if (snt_mat_substance_eval(\"H2O\", 1, NULL, NULL, NULL, NULL, &water, &error))\n        return 1;\n    snt_mat_result_json(water, NULL, 0, &required, &error);\n    char* json = malloc(required);\n    snt_mat_result_json(water, json, required, &required, &error);\n    puts(json);  // Output: complete component, composite, and matter JSON record\n    free(json);\n    snt_mat_result_free(water);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::mat::substance;\n\nfn main() -> scinumtools3::Result<()> {\n    let water = substance(\"H2O\")?;\n    println!(\"{}\", water.json()?);  // Output: complete component, composite, and matter JSON record\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst water = mat.substance(\"H2O\");\nconsole.log(water.composite.components.length, water.composite.sum.mass.text);  // Output: 2 18.0153*u\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt mat substance \"H2O\" --mass-density \"997*kg/m3\" --volume \"1*L\" \\\n  --field formula --field component_count --field formula_mass \\\n  --field matter_mass --field matter_volume\n# Output:\n# H2O\n# 2\n# 18.015286*u\n# 997*g\n# 1e3*cm3"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/mat/substance \\\n    --data-urlencode 'expression=H2O' \\\n    --data-urlencode 'mass_density=997*kg/m3' \\\n    --data-urlencode 'volume=1*L'\n{\"kind\":\"substance\",\"formula\":\"H2O\",\"composite\":{...},\"matter\":{\"mass\":{\"text\":\"997*g\"},\"volume\":{\"text\":\"1e3*cm3\"}}}\n# Output: complete composition and matter JSON record"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"mat\", \"arguments\": {\n    \"operation\": \"substance\", \"expression\": \"H2O\",\n    \"mass_density\": \"997*kg/m3\", \"volume\": \"1*L\"\n  }}\n}\n// Output: {\"formula\":\"H2O\",\"composite\":{...},\"matter\":{\"mass\":{\"text\":\"997*g\"}}}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "partial",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "mat-workflow-records"
+    },
+    {
+      "id": "MAT-08",
+      "label": "Mutable composition and matter updates",
+      "doc": "model",
+      "description": "Add components and replace matter constraints transactionally. Each change is validated on a copy before the composition and derived values are committed.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::Material brine({{\"H2O\", 1.0}});\n    brine.add(\"NaCl\", 0.035);\n    snt::mat::MatterSpec matter;\n    matter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\n    brine.set_matter(matter);\n    std::cout << brine.to_string() << \"\\n\";  // Output: Material(1 H2O; 0.035 NaCl)\n    std::cout << brine.get_mass_density()->to_string() << \"\\n\";  // Output: 1.02*g/cm3\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.mat import MatterSpec, Substance\nfrom scinumtools3.puq import Quantity\n\nbrine = Substance(\"H2O\")\nbrine.add(\"Na\", 1)\nmatter = MatterSpec()\nmatter.mass_density = Quantity(1.02, \"g/cm3\")\nmatter.volume = Quantity(1.0, \"L\")\nbrine.set_matter(matter)\nprint([row.expression for row in brine.data_components()], brine.mass())\n# Output: ['H', 'Na', 'O'] 1.02e3*g"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/mat.h>\n#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_material* brine = NULL;\n    snt_puq_quantity* density = NULL;\n    snt_mat_matter_spec matter = {0};\n    snt_mat_error error = {0};\n    snt_puq_error quantity_error = {0};\n    char text[128];\n    size_t required = 0;\n    int failed = snt_mat_material_create(\"1 <H2O>\", &brine, &error) ||\n                 snt_mat_material_add(brine, \"NaCl\", 0.035, &error) ||\n                 snt_puq_quantity_create(\"1.02*g/cm3\", &density, &quantity_error);\n    matter.mass_density = density;\n    if (!failed) failed = snt_mat_material_set_matter(brine, &matter, &error);\n    if (!failed) failed = snt_mat_material_to_string(brine, text, sizeof(text), &required, &error);\n    if (!failed) puts(text);  // Output: Material(1 H2O; 0.035 NaCl)\n    snt_puq_quantity_free(density);\n    snt_mat_material_free(brine);\n    return failed;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::{mat::{Material, MatterSpec}, puq::Quantity};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut brine = Material::new(\"1 <H2O>\")?;\n    brine.add(\"NaCl\", 0.035)?;\n    brine.set_matter(&MatterSpec {\n        mass_density: Some(Quantity::new(\"1.02*g/cm3\")?),\n        ..Default::default()\n    })?;\n    println!(\"{}\", brine.to_string()?);  // Output: Material(1 H2O; 0.035 NaCl)\n    Ok(())\n}\n"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "no",
+        "cli": "no",
+        "viewer": "no",
+        "rest": "no",
+        "mcp": "no",
+        "cmake": "no"
+      },
+      "anchor": "mat-matter-semantics"
+    },
+    {
+      "id": "MAT-09",
+      "label": "NIST ionization-energy reference queries",
+      "doc": "limits",
+      "description": "Look up one NIST ionization stage by proton number and initial charge, retain unknown values explicitly, and compute a complete cumulative energy without silently omitting missing stages.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/mat/ionization.h>\n\nint main() {\n    const auto* stage = snt::mat::find_ionization_energy(1, 0);\n    if (stage == nullptr || !stage->energy_eV) return 1;\n    std::cout << *stage->energy_eV << \" eV\\n\";  // Output: 13.5984 eV\n    std::cout << snt::mat::ionization_data_version() << \"\\n\";  // Output: 5.12\n    const auto total = snt::mat::cumulative_ionization_energy(26, 2);\n    std::cout << (total ? \"available\" : \"missing\") << \"\\n\";  // Output: available\n    return 0;\n}\n"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "c": "no",
+        "rust": "no",
+        "web": "no",
+        "cli": "no",
+        "viewer": "no",
+        "rest": "no",
+        "mcp": "no",
+        "cmake": "no"
+      },
+      "anchor": "mat-ionization-queries"
+    }
+  ]
+}

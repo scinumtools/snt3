@@ -12,9 +12,17 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-FEATURE_CATALOG = ROOT / 'docs/source/_data/feature_matrix.json'
+FEATURE_DIR = ROOT / 'docs/source/_data/feature_matrix'
+FEATURE_MODULES = ('puq', 'mat', 'dip', 'api', 'exs', 'val')
 COMPILER = shlex.split(os.environ.get('CXX', 'c++'))
 C_COMPILER = shlex.split(os.environ.get('CC', 'cc'))
+
+
+def feature_catalog():
+    return {
+        module: json.loads((FEATURE_DIR / f'{module}.json').read_text(encoding='utf-8'))
+        for module in FEATURE_MODULES
+    }
 
 
 def cpp_blocks(page):
@@ -40,7 +48,7 @@ class NativeExampleTest(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_feature_matrix_cpp_examples(self):
-        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        catalog = feature_catalog()
         for module, spec in catalog.items():
             for feature in spec['features']:
                 examples = feature.get('examples')
@@ -78,7 +86,7 @@ class NativeExampleTest(unittest.TestCase):
                      'A C11 compiler is required')
 class CExampleTest(unittest.TestCase):
     def test_feature_matrix_c_examples(self):
-        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        catalog = feature_catalog()
         for module, spec in catalog.items():
             for feature in spec['features']:
                 for example in feature.get('examples', []):

@@ -157,8 +157,9 @@ links under the module directory.
   entry point, and the matrix gives a quick implementation-level comparison
   without duplicating DIPL or PUEL language syntax.
 - The table is generated at build time by the `feature-matrix` directive from
-  `docs/source/_data/feature_matrix.json`. Do not hand-maintain a rendered
-  copy in the RST pages.
+  the module-specific catalogs under `docs/source/_data/feature_matrix/`.
+  Keep one `<module>.json` file per matrix-backed module. Do not reintroduce a
+  monolithic catalog and do not hand-maintain a rendered copy in the RST pages.
 - Keep each row focused on an end-to-end workflow and the value it adds, not on
   a symbol inventory. Use a stable module-prefixed ID such as `DIP-13`, link
   that ID to the description and minimal example under the table, and link the
@@ -172,6 +173,12 @@ links under the module directory.
   generated detail renders those entries in a `code-tabs` group with C++ as the
   default when present. Keep one snippet per interface and do not duplicate a
   snippet that adds no interface-specific detail.
+- Every feature marked `yes` or `partial` for an interface must include one
+  example for that interface. The example must use the documented command,
+  binding call, route, tool, helper, or GUI path and show its result in the
+  same block. Add the missing example when support is implemented; otherwise
+  correct the support status instead of inventing an interface. The docs tests
+  enforce this catalog invariant.
 - Interface columns are module-specific. PUQ, MAT, and DIP cover the full set
   of language bindings (C++, Python, C ABI, Rust, WebAssembly/JavaScript) and
   application interfaces (CLI, GUI Viewer, REST, MCP, CMake). API covers C++,

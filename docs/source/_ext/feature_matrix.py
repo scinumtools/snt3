@@ -1,4 +1,4 @@
-"""Render implementation feature matrices from the shared documentation catalog."""
+"""Render implementation feature matrices from module documentation catalogs."""
 
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def legacy_example(example, interface_ids):
 
 
 class FeatureMatrixDirective(SphinxDirective):
-    """Generate a module support table from ``_data/feature_matrix.json``."""
+    """Generate a module support table from ``_data/feature_matrix/<module>.json``."""
 
     required_arguments = 1
     optional_arguments = 0
@@ -98,17 +98,16 @@ class FeatureMatrixDirective(SphinxDirective):
 
     def run(self):
         module = self.arguments[0].strip()
-        catalog_path = Path(self.env.srcdir) / "_data" / "feature_matrix.json"
+        catalog_path = (
+            Path(self.env.srcdir) / "_data" / "feature_matrix" / f"{module}.json"
+        )
         self.env.note_dependency(str(catalog_path))
         try:
-            catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-            spec = catalog[module]
+            spec = json.loads(catalog_path.read_text(encoding="utf-8"))
         except FileNotFoundError as error:
             raise self.error(f"feature matrix catalog is missing: {catalog_path}") from error
         except json.JSONDecodeError as error:
             raise self.error(f"feature matrix catalog is not valid JSON: {error}") from error
-        except KeyError as error:
-            raise self.error(f"feature matrix module is not defined: {module}") from error
 
         interfaces = spec["interfaces"]
         features = spec["features"]

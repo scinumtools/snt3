@@ -1,0 +1,175 @@
+{
+  "caption": "EXS implementation support by interface",
+  "widths": [
+    8,
+    8,
+    9,
+    9,
+    10,
+    9
+  ],
+  "interfaces": [
+    {
+      "id": "cpp",
+      "label": "C++"
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "doc": "../dip/interfaces/python"
+    },
+    {
+      "id": "cli",
+      "label": "CLI",
+      "doc": "../../integrations/cli"
+    },
+    {
+      "id": "viewer",
+      "label": "GUI Viewer",
+      "doc": "../../integrations/viewer"
+    },
+    {
+      "id": "cmake",
+      "label": "CMake",
+      "doc": "../../integrations/cmake"
+    }
+  ],
+  "features": [
+    {
+      "id": "EXS-01",
+      "label": "Default numeric and Boolean expression evaluation",
+      "doc": "workflows",
+      "description": "Evaluate arithmetic, comparison, logical, grouping, and mathematical operators with the built-in atom and step order. Applications get a working expression engine without defining a parser or precedence table.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "viewer": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::Solver<snt::exs::Atom> solver;\n    auto result = solver.eval(\"23 * 34.5 + 4\");\n    result.print();  // Output: 797.5\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "exs-workflow-evaluate"
+    },
+    {
+      "id": "EXS-02",
+      "label": "Syntactic composition graphs",
+      "doc": "concepts",
+      "description": "Record operand, operator, and group nodes while evaluating or through a standalone graph pass. DIP inspection and the GUI Viewer can expose the recorded nesting without storing intermediate values.",
+      "support": {
+        "cpp": "yes",
+        "python": "partial",
+        "cli": "no",
+        "viewer": "partial",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::Solver<snt::exs::Atom> solver;\n    snt::exs::CompositionGraph graph;\n    auto result = solver.eval(\"1 + 2 * 3\", &graph);\n    const auto& root = graph.nodes.at(graph.root);\n    std::cout << result.to_string() << \"\\n\";  // Output: 7\n    std::cout << root.text << \"\\n\";  // Output: add\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.dip import DIP, DependencyEventKind, inspect_dependency_graph\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 12 m\\n\"\n    \"duration float = 3 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse(record_dependency_graph=True)\nevent = inspect_dependency_graph(env).latest(\"?speed\", DependencyEventKind.Value)\nroot = event.composition.nodes[event.composition.root]\nprint(root.text)  # Output: div"
+        },
+        {
+          "interface": "viewer",
+          "language": "bash",
+          "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Select speed; Graph shows div with distance and duration operands"
+        }
+      ],
+      "anchor": "exs-composition-graph"
+    },
+    {
+      "id": "EXS-03",
+      "label": "Operator registration and evaluation order",
+      "doc": "operators-and-order",
+      "description": "Register operator symbols independently from the evaluation passes that apply them. Overlapping symbols can be ordered for tokenization, while step order controls precedence without rewriting the parser.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "viewer": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <memory>\n#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::OperatorList operators;\n    operators.append(snt::exs::OR_OPERATOR,\n                     std::make_shared<snt::exs::OperatorOr>(\"O\"));\n    snt::exs::StepList steps;\n    steps.append(snt::exs::BINARY_OPERATION, {snt::exs::OR_OPERATOR});\n    snt::exs::Solver<snt::exs::Atom> custom(operators, steps);\n    auto result = custom.eval(\"false O true\");\n    result.print();  // Output: true\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "exs-default-operations"
+    },
+    {
+      "id": "EXS-04",
+      "label": "Custom atoms and operation types",
+      "doc": "custom-operations",
+      "description": "Define an application-specific atom and operator implementations for strings, arrays, or owned values. New operation categories participate in the same tokenization and reduction engine as the built-in operators.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "viewer": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <memory>\n#include <snt/exs/operators/comparison.h>\n#include <snt/exs/solver.h>\n#include <string>\n#include <variant>\n\nenum CustomOperatorType { LENGTH_OPERATOR = snt::exs::NUM_OPERATOR_TYPES };\nusing AtomValueType = std::variant<std::string, bool, std::size_t>;\n\nclass CustomAtom final : public snt::exs::AtomBase<CustomAtom, AtomValueType> {\n  public:\n    CustomAtom(const CustomAtom& atom) = default;\n    CustomAtom(AtomValueType value) : AtomBase(std::move(value)) {}\n    static AtomValueType from_string(const std::string& text,\n                                     snt::exs::BaseSettings* = nullptr) {\n        return text;\n    }\n    std::string to_string() override {\n        return std::holds_alternative<std::string>(value)\n            ? std::get<std::string>(value)\n            : std::to_string(std::get<std::size_t>(value));\n    }\n    void comparison_less(CustomAtom* other) override {\n        value = std::get<std::string>(value).size() <\n                std::get<std::string>(other->value).size();\n    }\n};\n\nclass OperatorLength : public snt::exs::OperatorGroup<1> {\n  public:\n    OperatorLength()\n        : OperatorGroup<1>(\"len\", {\"len\", \"(\", \")\", \",\"}, LENGTH_OPERATOR) {}\n    void operate_group(snt::exs::TokenListBase* tokens) override {\n        auto argument = tokens->get_left();\n        auto* atom = static_cast<CustomAtom*>(argument.atom);\n        atom->value = std::get<std::string>(atom->value).size();\n        tokens->put_left(argument);\n    }\n};\n\nint main() {\n    snt::exs::OperatorList operators;\n    operators.append(snt::exs::LESS_OPERATOR,\n                     std::make_shared<snt::exs::OperatorLess>());\n    operators.append(LENGTH_OPERATOR, std::make_shared<OperatorLength>());\n    snt::exs::StepList steps;\n    steps.append(snt::exs::GROUP_OPERATION, {LENGTH_OPERATOR});\n    steps.append(snt::exs::BINARY_OPERATION, {snt::exs::LESS_OPERATOR});\n    snt::exs::Solver<CustomAtom> solver(operators, steps);\n    auto result = solver.eval(\"apple < len(hospital)\");\n    result.print();  // Output: true\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "exs-custom-atoms"
+    },
+    {
+      "id": "EXS-05",
+      "label": "Application settings in parsing and evaluation",
+      "doc": "settings",
+      "description": "Pass application data through a settings object to atom parsing and operator callbacks. The solver stores a copy, so domain symbols and options can participate without becoming expression syntax.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "viewer": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <snt/exs/solver.h>\n#include <string>\n\nstruct Settings : snt::exs::BaseSettings {\n    std::string symbol;\n    int value;\n};\n\nclass CustomAtom final : public snt::exs::AtomBase<CustomAtom, int> {\n  public:\n    CustomAtom(const CustomAtom& atom) = default;\n    CustomAtom(int value) : AtomBase(value) {}\n    static int from_string(std::string& text,\n                           snt::exs::BaseSettings* settings = nullptr) {\n        const auto* current = static_cast<Settings*>(settings);\n        return text == current->symbol ? current->value : std::stoi(text);\n    }\n    std::string to_string() override { return std::to_string(value); }\n    void math_add(CustomAtom* other) override { value += other->value; }\n};\n\nint main() {\n    Settings settings{{}, \"?\", 5};\n    snt::exs::Solver<CustomAtom, Settings> solver(settings);\n    auto result = solver.eval(\"2 + ?\");\n    result.print();  // Output: 7\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "exs-solver-settings"
+    },
+    {
+      "id": "EXS-06",
+      "label": "Named functions with variable arity",
+      "doc": "custom-operations",
+      "description": "Register name-based function calls over the group-operator mechanism. One application-owned operator can dispatch multiple names, accept zero or more evaluated arguments, and keep nested calls independent.",
+      "support": {
+        "cpp": "yes",
+        "python": "no",
+        "cli": "no",
+        "viewer": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <functional>\n#include <iostream>\n#include <map>\n#include <memory>\n#include <snt/exs/operator_function.h>\n#include <snt/exs/solver.h>\n#include <stdexcept>\n#include <string>\n#include <variant>\n#include <vector>\n\nnamespace {\n    using snt::exs::Atom;\n    using Function = std::function<double(const std::vector<double>&)>;\n\n    struct Settings : snt::exs::BaseSettings {\n        std::map<std::string, Function> functions;\n    };\n\n    Atom dispatch(\n        const std::string& name,\n        const snt::exs::OperatorFunction<Atom>::Arguments& arguments,\n        snt::exs::BaseSettings* settings\n    ) {\n        const auto& functions = static_cast<Settings*>(settings)->functions;\n        std::vector<double> values;\n        for (const auto* argument : arguments)\n            values.push_back(std::get<double>(argument->value));\n        return Atom(functions.at(name)(values));\n    }\n}\n\nint main() {\n    Settings settings;\n    settings.functions[\"sum\"] = [](const std::vector<double>& values) {\n        double result = 0;\n        for (double value : values)\n            result += value;\n        return result;\n    };\n    snt::exs::Solver<Atom, Settings> solver(settings);\n    constexpr int function_operator = snt::exs::NUM_OPERATOR_TYPES;\n    solver.operators.append(\n        function_operator,\n        std::make_shared<snt::exs::OperatorFunction<Atom>>(\n            function_operator, dispatch));\n    solver.steps.steps.insert(\n        solver.steps.steps.begin(),\n        {snt::exs::GROUP_OPERATION, {function_operator}});\n    auto result = solver.eval(\"sum(1, 2, 3)\");\n    result.print();  // Output: 6\n    return 0;\n}\n"
+        }
+      ],
+      "anchor": "exs-variable-arity"
+    }
+  ]
+}

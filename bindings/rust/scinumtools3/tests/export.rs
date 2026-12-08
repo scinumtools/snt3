@@ -57,7 +57,7 @@ fn generates_reports_when_native_support_is_available() {
             assert!(content.contains("answer"));
         }
         Err(error) => {
-            let message = error.to_string();
+            let message = error.to_string().to_lowercase();
             assert!(
                 message.contains("report") || message.contains("disabled"),
                 "{message}"

@@ -1,0 +1,447 @@
+{
+  "caption": "PUQ implementation support by interface",
+  "widths": [
+    8,
+    8,
+    9,
+    8,
+    8,
+    9,
+    8,
+    11,
+    8,
+    8,
+    10
+  ],
+  "interfaces": [
+    {
+      "id": "cpp",
+      "label": "C++"
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "doc": "interfaces/python"
+    },
+    {
+      "id": "c",
+      "label": "C ABI",
+      "doc": "interfaces/c"
+    },
+    {
+      "id": "rust",
+      "label": "Rust",
+      "doc": "interfaces/rust"
+    },
+    {
+      "id": "web",
+      "label": "Web/JS",
+      "doc": "interfaces/web"
+    },
+    {
+      "id": "cli",
+      "label": "CLI",
+      "doc": "interfaces/cli"
+    },
+    {
+      "id": "viewer",
+      "label": "GUI Viewer",
+      "doc": "../../integrations/viewer"
+    },
+    {
+      "id": "rest",
+      "label": "REST",
+      "doc": "../../integrations/rest"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP",
+      "doc": "../../integrations/mcp"
+    },
+    {
+      "id": "cmake",
+      "label": "CMake",
+      "doc": "../../integrations/cmake"
+    }
+  ],
+  "features": [
+    {
+      "id": "PUQ-01",
+      "label": "Unit-aware expression calculation",
+      "doc": "quantities",
+      "description": "Evaluate a PUEL expression in one call. Compatible units are converted during arithmetic and the result carries the derived dimensions for later operations.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/puq/calc/calculator.h>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Calculator calculator;\n    snt::puq::Quantity energy = calculator.eval(\"12*kg*m2/s2\").value;\n    std::cout << energy.to_string() << \"\\n\";  // Output: 12*kg*m2*s-2\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import Calculator\n\nenergy = Calculator(\"12*kg*m2/s2\")\nprint(energy.convert(\"J\"))  # Output: 12*J"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* energy = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_eval(\"12*kg*m2/s2\", &energy, &error) ||\n                 snt_puq_quantity_format(energy, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 12*kg*m2*s-2\n    snt_puq_quantity_free(energy);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let energy = Quantity::new(\"12*kg*m2/s2\")?;\n    println!(\"{}\", energy.to_string()?);  // Output: 12*kg*m2*s-2\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.convert(\"12*kg*m2/s2\", \"J\"));  // Output: 12*J\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt puq eval \"12*kg*m2/s2\"\n# Output: 12*kg*m2*s-2"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/puq/eval \\\n    --data-urlencode 'expression=12*kg*m2/s2'\n{\"result\":\"12*kg*m2*s-2\"}\n# Output: {\"result\":\"12*kg*m2*s-2\"}"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"puq\", \"arguments\": {\n    \"operation\": \"eval\", \"expression\": \"12*kg*m2/s2\"\n  }}\n}\n// Output: {\"result\":\"12*kg*m2*s-2\"}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "puq-evaluating-expressions"
+    },
+    {
+      "id": "PUQ-02",
+      "label": "Retained typed quantity model",
+      "doc": "quantities",
+      "description": "Keep the estimate, absolute uncertainty, units, and unit system together in one `Quantity`, so dimensional meaning survives function boundaries and later calculations.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <string>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity mass(1.250, 0.005, \"kg\");\n    std::string reading = mass.to_string();\n    std::cout << reading << \"\\n\";  // Output: 1.2500(50)*kg\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import Quantity\n\nmass = Quantity(1.250, 0.005, \"kg\")\nprint(mass.to_string())  # Output: 1.2500(50)*kg"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* mass = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_create(\"1.250(5)*kg\", &mass, &error) ||\n                 snt_puq_quantity_format(mass, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 1.2500(50)*kg\n    snt_puq_quantity_free(mass);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let mass = Quantity::new(\"1.250(5)*kg\")?;\n    println!(\"{}\", mass.to_string()?);  // Output: 1.2500(50)*kg\n    Ok(())\n}\n"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "partial",
+        "rust": "partial",
+        "web": "no",
+        "cli": "no",
+        "viewer": "no",
+        "rest": "no",
+        "mcp": "no",
+        "cmake": "no"
+      },
+      "anchor": "puq-constructing-quantities"
+    },
+    {
+      "id": "PUQ-03",
+      "label": "Unit conversion across unit systems",
+      "doc": "quantities",
+      "description": "Re-express a compatible quantity without mutating the source, and select a unit system when target units need contextual interpretation.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity distance(\"US_mi\");\n    snt::puq::Quantity kilometers = distance.convert(\"km\");\n    std::cout << kilometers.to_string() << \"\\n\";  // Output: 1.60934*km\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import Quantity, UnitSystem\nfrom scinumtools3.puq.systems import US\n\nwith UnitSystem(US):\n    kilometers = Quantity(\"US_mi\").convert(\"km\")\nprint(kilometers)  # Output: 1.60934*km"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* miles = NULL;\n    snt_puq_quantity* kilometers = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_create(\"US_mi\", &miles, &error) ||\n                 snt_puq_quantity_convert(miles, \"km\", &kilometers, &error) ||\n                 snt_puq_quantity_format(kilometers, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 1.60934*km\n    snt_puq_quantity_free(kilometers);\n    snt_puq_quantity_free(miles);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let kilometers = Quantity::new(\"US_mi\")?.convert(\"km\")?;\n    println!(\"{}\", kilometers.to_string()?);  // Output: 1.60934*km\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.convert(\"US_mi\", \"km\"));  // Output: 1.60934*km"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt puq convert \"US_mi\" \"km\"\n# Output: 1.60934*km"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/puq/convert \\\n    --data-urlencode 'expression=mi' \\\n    --data-urlencode 'input_system=US' \\\n    --data-urlencode 'output_units=km'\n{\"result\":\"1.60934*km\"}\n# Output: {\"result\":\"1.60934*km\"}"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 2, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"puq\", \"arguments\": {\n    \"operation\": \"convert\", \"expression\": \"mi\",\n    \"input_system\": \"US\", \"output_units\": \"km\"\n  }}\n}\n// Output: {\"result\":\"1.60934*km\"}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "partial",
+        "rust": "partial",
+        "web": "yes",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "puq-compatible-conversions"
+    },
+    {
+      "id": "PUQ-04",
+      "label": "Measurement uncertainty propagation",
+      "doc": "quantities",
+      "description": "Carry measurement uncertainty through ordinary arithmetic with first-order propagation, including compatible unit conversion before addition and subtraction.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity length(10.0, 0.2, \"m\");\n    snt::puq::Quantity width(4.0, 0.1, \"m\");\n    snt::puq::Quantity area = length * width;\n    std::cout << area.to_string() << \"\\n\";  // Output: 4.0(13)e1*m2\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import Quantity\n\nlength = Quantity(10.0, 0.2, \"m\")\nwidth = Quantity(4.0, 0.1, \"m\")\narea = length * width\nprint(area)  # Output: 4.00(13)e1*m2"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* area = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int has_uncertainty = 0;\n    double uncertainty = 0.0;\n    int failed = snt_puq_quantity_eval(\"10(2)*m * 4(1)*m\", &area, &error) ||\n                 snt_puq_quantity_format(area, text, sizeof(text), &error) ||\n                 snt_puq_quantity_has_uncertainty(area, &has_uncertainty, &error) ||\n                 snt_puq_quantity_get_uncertainty(area, &uncertainty, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%s\\n\", text);  // Output: 4.0(13)e1*m2\n    printf(\"%d %.1f\\n\", has_uncertainty, uncertainty);  // Output: 1 12.8\n    snt_puq_quantity_free(area);\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let area = Quantity::new(\"10(2)*m * 4(1)*m\")?;\n    println!(\"{}\", area.to_string()?);  // Output: 4.0(13)e1*m2\n    println!(\"{:.1}\", area.uncertainty()?.unwrap());  // Output: 12.8\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.convert(\"2.50(10)*m\", \"cm\"));  // Output: 2.50(10)e2*cm"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt puq eval \"10(2)*m * 4(1)*m\"\n# Output: 4.0(13)e1*m2"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/puq/eval \\\n    --data-urlencode 'expression=10(2)*m * 4(1)*m'\n{\"result\":\"4.0(13)e1*m2\"}\n# Output: {\"result\":\"4.0(13)e1*m2\"}"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 3, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"puq\", \"arguments\": {\n    \"operation\": \"eval\", \"expression\": \"10(2)*m * 4(1)*m\"\n  }}\n}\n// Output: {\"result\":\"4.0(13)e1*m2\"}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "partial",
+        "rust": "partial",
+        "web": "partial",
+        "cli": "partial",
+        "viewer": "no",
+        "rest": "partial",
+        "mcp": "partial",
+        "cmake": "no"
+      },
+      "anchor": "puq-dimensional-arithmetic"
+    },
+    {
+      "id": "PUQ-05",
+      "label": "Correlation and Monte Carlo sampling",
+      "doc": "quantities",
+      "description": "Propagate scalar inputs through nonlinear models by sampling normal or uniform distributions. A shared source is drawn once per sample, preserving correlation.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <vector>\n#include <snt/puq/monte_carlo.h>\n\nint main() {\n    std::vector<snt::puq::Quantity> inputs{\n        snt::puq::Quantity(10.0, 0.2, \"m\"),\n        snt::puq::Quantity(2.0, 0.1, \"s\"),\n    };\n    auto speed = snt::puq::monte_carlo(\n        inputs,\n        {snt::puq::InputDistribution::Normal,\n         snt::puq::InputDistribution::Uniform},\n        [](const std::vector<snt::puq::Quantity>& values) {\n            return values[0] / values[1];\n        },\n        100000, 42\n    );\n    std::cout << speed.quantity.to_string() << \"\\n\";  // Output: 5.01(27)*m*s-1\n    std::cout << speed.lower << \" \" << speed.upper << \"\\n\";  // Output: 4.55445 5.51484\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import Quantity\n\nresult = Quantity.monte_carlo(\n    lambda length, width: length * width,\n    [Quantity(2.0, 0.1, \"m\"), Quantity(3.0, 0.2, \"m\")],\n    seed=42,\n)\nprint(result.quantity)  # Output: 6.00(50)*m2"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "no",
+        "rust": "no",
+        "web": "no",
+        "cli": "no",
+        "viewer": "no",
+        "rest": "no",
+        "mcp": "no",
+        "cmake": "no"
+      },
+      "anchor": "puq-distribution-uncertainty"
+    },
+    {
+      "id": "PUQ-06",
+      "label": "Array quantities and NumPy interoperability",
+      "doc": "quantities",
+      "description": "Attach units and uncertainty to array-valued data, preserve shape through arithmetic and conversion, and move numerical estimates into NumPy from Python.",
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "no",
+        "rust": "no",
+        "web": "no",
+        "cli": "no",
+        "viewer": "no",
+        "rest": "no",
+        "mcp": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/puq/quantity.h>\n#include <snt/val/values.h>\n\nint main() {\n    auto values = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1.0, 2.0, 3.0},\n        snt::val::Array::ShapeType{3}\n    );\n    snt::puq::Quantity lengths(std::move(values), \"m\");\n    snt::puq::Quantity millimeters = lengths.convert(\"mm\");\n    std::cout << millimeters.to_string() << \"\\n\";  // Output: [1e3, 2e3, 3e3]*mm\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import Quantity\n\nvalues = Quantity([1.0, 2.0, 3.0], \"m\")\nmillimeters = values.convert(\"mm\")\nprint(millimeters.to_numpy())\n\n# Output: [1000. 2000. 3000.]"
+        }
+      ],
+      "anchor": "puq-constructing-quantities"
+    },
+    {
+      "id": "PUQ-07",
+      "label": "Unit catalog discovery and reporting",
+      "doc": "quantities",
+      "description": "Enumerate systems, base and derived units, prefixes, constants, and physical quantities as formatted text or JSON for help output, validation, and generated interfaces.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <string>\n#include <snt/puq/lists.h>\n\nint main() {\n    std::string table = snt::puq::lists::derived_units();\n    std::string json = snt::puq::lists::unit_systems(true);\n    std::cout << table.substr(0, table.find('\\n')) << \"\\n\";  // Output: Symbol    Name                   Result        Dimension\n    std::cout << json.substr(0, 24) << \"...\\n\";  // Output: {\"systems\":[{\"code\":\"GEO\"...\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import lists\n\nsystems = lists.unit_systems()\nderived = lists.derived_units()\nprint(\"SI\" in systems, \"J\" in derived)  # Output: True True\n"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    char buffer[8192];\n    size_t required = 0;\n    snt_puq_error error = {0};\n    int failed = snt_puq_catalog_text(\n        SNT_PUQ_CATALOG_PREFIXES, 1, NULL, 0, &required, &error);\n    failed = failed || required > sizeof(buffer) ||\n             snt_puq_catalog_text(\n                 SNT_PUQ_CATALOG_PREFIXES, 1, buffer, sizeof(buffer), &required, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(buffer);  // Output: JSON prefix catalog beginning with {\n    return 0;\n}\n"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "code": "use scinumtools3::puq::{catalog, Catalog};\n\nfn main() -> scinumtools3::Result<()> {\n    let json = catalog(Catalog::Prefixes, true)?;\n    println!(\"{}\", json.starts_with('{'));  // Output: true\n    Ok(())\n}\n"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.systems().slice(0, 3).join(\",\"));  // Output: AU,EMU,ESU\n"
+        },
+        {
+          "interface": "cli",
+          "language": "bash",
+          "code": "snt puq list deriv\nsnt puq list sys\n# Output: formatted derived-unit and unit-system tables"
+        },
+        {
+          "interface": "rest",
+          "language": "console",
+          "code": "$ curl --get http://127.0.0.1:8080/snt/puq/list \\\n    --data-urlencode 'list=sys'\n{\"result\":\"Symbol Name\\nGEO Geometrized units\\nGRU Units for general relativity\\n\"}\n# Output: {\"result\":\"Symbol Name\\nGEO Geometrized units\\n...\"}"
+        },
+        {
+          "interface": "mcp",
+          "language": "json",
+          "code": "{\n  \"jsonrpc\": \"2.0\", \"id\": 4, \"method\": \"tools/call\",\n  \"params\": {\"name\": \"puq\", \"arguments\": {\n    \"operation\": \"list\", \"category\": \"sys\"\n  }}\n}\n// Output: {\"result\":\"Symbol Name\\nGEO Geometrized units\\n...\"}"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "partial",
+        "cli": "yes",
+        "viewer": "no",
+        "rest": "yes",
+        "mcp": "yes",
+        "cmake": "no"
+      },
+      "anchor": "puq-unit-catalogs"
+    },
+    {
+      "id": "PUQ-08",
+      "label": "Unit-aware mathematical functions and reductions",
+      "doc": "quantities",
+      "description": "Apply roots, powers, logarithms, trigonometry, rounding, absolute values, extrema, and array sums directly to retained quantities. Domain restrictions are checked with the units, and uncertainty is propagated through the operation.",
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <snt/puq/math.h>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity area(9.0, 0.6, \"m2\");\n    snt::puq::Quantity side = snt::puq::math::sqrt(area);\n    snt::puq::Quantity larger(4.0, \"m\");\n    std::cout << side.to_string() << \"\\n\";  // Output: 3.00(10)*m\n    std::cout << snt::puq::math::max(side, larger).to_string() << \"\\n\";  // Output: 4*m\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "code": "from scinumtools3.puq import Quantity, maximum, sqrt\n\narea = Quantity(9.0, 0.6, \"m2\")\nside = sqrt(area)\nprint(side)  # Output: 3.00(10)*m\nprint(maximum(side, Quantity(4.0, \"m\")))  # Output: 4*m"
+        }
+      ],
+      "support": {
+        "cpp": "yes",
+        "python": "partial",
+        "c": "no",
+        "rust": "no",
+        "web": "no",
+        "cli": "no",
+        "viewer": "no",
+        "rest": "no",
+        "mcp": "no",
+        "cmake": "no"
+      },
+      "anchor": "puq-mathematical-operations"
+    }
+  ]
+}

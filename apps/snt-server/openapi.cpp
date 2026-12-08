@@ -225,6 +225,8 @@ namespace snt::server {
       }
     }
   },
+  )json";
+            document += R"json(
   "components": {
     "securitySchemes": {
       "serviceToken": {"type": "http", "scheme": "bearer", "description": "Required on every route when --auth-token-file is configured; a single token grants service-wide access."}
