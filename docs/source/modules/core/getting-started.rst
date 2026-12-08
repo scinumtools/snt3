@@ -51,13 +51,8 @@ the same directory:
    target_compile_features(application PRIVATE cxx_std_17)
    target_link_libraries(application PRIVATE snt-core)
 
-Configure with the installed package prefix, build, and run:
-
-.. code-block:: console
-
-   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/snt
-   cmake --build build
-   ./build/application
+Configure, build, and run with the :ref:`CMake consumer recipe
+<cmake-consumer>`.
 
 Expected output:
 
@@ -65,10 +60,6 @@ Expected output:
 
    12.35
    Using the default configuration
-
-Replace ``/path/to/snt`` with the installation prefix; omit that option if
-CMake already finds SNT. C is enabled for discovery of HDF5 in packages built
-with DIP support. See :ref:`cmake-consumer` for package discovery details.
 
 Continue with :doc:`Workflows <workflows>` for exceptions, data-type flags, and
 process execution. The generated API is documented in the :doc:`C++ API

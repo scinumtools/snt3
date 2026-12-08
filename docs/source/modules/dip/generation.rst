@@ -7,6 +7,8 @@ need to include a validated DIPL configuration directly, without parsing DIPL
 at run time. Supported formats are C++, C, Fortran, Rust, Julia, JSON, and
 YAML.
 
+.. _dip-generation-native:
+
 Native representation
 ---------------------
 

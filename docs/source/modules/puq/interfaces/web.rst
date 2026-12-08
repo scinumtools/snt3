@@ -5,7 +5,7 @@ WebAssembly and JavaScript
 
 ``loadPUQ`` exposes the native PUQ conversion command to JavaScript. The
 WebAssembly build also powers the live converter on the
-:doc:`Conversion and unit systems <../conversion>` page.
+:ref:`Convert between unit systems <puq-converter>` workflow.
 
 Basic examples
 --------------

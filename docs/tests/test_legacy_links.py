@@ -32,9 +32,9 @@ const base = 'https://example.test/snt3/modules/mat/';
 const bookmarks = {
   model: 'model.html#model',
   'formula-syntax': 'model.html#formula-syntax',
-  normalization: 'matter.html#normalization',
-  'matter-semantics': 'matter.html#matter-semantics',
-  'typed-results': 'matter.html#typed-results',
+  normalization: 'model.html#normalization',
+  'matter-semantics': 'model.html#matter-semantics',
+  'typed-results': 'model.html#typed-results',
   'standalone-use': 'usage.html#standalone-use',
   'application-facade-python-and-cli': 'workflows.html#use-the-application-facade',
   'physical-assumptions-and-limits': 'limits.html',
@@ -53,7 +53,7 @@ for (const fragment of ['', '#interfaces', '#unknown', '#__proto__']) {
 assert.deepEqual(visit('https://example.test/modules/puq/index.html#model')
   .replacements, []);
 assert.deepEqual(visit(base + 'index.html?highlight=water#normalization')
-  .replacements, [base + 'matter.html?highlight=water#normalization']);
+  .replacements, [base + 'model.html?highlight=water#normalization']);
 const changed = visit(base + 'index.html');
 changed.location.hash = '#formula-syntax';
 changed.events.hashchange();

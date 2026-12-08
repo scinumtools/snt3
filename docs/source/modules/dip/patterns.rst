@@ -11,6 +11,8 @@ The initial readers are ``hdf5`` and ``netcdf4`` (alias ``netcdf``). Both use th
 existing HDF5 C library. No NetCDF library, HDF5 high-level library, or Python
 file reader is required. Classic NetCDF is outside this initial scope.
 
+.. _dip-patterns-command-line:
+
 Command line
 ------------
 
@@ -41,8 +43,12 @@ rather than publishing a truncated pattern. Variable-length attributes require
 HDF5-managed allocations before their string lengths can be checked; the byte
 limit is not a process-wide memory limit.
 
+.. _dip-patterns-profile:
+
 Pattern profile
 ---------------
+
+.. _dip-patterns-representation:
 
 Representation mapping
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -104,6 +110,8 @@ Entries such as ``__kind = "compound"`` abbreviate typed declarations:
 the actual field is ``__kind str = "compound"``. These conventions describe
 the pattern profile, rather than a general HDF5-to-DIPL payload conversion.
 
+.. _dip-patterns-primitive-layout:
+
 Primitive layout
 ~~~~~~~~~~~~~~~~
 
@@ -142,6 +150,8 @@ IEEE float32/float64, HDF5 boolean enums, and UTF-8 strings. General enums,
 references used as payloads, null dataspaces, soft/external links, and hard-link aliases
 produce explicit errors. NetCDF variables must have resolvable named-dimension
 mappings when dimensions are requested; anonymous dimensions are not invented.
+
+.. _dip-patterns-compound-records:
 
 Compound records and array types
 --------------------------------
@@ -199,6 +209,8 @@ are omitted and unconstrained. Primitive attribute values are still included.
 record and variable-length payload extraction is not implemented. Inspecting
 types does not read or allocate the dataset payload.
 
+.. _dip-patterns-validation:
+
 Validation against a pattern
 ----------------------------
 
@@ -237,6 +249,8 @@ Parsing uses the native DIPL lexer and
 literal nodes; application expressions, imports, and evaluation directives are
 outside the pattern profile.
 
+.. _dip-patterns-native-extensions:
+
 C++ and reader extensions
 -------------------------
 
@@ -272,6 +286,8 @@ Additional readers implement ``snt::dip::pattern::Reader`` and are added with
 recognizes its inputs, and returns the shared ``Pattern`` model. Registration
 has no global mutable state. New readers need not change the DIPL grammar.
 
+.. _dip-patterns-python:
+
 Python
 ------
 
@@ -297,6 +313,8 @@ Python exposes the same model, reader interface, options, and extractor.
 dataspace shape. Primitive fields have no layout descriptor.
 Applications may subclass ``pattern.Reader`` for additional formats. The
 built-in readers always use the native implementation.
+
+.. _dip-patterns-c-rust:
 
 C ABI and Rust
 --------------

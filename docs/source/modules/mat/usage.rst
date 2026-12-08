@@ -7,6 +7,8 @@ This page shows the smallest native MAT workflow. Use :doc:`Concepts and model
 <model>` for the composition and formula rules, and :doc:`Workflows
 <workflows>` for mixtures, matter calculations, and the application facade.
 
+.. _mat-first-substance:
+
 Standalone use
 --------------
 
@@ -26,6 +28,8 @@ The ``examples/mat/Standalone`` program demonstrates these calls. The
 ``examples/mat/InstalledConsumer`` project validates that an installed package
 links ``snt-mat`` and propagates its public PUQ dependency.
 
+.. _mat-build-and-run:
+
 Build and run
 -------------
 
@@ -44,23 +48,14 @@ the same directory:
    target_compile_features(application PRIVATE cxx_std_17)
    target_link_libraries(application PRIVATE snt-mat)
 
-Configure with the installed package prefix, build, and run:
-
-.. code-block:: console
-
-   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/snt
-   cmake --build build
-   ./build/application
+Configure, build, and run with the :ref:`CMake consumer recipe
+<cmake-consumer>`.
 
 Expected output:
 
 .. code-block:: text
 
    18.0153*u
-
-Replace ``/path/to/snt`` with the installation prefix; omit that option if
-CMake already finds SNT. C is enabled for discovery of HDF5 in packages built
-with DIP support. See :ref:`cmake-consumer` for package discovery details.
 
 Continue with :doc:`Workflows <workflows>` to build mixtures, derive matter
 values, and use the command-oriented facade.

@@ -3,6 +3,8 @@
 Getting started
 ===============
 
+.. _val-first-value:
+
 Native example
 --------------
 
@@ -31,6 +33,8 @@ The value owns its flattened data and stores the shape separately. The
 convenience type ``ArrayValueFloat64`` is a typed ``ArrayValue<double>`` with
 the public ``DataType::Float64`` tag.
 
+.. _val-build-and-run:
+
 Build and run
 -------------
 
@@ -49,13 +53,8 @@ the same directory:
    target_compile_features(application PRIVATE cxx_std_17)
    target_link_libraries(application PRIVATE snt-val)
 
-Configure with the installed package prefix, build, and run:
-
-.. code-block:: console
-
-   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/snt
-   cmake --build build
-   ./build/application
+Configure, build, and run with the :ref:`CMake consumer recipe
+<cmake-consumer>`.
 
 Expected output:
 
@@ -63,10 +62,6 @@ Expected output:
 
    [[1, 2], [3, 4]]
    [2,2]
-
-Replace ``/path/to/snt`` with the installation prefix; omit that option if
-CMake already finds SNT. C is enabled for discovery of HDF5 in packages built
-with DIP support. See :ref:`cmake-consumer` for package discovery details.
 
 Continue with :doc:`Workflows <workflows>` for arithmetic and conversion. The
 generated declarations are in the :doc:`C++ API reference <../../api/cpp_val>`.

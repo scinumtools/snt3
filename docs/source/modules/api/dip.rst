@@ -29,6 +29,8 @@ For a complete DIPfile manifest, use ``parse.argument_add("project",
 {"DIPfile"})``. A project cannot be combined with other DIPL input
 arguments; see :doc:`DIPfile projects <../dip/projects>`.
 
+.. _api-dip-persistence:
+
 Persisting an evaluated environment
 ------------------------------------
 
@@ -56,6 +58,8 @@ environment. Output validation must succeed before saving. See
 :doc:`DIP environment persistence <../dip/persistence>` for the format and its
 limitations.
 
+.. _api-dip-provenance:
+
 Recording dependency provenance
 -------------------------------
 
@@ -72,6 +76,8 @@ and candidate previews can request the same recording through the
    parse.argument_record_dependency_graph();
    parse.argument_save("project.diph5");
    parse.execute();
+
+.. _api-dip-compare:
 
 Comparing DIPH5 snapshots
 -------------------------
@@ -92,6 +98,8 @@ change the array sample size. ``set_max_details()`` bounds ``execute()``
 output. ``compare()`` and ``execute()`` reuse the same result until comparison
 options change. See :ref:`DIPH5 comparison <dip-diph5-comparison>` for the fields and
 equality semantics.
+
+.. _api-dip-semantic-json:
 
 Semantic JSON for applications
 ------------------------------
@@ -128,6 +136,8 @@ order and ``query.limit = std::nullopt`` to export all matching rows as text.
 JSON keeps its default limit of 100 and maximum of 1000. The CLI uses these
 native methods for ``snt dip records --format json|tsv|nul``.
 
+.. _api-dip-generate:
+
 Generating static parameters
 ----------------------------
 
@@ -146,6 +156,8 @@ Generation can follow parsing or DIPH5 loading, and can accompany saving.
 It always exports the complete evaluated environment; request and tag filters
 only affect text output. See :doc:`Static parameter generation
 <../dip/generation>` for the generated representations.
+
+.. _api-dip-report:
 
 Generating reports
 ------------------
@@ -186,6 +198,8 @@ environment loaded from DIPH5, with only the provenance retained in that
 file. See :doc:`C++ report generation <../dip/report>` for cover options,
 report content, and a DIPH5 example, or the :ref:`CreateReport example
 <dip-create-report-example>` for a generated PDF.
+
+.. _api-dip-tools:
 
 Validating, formatting, and guided setup
 ----------------------------------------

@@ -8,6 +8,8 @@ libraries. It does not implement a second scientific model. Instead, it
 collects arguments, invokes the native implementation, and formats or returns
 the result in a form intended for applications and services.
 
+.. _api-command-objects:
+
 Command objects
 ---------------
 
@@ -20,6 +22,8 @@ Most operations follow a configure-then-execute lifecycle:
 
 The command object is a request boundary. It is not a persistent replacement
 for a native PUQ quantity, MAT object, or DIP environment.
+
+.. _api-result-forms:
 
 Result forms
 ------------
@@ -34,6 +38,8 @@ Use the native module APIs when an application needs typed in-memory objects
 or operations outside the command surface. The API module owns orchestration,
 argument validation, and interface-oriented output, not physics or parsing
 semantics.
+
+.. _api-build-failure-model:
 
 Build and failure model
 -----------------------

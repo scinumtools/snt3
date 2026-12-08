@@ -3,42 +3,52 @@
 DIP — Dimensional Input Parameters
 ----------------------------------
 
-The ``DIP`` (Dimensional Input Parameters) module brings the individual
-capabilities of SciNumTools together into a powerful system for defining
-and working with scientific input data. Through DIPL (Dimensional Input
-Parameter Language), parameters become more than simple numbers: they can
-carry types, units, defaults, constraints, expressions, and dependencies
-within a single consistent definition.
+DIP turns scientific inputs into a structured, self-describing parameter model.
+Through DIPL, values can carry types, units, defaults, constraints,
+expressions, dependencies, schemas, and provenance in one consistent
+definition. DIP is built on VAL, EXS, and PUQ; MAT calculations are available
+through an optional function collection, and a separate HDF5 adapter provides
+DIPH5 persistence without adding HDF5 to the language core.
 
-DIP turns a collection of loosely managed input values into a structured,
-self-describing parameter model. Relationships between parameters can be
-expressed directly, allowing derived values and logical conditions to be
-defined alongside the parameters themselves rather than hidden in
-application code.
+See it in action
+~~~~~~~~~~~~~~~~
 
-Built on VAL, EXS, and PUQ, DIP provides a common foundation for
-scientific applications where input data needs to be expressive,
-consistent, and reproducible. The result is a parameter system that can
-capture not only *what* a value is, but also *what it means*, *how it is
-calculated*, and *what constraints it must satisfy*.
+Evaluate a small DIPL source and read a known value:
 
-When MAT is enabled, DIP exposes its composition calculations through the
-optional ``materials`` function collection. DIP's separate HDF5 adapter adds
-DIPH5 persistence, scientific file patterns, and HDF5-backed values while the
-language core and browser runtime remain HDF5-free.
+.. code-block:: cpp
 
-* :doc:`Concepts and model <concepts>` — parser, environment, cursor,
+   #include <iostream>
+   #include <snt/dip/cursor.h>
+   #include <snt/dip/dip.h>
+
+   int main() {
+       snt::dip::DIP parser;
+       parser.add_string(
+           "distance float = 12 m\n"
+           "duration float = 3 s\n"
+           "speed float = ({?distance} / {?duration}) m/s\n"
+       );
+
+       snt::dip::Environment env = parser.parse();
+       std::cout << env["speed"].as<double>() << "\n";  // Output: 4
+       return 0;
+   }
+
+See :ref:`Build and run <dip-build-and-run>` for the complete CMake recipe and
+the optional HDF5 linkage requirement.
+
+Start here
+~~~~~~~~~~
+
+- :ref:`Understand the model <dip-concepts>` — parser, environment, cursor,
   inspection, schemas, overrides, projects, and snapshots.
-* :doc:`Getting started <getting-started>` — register DIPL text, evaluate it,
-  and read a known value.
-* :doc:`Limits and compatibility <limits>` — evaluation, persistence,
-  project-bundle, report, and interface boundaries.
-
-Project evaluation, overrides, inspection, schemas, persistence, comparison,
-export, reports, scientific file patterns, traceability, adapters, and source
-tooling are compared by interface in the :ref:`feature matrix
-<dip-feature-matrix>` below. Each feature link opens its detailed topic; the
-interface columns open the CLI, GUI Viewer, REST, MCP, and CMake guides.
+- :ref:`Build the first C++ example <dip-first-parse>` — register DIPL text,
+  evaluate it, and read a known value.
+- **Choose an interface:** :doc:`Python <interfaces/python>`,
+  :doc:`C ABI <interfaces/c>`, :doc:`Rust <interfaces/rust>`,
+  :doc:`WebAssembly/JavaScript <interfaces/web>`, or
+  :doc:`command line <interfaces/cli>`. Application interfaces are compared in
+  the matrix below.
 
 .. toctree::
    :maxdepth: 1
@@ -71,6 +81,20 @@ interface columns open the CLI, GUI Viewer, REST, MCP, and CMake guides.
    interfaces/web
    interfaces/cli
 
+Most common workflows
+~~~~~~~~~~~~~~~~~~~~~
+
+The :ref:`Workflows <dip-workflows>` page shows how project loading, overrides,
+inspection, persistence, and comparison compose in native code.
+
+* :ref:`Load a DIPfile project and read a value <dip-workflow-load-project>`
+* :ref:`Apply overrides and review the resulting changes <dip-workflow-override>`
+* :ref:`Save, reload, and compare evaluated environments <dip-persistence-saving>`
+* :ref:`Export parameters <dip-generation-native>`
+* :ref:`Generate human-readable reports <dip-report-generating>`
+* :ref:`Inspect provenance <dip-traceability-sources>`
+* :ref:`Inspect scientific file patterns <dip-patterns-command-line>`
+
 .. _dip-feature-matrix:
 
 Feature matrix
@@ -80,7 +104,58 @@ The table compares the end-to-end workflows that make DIP useful in an
 application: project evaluation, inspection, override review, persistence,
 export, reporting, scientific file patterns, traceability, and source tooling.
 Stable feature IDs link to a compact description and example below the table.
-Column headings link to language bindings and application interfaces (CLI, GUI
-viewer, REST, MCP, and CMake), including their current limitations.
+Column headings link to language bindings and application interfaces,
+including their current limitations.
 
 .. feature-matrix:: dip
+
+Limits and compatibility
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+DIP's evaluation, DIPH5, project-bundle, report, and interface boundaries
+determine how inputs and evaluated state can be reused. Review the
+:doc:`Limits and compatibility <limits>` page before relying on persistence or
+a binding in production.
+
+Explore the module
+~~~~~~~~~~~~~~~~~~
+
+**Parse and inspect**
+
+* :ref:`Parsing inputs <dip-parsing-inputs>` and the
+  :ref:`environment model <dip-environment>` — source composition, cursors,
+  schemas, and function collections.
+* :ref:`DIPfile projects <dip-project-format>` — manifests, project bundles,
+  and relative source paths.
+* :ref:`Inspection quick reference <dip-inspection-quick-reference>` and
+  :ref:`override previews <dip-inspection-preview>` — queries, tables, and
+  dependency views.
+
+**Persist, generate, and report**
+
+* :ref:`DIPH5 persistence <dip-persistence-saving>` and
+  :ref:`snapshot comparison <dip-diph5-comparison>` — storage and change
+  review.
+* :ref:`Static parameter generation <dip-generation-native>` — source-language
+  export.
+* :ref:`Human-readable reports <dip-report-generating>` — report formats and
+  outputs.
+* :ref:`Traceability <dip-traceability-sources>` — source identities and
+  dependencies.
+
+**Patterns and integration**
+
+* :ref:`Scientific file patterns <dip-patterns-command-line>` — extract and
+  validate file patterns.
+* :ref:`Application adapters <dip-adapters-output-plans>` — connect DIP to
+  application data.
+
+**Tooling**
+
+* :doc:`DIPL developer tools <../../integrations/devtools>`
+* :doc:`CMake integration <../../integrations/cmake>`
+* :doc:`Parameter Viewer <../../integrations/viewer>`
+
+**Reference**
+
+* :doc:`C++ DIP API <../../api/cpp_dip>`

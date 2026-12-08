@@ -1,141 +1,420 @@
 {
   "puq": {
     "caption": "PUQ implementation support by interface",
-    "widths": [8, 8, 9, 8, 8, 9, 8, 11, 8, 8, 10],
+    "widths": [
+      8,
+      8,
+      9,
+      8,
+      8,
+      9,
+      8,
+      11,
+      8,
+      8,
+      10
+    ],
     "interfaces": [
-      {"id": "cpp", "label": "C++"},
-      {"id": "python", "label": "Python", "doc": "interfaces/python"},
-      {"id": "c", "label": "C ABI", "doc": "interfaces/c"},
-      {"id": "rust", "label": "Rust", "doc": "interfaces/rust"},
-      {"id": "web", "label": "Web/JS", "doc": "interfaces/web"},
-      {"id": "cli", "label": "CLI", "doc": "interfaces/cli"},
-      {"id": "viewer", "label": "GUI Viewer", "doc": "../../integrations/viewer"},
-      {"id": "rest", "label": "REST", "doc": "../../integrations/rest"},
-      {"id": "mcp", "label": "MCP", "doc": "../../integrations/mcp"},
-      {"id": "cmake", "label": "CMake", "doc": "../../integrations/cmake"}
+      {
+        "id": "cpp",
+        "label": "C++"
+      },
+      {
+        "id": "python",
+        "label": "Python",
+        "doc": "interfaces/python"
+      },
+      {
+        "id": "c",
+        "label": "C ABI",
+        "doc": "interfaces/c"
+      },
+      {
+        "id": "rust",
+        "label": "Rust",
+        "doc": "interfaces/rust"
+      },
+      {
+        "id": "web",
+        "label": "Web/JS",
+        "doc": "interfaces/web"
+      },
+      {
+        "id": "cli",
+        "label": "CLI",
+        "doc": "interfaces/cli"
+      },
+      {
+        "id": "viewer",
+        "label": "GUI Viewer",
+        "doc": "../../integrations/viewer"
+      },
+      {
+        "id": "rest",
+        "label": "REST",
+        "doc": "../../integrations/rest"
+      },
+      {
+        "id": "mcp",
+        "label": "MCP",
+        "doc": "../../integrations/mcp"
+      },
+      {
+        "id": "cmake",
+        "label": "CMake",
+        "doc": "../../integrations/cmake"
+      }
     ],
     "features": [
       {
         "id": "PUQ-01",
         "label": "Unit-aware expression calculation",
-        "doc": "calculation",
+        "doc": "quantities",
         "description": "Evaluate a PUEL expression in one call. Compatible units are converted during arithmetic and the result carries the derived dimensions for later operations.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::puq::Calculator calculator;\nsnt::puq::Quantity energy = calculator.eval(\"12*kg*m2/s2\").value;"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/puq/calc/calculator.h>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Calculator calculator;\n    snt::puq::Quantity energy = calculator.eval(\"12*kg*m2/s2\").value;\n    std::cout << energy.to_string() << \"\\n\";  // Output: 12*kg*m2*s-2\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import Calculator\n\nenergy = Calculator(\"12*kg*m2/s2\")\nprint(energy.convert(\"J\"))  # Output: 12*J"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* energy = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_eval(\"12*kg*m2/s2\", &energy, &error) ||\n                 snt_puq_quantity_format(energy, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 12*kg*m2*s-2\n    snt_puq_quantity_free(energy);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let energy = Quantity::new(\"12*kg*m2/s2\")?;\n    println!(\"{}\", energy.to_string()?);  // Output: 12*kg*m2*s-2\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.convert(\"12*kg*m2/s2\", \"J\"));  // Output: 12*J\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt puq eval \"12*kg*m2/s2\"\n# Output: 12*kg*m2*s-2"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "puq-evaluating-expressions"
       },
       {
         "id": "PUQ-02",
         "label": "Retained typed quantity model",
         "doc": "quantities",
         "description": "Keep the estimate, absolute uncertainty, units, and unit system together in one `Quantity`, so dimensional meaning survives function boundaries and later calculations.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::puq::Quantity mass(1.250, 0.005, \"kg\");\nstd::string reading = mass.to_string();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <string>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity mass(1.250, 0.005, \"kg\");\n    std::string reading = mass.to_string();\n    std::cout << reading << \"\\n\";  // Output: 1.2500(50)*kg\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import Quantity\n\nmass = Quantity(1.250, 0.005, \"kg\")\nprint(mass.to_string())  # Output: 1.2500(50)*kg"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* mass = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_create(\"1.250(5)*kg\", &mass, &error) ||\n                 snt_puq_quantity_format(mass, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 1.2500(50)*kg\n    snt_puq_quantity_free(mass);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let mass = Quantity::new(\"1.250(5)*kg\")?;\n    println!(\"{}\", mass.to_string()?);  // Output: 1.2500(50)*kg\n    Ok(())\n}\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "partial", "rust": "partial",
-          "web": "no", "cli": "no", "viewer": "no", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "partial",
+          "rust": "partial",
+          "web": "no",
+          "cli": "no",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "anchor": "puq-constructing-quantities"
       },
       {
         "id": "PUQ-03",
         "label": "Unit conversion across unit systems",
-        "doc": "conversion",
+        "doc": "quantities",
         "description": "Re-express a compatible quantity without mutating the source, and select a unit system when target units need contextual interpretation.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::puq::Quantity distance(\"US_mi\");\nsnt::puq::Quantity kilometers = distance.convert(\"km\");"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity distance(\"US_mi\");\n    snt::puq::Quantity kilometers = distance.convert(\"km\");\n    std::cout << kilometers.to_string() << \"\\n\";  // Output: 1.60934*km\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import Quantity, UnitSystem\nfrom scinumtools3.puq.systems import US\n\nwith UnitSystem(US):\n    kilometers = Quantity(\"US_mi\").convert(\"km\")\nprint(kilometers)  # Output: 1.60934*km"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* miles = NULL;\n    snt_puq_quantity* kilometers = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_create(\"US_mi\", &miles, &error) ||\n                 snt_puq_quantity_convert(miles, \"km\", &kilometers, &error) ||\n                 snt_puq_quantity_format(kilometers, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 1.60934*km\n    snt_puq_quantity_free(kilometers);\n    snt_puq_quantity_free(miles);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::puq::Quantity;\n\nfn main() -> scinumtools3::Result<()> {\n    let kilometers = Quantity::new(\"US_mi\")?.convert(\"km\")?;\n    println!(\"{}\", kilometers.to_string()?);  // Output: 1.60934*km\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.convert(\"US_mi\", \"km\"));  // Output: 1.60934*km"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt puq convert \"US_mi\" \"km\"\n# Output: 1.60934*km"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "partial", "rust": "partial",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "partial",
+          "rust": "partial",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "puq-compatible-conversions"
       },
       {
         "id": "PUQ-04",
         "label": "Measurement uncertainty propagation",
         "doc": "quantities",
         "description": "Carry measurement uncertainty through ordinary arithmetic with first-order propagation, including compatible unit conversion before addition and subtraction.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::puq::Quantity length(10.0, 0.2, \"m\");\nsnt::puq::Quantity width(4.0, 0.1, \"m\");\nsnt::puq::Quantity area = length * width;"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity length(10.0, 0.2, \"m\");\n    snt::puq::Quantity width(4.0, 0.1, \"m\");\n    snt::puq::Quantity area = length * width;\n    std::cout << area.to_string() << \"\\n\";  // Output: 4.0(13)e1*m2\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import Quantity\n\nlength = Quantity(10.0, 0.2, \"m\")\nwidth = Quantity(4.0, 0.1, \"m\")\narea = length * width\nprint(area)  # Output: 4.00(13)e1*m2"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_puq_quantity* area = NULL;\n    snt_puq_error error = {0};\n    char text[64];\n    int failed = snt_puq_quantity_eval(\"10(2)*m * 4(1)*m\", &area, &error) ||\n                 snt_puq_quantity_format(area, text, sizeof(text), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: 4.0(13)e1*m2\n    snt_puq_quantity_free(area);\n    return 0;\n}\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "partial", "rust": "partial",
-          "web": "partial", "cli": "partial", "viewer": "no", "rest": "partial",
-          "mcp": "partial", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "partial",
+          "rust": "partial",
+          "web": "partial",
+          "cli": "partial",
+          "viewer": "no",
+          "rest": "partial",
+          "mcp": "partial",
+          "cmake": "no"
+        },
+        "anchor": "puq-dimensional-arithmetic"
       },
       {
         "id": "PUQ-05",
         "label": "Correlation and Monte Carlo sampling",
         "doc": "quantities",
         "description": "Propagate scalar inputs through nonlinear models by sampling normal or uniform distributions. A shared source is drawn once per sample, preserving correlation.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/puq/monte_carlo.h>\n\nstd::vector<snt::puq::Quantity> inputs{\n    snt::puq::Quantity(10.0, 0.2, \"m\"),\n    snt::puq::Quantity(2.0, 0.1, \"s\"),\n};\nauto speed = snt::puq::monte_carlo(\n    inputs,\n    {snt::puq::InputDistribution::Normal, snt::puq::InputDistribution::Uniform},\n    [](const std::vector<snt::puq::Quantity>& values) {\n        return values[0] / values[1];\n    },\n    100000, 42\n);"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <vector>\n#include <snt/puq/monte_carlo.h>\n\nint main() {\n    std::vector<snt::puq::Quantity> inputs{\n        snt::puq::Quantity(10.0, 0.2, \"m\"),\n        snt::puq::Quantity(2.0, 0.1, \"s\"),\n    };\n    auto speed = snt::puq::monte_carlo(\n        inputs,\n        {snt::puq::InputDistribution::Normal,\n         snt::puq::InputDistribution::Uniform},\n        [](const std::vector<snt::puq::Quantity>& values) {\n            return values[0] / values[1];\n        },\n        100000, 42\n    );\n    std::cout << speed.quantity.to_string() << \"\\n\";  // Output: 5.01(27)*m*s-1\n    std::cout << speed.lower << \" \" << speed.upper << \"\\n\";  // Output: 4.55445 5.51484\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import Quantity\n\nresult = Quantity.monte_carlo(\n    lambda length, width: length * width,\n    [Quantity(2.0, 0.1, \"m\"), Quantity(3.0, 0.2, \"m\")],\n    seed=42,\n)\nprint(result.quantity)  # Output: 6.00(50)*m2"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "no", "rust": "no",
-          "web": "no", "cli": "no", "viewer": "no", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "no",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "anchor": "puq-distribution-uncertainty"
       },
       {
         "id": "PUQ-06",
         "label": "Array quantities and NumPy interoperability",
         "doc": "quantities",
         "description": "Attach units and uncertainty to array-valued data, preserve shape through arithmetic and conversion, and move numerical estimates into NumPy from Python.",
-        "example": {
-          "language": "python",
-          "code": "from scinumtools3.puq import Quantity\n\nvalues = Quantity([1.0, 2.0, 3.0], \"m\")\nmillimeters = values.convert(\"mm\")\nprint(millimeters.to_numpy())"
-        },
         "support": {
-          "cpp": "yes", "python": "yes", "c": "no", "rust": "no",
-          "web": "no", "cli": "no", "viewer": "no", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "no",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/puq/quantity.h>\n#include <snt/val/values.h>\n\nint main() {\n    auto values = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1.0, 2.0, 3.0},\n        snt::val::Array::ShapeType{3}\n    );\n    snt::puq::Quantity lengths(std::move(values), \"m\");\n    snt::puq::Quantity millimeters = lengths.convert(\"mm\");\n    std::cout << millimeters.to_string() << \"\\n\";  // Output: [1e3, 2e3, 3e3]*mm\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import Quantity\n\nvalues = Quantity([1.0, 2.0, 3.0], \"m\")\nmillimeters = values.convert(\"mm\")\nprint(millimeters.to_numpy())\n\n# Output: [1000. 2000. 3000.]"
+          }
+        ],
+        "anchor": "puq-constructing-quantities"
       },
       {
         "id": "PUQ-07",
         "label": "Unit catalog discovery and reporting",
-        "doc": "conversion",
+        "doc": "quantities",
         "description": "Enumerate systems, base and derived units, prefixes, constants, and physical quantities as formatted text or JSON for help output, validation, and generated interfaces.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/puq/lists.h>\n\nstd::string table = snt::puq::lists::derived_units();\nstd::string json = snt::puq::lists::unit_systems(true);"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <string>\n#include <snt/puq/lists.h>\n\nint main() {\n    std::string table = snt::puq::lists::derived_units();\n    std::string json = snt::puq::lists::unit_systems(true);\n    std::cout << table.substr(0, table.find('\\n')) << \"\\n\";  // Output: Symbol    Name                   Result        Dimension\n    std::cout << json.substr(0, 24) << \"...\\n\";  // Output: {\"systems\":[{\"code\":\"GEO\"...\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import lists\n\nsystems = lists.unit_systems()\nderived = lists.derived_units()\nprint(\"SI\" in systems, \"J\" in derived)  # Output: True True\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadPUQ } from \"./bindings/web/index.mjs\";\n\nconst puq = await loadPUQ();\nconsole.log(puq.systems().slice(0, 3).join(\",\"));  // Output: AU,EMU,ESU\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt puq list deriv\nsnt puq list sys\n# Output: formatted derived-unit and unit-system tables"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "no", "rust": "no",
-          "web": "partial", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "no",
+          "rust": "no",
+          "web": "partial",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "puq-unit-catalogs"
       }
     ]
   },
   "mat": {
     "caption": "MAT implementation support by interface",
-    "widths": [8, 8, 9, 8, 8, 9, 8, 11, 8, 8, 10],
+    "widths": [
+      8,
+      8,
+      9,
+      8,
+      8,
+      9,
+      8,
+      11,
+      8,
+      8,
+      10
+    ],
     "interfaces": [
-      {"id": "cpp", "label": "C++"},
-      {"id": "python", "label": "Python", "doc": "interfaces/python"},
-      {"id": "c", "label": "C ABI", "doc": "interfaces/c"},
-      {"id": "rust", "label": "Rust", "doc": "interfaces/rust"},
-      {"id": "web", "label": "Web/JS", "doc": "interfaces/web"},
-      {"id": "cli", "label": "CLI", "doc": "interfaces/cli"},
-      {"id": "viewer", "label": "GUI Viewer", "doc": "../../integrations/viewer"},
-      {"id": "rest", "label": "REST", "doc": "../../integrations/rest"},
-      {"id": "mcp", "label": "MCP", "doc": "../../integrations/mcp"},
-      {"id": "cmake", "label": "CMake", "doc": "../../integrations/cmake"}
+      {
+        "id": "cpp",
+        "label": "C++"
+      },
+      {
+        "id": "python",
+        "label": "Python",
+        "doc": "interfaces/python"
+      },
+      {
+        "id": "c",
+        "label": "C ABI",
+        "doc": "interfaces/c"
+      },
+      {
+        "id": "rust",
+        "label": "Rust",
+        "doc": "interfaces/rust"
+      },
+      {
+        "id": "web",
+        "label": "Web/JS",
+        "doc": "interfaces/web"
+      },
+      {
+        "id": "cli",
+        "label": "CLI",
+        "doc": "interfaces/cli"
+      },
+      {
+        "id": "viewer",
+        "label": "GUI Viewer",
+        "doc": "../../integrations/viewer"
+      },
+      {
+        "id": "rest",
+        "label": "REST",
+        "doc": "../../integrations/rest"
+      },
+      {
+        "id": "mcp",
+        "label": "MCP",
+        "doc": "../../integrations/mcp"
+      },
+      {
+        "id": "cmake",
+        "label": "CMake",
+        "doc": "../../integrations/cmake"
+      }
     ],
     "features": [
       {
@@ -143,137 +422,451 @@
         "label": "Element, isotope, ion, and particle evaluation",
         "doc": "model",
         "description": "Evaluate element symbols, explicit isotopes, charged ions, and free particles through one expression model. Typed element data reports charge, particle counts, isotope selection, and mass.",
-        "example": {
-          "language": "cpp",
-          "code": "auto ion = snt::mat::Element(\"C{13+2}\").data();\nauto neutron = snt::mat::Element(\"[n]\").data();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/element.h>\n\nint main() {\n    auto ion = snt::mat::Element(\"C{13+2}\").data();\n    auto neutron = snt::mat::Element(\"[n]\").data();\n    std::cout << ion.element << \" charge \" << ion.charge << \"\\n\";  // Output: C charge 2\n    std::cout << neutron.element << \"\\n\";  // Output: [n]\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import Element\n\nion = Element(\"C{13+2}\").data()\nneutron = Element(\"[n]\").data()\nprint(ion.element, ion.declared_isotope, ion.charge)  # Output: C 13 2\nprint(neutron.element)  # Output: [n]"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_mat_result* carbon = NULL;\n    snt_mat_error error = {0};\n    size_t required = 0;\n    if (snt_mat_element_eval(\"C{13+2}\", 1, NULL, NULL, NULL, NULL, &carbon, &error))\n        return 1;\n    snt_mat_result_json(carbon, NULL, 0, &required, &error);\n    char* json = malloc(required);\n    snt_mat_result_json(carbon, json, required, &required, &error);\n    puts(json);  // Output: JSON with \"element\":\"C\", \"charge\":2, \"electrons\":4\n    free(json);\n    snt_mat_result_free(carbon);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::mat::Element;\n\nfn main() -> scinumtools3::Result<()> {\n    let carbon = Element::new(\"C{13+2}\")?;\n    println!(\"{}\", carbon.get_component_mass()?.to_string()?);  // Output: 13.0023*u\n    println!(\"{} {} {}\", carbon.protons()?, carbon.neutrons()?, carbon.electrons()?);  // Output: 6 7 4\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst carbon = mat.element(\"C{13+2}\").element;\nconsole.log(carbon.charge, carbon.electrons, carbon.mass.text);  // Output: 2 4 13.0023*u\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt mat element \"C{13+2}\" --field isotope_selection --field charge\n# Output: explicit\n# Output: 2"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "mat-formula-syntax"
       },
       {
         "id": "MAT-02",
         "label": "Chemical formula composition",
         "doc": "model",
         "description": "Parse stoichiometric formulas with counts, parentheses, repeated elements, isotope labels, and particle tokens. Component and aggregate records expose per-element mass and particle counts.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::mat::Substance water(\"H2O\");\nauto composition = water.data_composite();\ndouble formula_mass = snt::mat::quantity_value(composition.sum.mass, \"u\");"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/settings.h>\n#include <snt/mat/substance.h>\n\nint main() {\n    snt::mat::Substance water(\"H2O\");\n    auto composition = water.data_composite();\n    double formula_mass = snt::mat::quantity_value(composition.sum.mass, \"u\");\n    std::cout << formula_mass << \" u\\n\";  // Output: 18.0153 u\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import Substance\n\nwater = Substance(\"H2O\")\nprint(water.data_composite().sum.mass)  # Output: 18.0153*u"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/mat.h>\n#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_substance* water = NULL;\n    snt_puq_quantity* mass = NULL;\n    snt_mat_error error = {0};\n    snt_puq_error quantity_error = {0};\n    char text[64];\n    int failed = snt_mat_substance_create(\"H2O\", &water, &error) ||\n                 snt_mat_substance_get_composite_mass(water, &mass, &error);\n    if (!failed) failed = snt_puq_quantity_format(mass, text, sizeof(text), &quantity_error);\n    if (!failed) puts(text);  // Output: 18.0153*u\n    snt_puq_quantity_free(mass);\n    snt_mat_substance_free(water);\n    return failed;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::mat::Substance;\n\nfn main() -> scinumtools3::Result<()> {\n    let water = Substance::new(\"H2O\")?;\n    println!(\"{}\", water.get_composite_mass()?.to_string()?);  // Output: 18.0153*u\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst water = mat.substance(\"H2O\");\nconsole.log(water.composite.sum.mass.text);  // Output: 18.0153*u\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt mat substance \"H2O\" --field formula_mass\n# Output: 18.015286*u"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "mat-formula-syntax"
       },
       {
         "id": "MAT-03",
         "label": "Natural, explicit, and default isotope selection",
         "doc": "model",
         "description": "Use natural-abundance averages by default, request a specific isotope in the expression, or select MAT's deterministic default isotope for elements without a usable natural abundance.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::mat::Substance natural_water(\"H2O\");\nsnt::mat::Substance default_water(\"H2O\", 1.0, false);\nsnt::mat::Substance boron_11(\"B{11}\");"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/settings.h>\n#include <snt/mat/substance.h>\n\nint main() {\n    snt::mat::Substance natural_water(\"H2O\");\n    snt::mat::Substance default_water(\"H2O\", 1.0, false);\n    snt::mat::Substance boron_11(\"B{11}\");\n    std::cout << natural_water.data_composite().sum.mass.to_string() << \"\\n\";  // Output: 18.0153*u\n    std::cout << default_water.data_composite().sum.mass.to_string() << \"\\n\";  // Output: 18.0106*u\n    std::cout << boron_11.data_composite().sum.mass.to_string() << \"\\n\";       // Output: 11.0093*u\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import Substance\n\nnatural = Substance(\"H2O\").data_composite().sum.mass\ndefault = Substance(\"H2O\", natural=False).data_composite().sum.mass\nboron_11 = Substance(\"B{11}\").data_composite().sum.mass\nprint(natural, default, boron_11)  # Output: 18.0153*u 18.0106*u 11.0093*u"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/mat.h>\n#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_element* boron = NULL;\n    snt_puq_quantity* mass = NULL;\n    snt_mat_error error = {0};\n    snt_puq_error quantity_error = {0};\n    char text[64];\n    int failed = snt_mat_element_create(\"B{11}\", &boron, &error) ||\n                 snt_mat_element_get_component_mass(boron, &mass, &error);\n    if (!failed) failed = snt_puq_quantity_format(mass, text, sizeof(text), &quantity_error);\n    if (!failed) puts(text);  // Output: 11.0093*u\n    snt_puq_quantity_free(mass);\n    snt_mat_element_free(boron);\n    return failed;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::mat::Element;\n\nfn main() -> scinumtools3::Result<()> {\n    let boron = Element::new(\"B{11}\")?;\n    println!(\"{}\", boron.get_component_mass()?.to_string()?);  // Output: 11.0093*u\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst boron = mat.element(\"B{11}\").element;\nconsole.log(boron.selection, boron.mass.text);  // Output: explicit 11.0093*u\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt mat substance \"H2O\" --field formula_mass\nsnt mat substance \"H2O\" --default-isotopes --field formula_mass\n# Output: 18.015286*u\n# Output: 18.010565*u"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "mat-formula-syntax"
       },
       {
         "id": "MAT-04",
         "label": "Normalized material mixtures",
-        "doc": "matter",
+        "doc": "model",
         "description": "Build mechanical mixtures from substances with number, number-fraction, or mass-fraction inputs. Component rows report both normalized fractions and the supplied weights.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::mat::Material air(\n    {{\"N2\", 0.7808}, {\"O2\", 0.2095}, {\"Ar\", 0.0093}, {\"CO2\", 0.0004}},\n    snt::mat::Norm::NUMBER_FRACTION);\nauto rows = air.data_components();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::Material air(\n        {{\"N2\", 0.7808}, {\"O2\", 0.2095},\n         {\"Ar\", 0.0093}, {\"CO2\", 0.0004}},\n        snt::mat::Norm::NUMBER_FRACTION);\n    auto rows = air.data_components();\n    std::cout << rows.size() << \" normalized components\\n\";  // Output: 4 normalized components\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import Material, Norm\n\nair = Material(\n    \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\",\n    normalization=Norm.NUMBER_FRACTION,\n)\nprint(len(air.data_components()))  # Output: 4"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_material* air = NULL;\n    snt_mat_error error = {0};\n    char text[128];\n    size_t required = 0;\n    int failed = snt_mat_material_create(\n        \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\", &air, &error) ||\n        snt_mat_material_to_string(air, text, sizeof(text), &required, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(text);  // Output: Material(0.0093 Ar; 0.0004 CO2; 0.7808 N2; 0.2095 O2)\n    snt_mat_material_free(air);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::mat::{Material, Norm};\n\nfn main() -> scinumtools3::Result<()> {\n    let air = Material::with_norm(\n        \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\",\n        Norm::NumberFraction,\n    )?;\n    println!(\"{}\", air.to_string()?);  // Output: Material(0.0093 Ar; 0.0004 CO2; 0.7808 N2; 0.2095 O2)\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst air = mat.material(\n  \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\",\n  { normalization: \"number_fraction\" },\n);\nconsole.log(air.normalization, air.composite.components.length);  // Output: number_fraction 4\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt mat material \"0.7808 <N2> 0.2095 <O2> 0.0093 <Ar> 0.0004 <CO2>\" \\\n    --norm number_fraction --field reference_count\n# Output: 1"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "mat-normalization"
       },
       {
         "id": "MAT-05",
         "label": "Matter derivation from density, volume, and mass",
-        "doc": "matter",
+        "doc": "model",
         "description": "Supply any independent combination of density, volume, mass, and number density. MAT derives the missing values when the inputs are sufficient and rejects contradictory constraints.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::mat::MatterSpec matter;\nmatter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\nmatter.volume = snt::puq::Quantity(1.0, \"L\");\nsnt::mat::Material brine(\n    {{\"H2O\", 0.965}, {\"NaCl\", 0.035}},\n    snt::mat::Norm::MASS_FRACTION, true, matter);\nauto mass = brine.get_mass();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::MatterSpec matter;\n    matter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\n    matter.volume = snt::puq::Quantity(1.0, \"L\");\n    snt::mat::Material brine(\n        {{\"H2O\", 0.965}, {\"NaCl\", 0.035}},\n        snt::mat::Norm::MASS_FRACTION, true, matter);\n    auto mass = brine.get_mass();\n    if (mass)\n        std::cout << mass->to_string() << \"\\n\";  // Output: 1.02*kg\n    return mass ? 0 : 1;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import Material, MatterSpec, Norm\nfrom scinumtools3.puq import Quantity\n\nmatter = MatterSpec()\nmatter.mass_density = Quantity(1.02, \"g/cm3\")\nmatter.volume = Quantity(1.0, \"L\")\nbrine = Material(\n    \"0.965 <H2O> 0.035 <NaCl>\",\n    normalization=Norm.MASS_FRACTION,\n    matter=matter,\n)\nprint(brine.mass())  # Output: 1.02e3*g"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_mat_result* brine = NULL;\n    snt_mat_error error = {0};\n    size_t required = 0;\n    if (snt_mat_material_eval(\"0.965 <H2O> 0.035 <NaCl>\", \"mass_fraction\",\n            1, NULL, \"1.02*g/cm3\", \"1*L\", NULL, &brine, &error))\n        return 1;\n    snt_mat_result_json(brine, NULL, 0, &required, &error);\n    char* json = malloc(required);\n    snt_mat_result_json(brine, json, required, &required, &error);\n    puts(json);  // Output: JSON with matter.mass \"1.02e3*g\"\n    free(json);\n    snt_mat_result_free(brine);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::{mat::{Material, MatterSpec, Norm}, puq::Quantity};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut brine = Material::with_norm(\"0.965 <H2O> 0.035 <NaCl>\", Norm::MassFraction)?;\n    brine.set_matter(&MatterSpec {\n        mass_density: Some(Quantity::new(\"1.02*g/cm3\")?),\n        volume: Some(Quantity::new(\"1*L\")?),\n        ..Default::default()\n    })?;\n    println!(\"{}\", brine.get_mass()?.unwrap().to_string()?);  // Output: 1.02e3*g\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst brine = mat.material(\"0.965 <H2O> 0.035 <NaCl>\", {\n  normalization: \"mass_fraction\", massDensity: \"1.02*g/cm3\", volume: \"1*L\",\n});\nconsole.log(brine.matter.mass.text);  // Output: 1.02e3*g\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt mat material \"0.965 <H2O> 0.035 <NaCl>\" --norm mass_fraction \\\n    --mass-density \"1.02*g/cm3\" --volume \"1*L\" --field matter_mass\n# Output: 1.02e3*g"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "mat-matter-semantics"
       },
       {
         "id": "MAT-06",
         "label": "NIST ionization-corrected ion masses",
         "doc": "limits",
         "description": "Apply complete NIST reference ionization-energy sums to positive-ion masses. Records distinguish a corrected mass from the electron-rest-mass approximation and report the applied energy.",
-        "example": {
-          "language": "cpp",
-          "code": "auto helium = snt::mat::Element(\"He{4+2}\").data();\nauto applied_energy = snt::mat::cumulative_ionization_energy(2, 2);\nbool corrected = helium.ion_mass_correction;"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/element.h>\n\nint main() {\n    auto helium = snt::mat::Element(\"He{4+2}\").data();\n    std::cout << helium.mass.to_string() << \"\\n\";  // Output: 4.0015062*u\n    std::cout << std::boolalpha << helium.ion_mass_correction << \"\\n\";  // Output: true\n    std::cout << *helium.applied_ionization_energy_eV << \" eV\\n\";  // Output: 79.005155 eV\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import Element\n\nhelium = Element(\"He{4+2}\").data()\nprint(helium.ion_mass_correction, round(helium.applied_ionization_energy_eV, 3))\n# Output: True 79.005"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::mat::Element;\n\nfn main() -> scinumtools3::Result<()> {\n    let helium = Element::new(\"He{4+2}\")?;\n    println!(\"{}\", helium.get_component_mass()?.to_string()?);  // Output: 4.00151*u\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst helium = mat.element(\"He{4+2}\").element;\nconsole.log(helium.ion_mass_correction,\n            helium.applied_ionization_energy_eV.toFixed(6));  // Output: true 79.005155\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "mat-ionization-corrections"
       },
       {
         "id": "MAT-07",
         "label": "Complete composition and matter records",
         "doc": "workflows",
         "description": "Read caller-owned typed records for components, the aggregate reference batch, descriptive averages, matter inputs, and species densities instead of parsing formatted text.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::mat::Substance water(\"H2O\");\nauto components = water.data_components();\nauto composition = water.data_composite();\nauto matter = water.data_matter();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/substance.h>\n\nint main() {\n    snt::mat::Substance water(\"H2O\");\n    auto components = water.data_components();\n    auto composition = water.data_composite();\n    auto matter = water.data_matter();\n    std::cout << components.size() << \" components\\n\";  // Output: 2 components\n    std::cout << composition.sum.mass.to_string() << \"\\n\";  // Output: 18.0153*u\n    std::cout << (matter.mass ? \"mass available\" : \"mass not set\") << \"\\n\";\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import Substance\n\nwater = Substance(\"H2O\")\ncomponents = water.data_components()\ncomposite = water.data_composite()\nmatter = water.data_matter()\nprint(len(components), composite.sum.mass, matter.mass)  # Output: 2 18.0153*u None"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/mat.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    snt_mat_result* water = NULL;\n    snt_mat_error error = {0};\n    size_t required = 0;\n    if (snt_mat_substance_eval(\"H2O\", 1, NULL, NULL, NULL, NULL, &water, &error))\n        return 1;\n    snt_mat_result_json(water, NULL, 0, &required, &error);\n    char* json = malloc(required);\n    snt_mat_result_json(water, json, required, &required, &error);\n    puts(json);  // Output: complete component, composite, and matter JSON record\n    free(json);\n    snt_mat_result_free(water);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::mat::substance;\n\nfn main() -> scinumtools3::Result<()> {\n    let water = substance(\"H2O\")?;\n    println!(\"{}\", water.json()?);  // Output: complete component, composite, and matter JSON record\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadMAT } from \"./bindings/web/index.mjs\";\n\nconst mat = await loadMAT();\nconst water = mat.substance(\"H2O\");\nconsole.log(water.composite.components.length, water.composite.sum.mass.text);  // Output: 2 18.0153*u\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "partial", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "partial",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "mat-workflow-records"
       },
       {
         "id": "MAT-08",
         "label": "Mutable composition and matter updates",
-        "doc": "matter",
+        "doc": "model",
         "description": "Add components and replace matter constraints transactionally. Each change is validated on a copy before the composition and derived values are committed.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::mat::Material brine({{\"H2O\", 1.0}});\nbrine.add(\"NaCl\", 0.035);\nsnt::mat::MatterSpec matter;\nmatter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\nbrine.set_matter(matter);"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/material.h>\n\nint main() {\n    snt::mat::Material brine({{\"H2O\", 1.0}});\n    brine.add(\"NaCl\", 0.035);\n    snt::mat::MatterSpec matter;\n    matter.mass_density = snt::puq::Quantity(1.02, \"g/cm3\");\n    brine.set_matter(matter);\n    std::cout << brine.to_string() << \"\\n\";  // Output: Material(1 H2O; 0.035 NaCl)\n    std::cout << brine.get_mass_density()->to_string() << \"\\n\";  // Output: 1.02*g/cm3\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.mat import MatterSpec, Substance\nfrom scinumtools3.puq import Quantity\n\nbrine = Substance(\"H2O\")\nbrine.add(\"Na\", 1)\nmatter = MatterSpec()\nmatter.mass_density = Quantity(1.02, \"g/cm3\")\nmatter.volume = Quantity(1.0, \"L\")\nbrine.set_matter(matter)\nprint([row.expression for row in brine.data_components()], brine.mass())\n# Output: ['H', 'Na', 'O'] 1.02e3*g"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/mat.h>\n#include <snt/c/puq.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_mat_material* brine = NULL;\n    snt_puq_quantity* density = NULL;\n    snt_mat_matter_spec matter = {0};\n    snt_mat_error error = {0};\n    snt_puq_error quantity_error = {0};\n    char text[128];\n    size_t required = 0;\n    int failed = snt_mat_material_create(\"1 <H2O>\", &brine, &error) ||\n                 snt_mat_material_add(brine, \"NaCl\", 0.035, &error) ||\n                 snt_puq_quantity_create(\"1.02*g/cm3\", &density, &quantity_error);\n    matter.mass_density = density;\n    if (!failed) failed = snt_mat_material_set_matter(brine, &matter, &error);\n    if (!failed) failed = snt_mat_material_to_string(brine, text, sizeof(text), &required, &error);\n    if (!failed) puts(text);  // Output: Material(1 H2O; 0.035 NaCl)\n    snt_puq_quantity_free(density);\n    snt_mat_material_free(brine);\n    return failed;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::{mat::{Material, MatterSpec}, puq::Quantity};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut brine = Material::new(\"1 <H2O>\")?;\n    brine.add(\"NaCl\", 0.035)?;\n    brine.set_matter(&MatterSpec {\n        mass_density: Some(Quantity::new(\"1.02*g/cm3\")?),\n        ..Default::default()\n    })?;\n    println!(\"{}\", brine.to_string()?);  // Output: Material(1 H2O; 0.035 NaCl)\n    Ok(())\n}\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "no", "cli": "no", "viewer": "no", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "no",
+          "cli": "no",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "anchor": "mat-matter-semantics"
       }
     ]
   },
   "dip": {
     "caption": "DIP implementation support by interface",
-    "widths": [8, 8, 9, 8, 8, 9, 8, 11, 8, 8, 10],
+    "widths": [
+      8,
+      8,
+      9,
+      8,
+      8,
+      9,
+      8,
+      11,
+      8,
+      8,
+      10
+    ],
     "interfaces": [
-      {"id": "cpp", "label": "C++"},
-      {"id": "python", "label": "Python", "doc": "interfaces/python"},
-      {"id": "c", "label": "C ABI", "doc": "interfaces/c"},
-      {"id": "rust", "label": "Rust", "doc": "interfaces/rust"},
-      {"id": "web", "label": "Web/JS", "doc": "interfaces/web"},
-      {"id": "cli", "label": "CLI", "doc": "interfaces/cli"},
-      {"id": "viewer", "label": "GUI Viewer", "doc": "../../integrations/viewer"},
-      {"id": "rest", "label": "REST", "doc": "../../integrations/rest"},
-      {"id": "mcp", "label": "MCP", "doc": "../../integrations/mcp"},
-      {"id": "cmake", "label": "CMake", "doc": "../../integrations/cmake"}
+      {
+        "id": "cpp",
+        "label": "C++"
+      },
+      {
+        "id": "python",
+        "label": "Python",
+        "doc": "interfaces/python"
+      },
+      {
+        "id": "c",
+        "label": "C ABI",
+        "doc": "interfaces/c"
+      },
+      {
+        "id": "rust",
+        "label": "Rust",
+        "doc": "interfaces/rust"
+      },
+      {
+        "id": "web",
+        "label": "Web/JS",
+        "doc": "interfaces/web"
+      },
+      {
+        "id": "cli",
+        "label": "CLI",
+        "doc": "interfaces/cli"
+      },
+      {
+        "id": "viewer",
+        "label": "GUI Viewer",
+        "doc": "../../integrations/viewer"
+      },
+      {
+        "id": "rest",
+        "label": "REST",
+        "doc": "../../integrations/rest"
+      },
+      {
+        "id": "mcp",
+        "label": "MCP",
+        "doc": "../../integrations/mcp"
+      },
+      {
+        "id": "cmake",
+        "label": "CMake",
+        "doc": "../../integrations/cmake"
+      }
     ],
     "features": [
       {
@@ -281,223 +874,663 @@
         "label": "Evaluate DIPL text and project manifests",
         "doc": "getting-started",
         "description": "Register inline DIPL, files, sources, and DIPfile projects on one parser. Evaluation returns an environment with resolved values, units, provenance, and registered schemas.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::dip::DIP parser;\nparser.add_project(\"DIPfile\");\nsnt::dip::Environment env = parser.parse();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_project(\"DIPfile\");\n    snt::dip::Environment env = parser.parse();\n    std::cout << \"environment loaded\\n\";  // Output: resolved project values, units, and schemas\n    return env.to_string().empty();\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nenv = parser.parse()\nprint(env[\"steps\"].value)  # Output: 100"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    char value[64];\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_parser_get(parser, \"steps\", value, sizeof(value), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(value);  // Output: 100\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    let env = parser.parse()?;\n    println!(\"{}\", env.get_node(\"steps\")?.as_i64()?);  // Output: 100\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst model = dipl.parse(\"steps int = 100\");\nconsole.log(model.describe(\"steps\").valueText);  // Output: 100\nmodel.dispose();\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip parse --input string \"steps int = 100\" \\\n    --request steps --value --type integer\n# Output: 100"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "yes", "rest": "yes",
-          "mcp": "yes", "cmake": "partial"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "yes",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "partial"
+        },
+        "anchor": "dip-first-parse"
       },
       {
         "id": "DIP-02",
         "label": "Apply overrides before evaluation",
         "doc": "basic-usage",
         "description": "Register inline or file-based override bodies before evaluation. Replacements are checked against the target and dependent values are calculated from the effective value.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::dip::DIP parser;\nparser.add_project(\"DIPfile\");\nparser.add_override_string(\"simulation.resolution = 1024\\n\");\nauto env = parser.parse();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <cstdint>\n#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_project(\"DIPfile\");\n    parser.add_override_string(\"simulation.resolution = 1024\\n\");\n    auto env = parser.parse();\n    std::cout << env[\"simulation.resolution\"].as<std::int64_t>() << \"\\n\";  // Output: 1024\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nparser.add_override_string(\"steps = 200\")\nenv = parser.parse()\nprint(env[\"steps\"].value)  # Output: 200"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    char value[64];\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_add_override_string(parser, \"steps = 200\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_parser_get(parser, \"steps\", value, sizeof(value), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(value);  // Output: 200\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    parser.add_override_string(\"steps = 200\")?;\n    let env = parser.parse()?;\n    println!(\"{}\", env.get_node(\"steps\")?.as_i64()?);  // Output: 200\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst model = dipl.parse(\"steps int = 100\");\nconst candidate = model.withOverride(\"steps = 200\");\nconsole.log(candidate.describe(\"steps\").valueText);  // Output: 200\ncandidate.dispose(); model.dispose();\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip parse --input string \"steps int = 100\" \\\n    --input override_string \"steps = 200\" \\\n    --request steps --value --type integer\n# Output: 200"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "yes", "rest": "yes",
-          "mcp": "yes", "cmake": "yes"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "yes",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "yes"
+        },
+        "anchor": "dip-overrides"
       },
       {
         "id": "DIP-03",
         "label": "Inspect values, units, metadata, and source locations",
         "doc": "inspection",
         "description": "Inspect owned values with type, shape, units, metadata, tags, declaration and override locations, source identity, and optional dependency information.",
-        "example": {
-          "language": "cpp",
-          "code": "auto env = snt::dip::DIP::load(\"DIPfile\");\nsnt::dip::Inspector view{env};\nauto speed = view.value(\"physics.speed\");\nauto units = speed.units;\nauto declaration = speed.declaration_location;"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    auto env = snt::dip::DIP::load(\"DIPfile\");\n    snt::dip::Inspector view{env};\n    auto speed = view.value(\"physics.speed\");\n    std::cout << speed.path << \" = \" << speed.value->to_string() << \"\\n\";  // Output: physics.speed and its value\n    std::cout << speed.declaration_location.line << \"\\n\";  // Output: declaration line\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, inspect_value\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 12 m\\n\"\n    \"duration float = 3 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse()\nview = inspect_value(env, \"speed\")\nprint(view.value, view.units, view.declaration_location.line)\n# Output: 4.0 m*s-1 3"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    char value[64];\n    const char* source =\n        \"distance float = 24 m\\n\"\n        \"duration float = 8 s\\n\"\n        \"speed float = ({?distance} / {?duration}) m/s\";\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, source, &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_parser_get(parser, \"speed\", value, sizeof(value), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(value);  // Output: 3\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"distance float = 24 m\\nduration float = 8 s\\nspeed float = ({?distance} / {?duration}) m/s\")?;\n    let env = parser.parse()?;\n    let speed = env.get_node(\"speed\")?;\n    println!(\"{}\", speed.as_f64()?);  // Output: 3\n    println!(\"{:?}\", speed.units()?);  // Output: Some(\"m*s-1\")\n    println!(\"{}\", speed.provenance()?.source_line);  // Output: 3\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst model = dipl.parse(\n  \"distance float = 24 m\\nduration float = 8 s\\n\" +\n  \"speed float = ({?distance} / {?duration}) m/s\"\n);\nconst speed = model.describe(\"speed\");\nconsole.log(speed.valueText, speed.units);  // Output: 3 m*s-1\nconsole.log(speed.declaration.line);  // Output: 3\nmodel.dispose();\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "yes", "cli": "yes", "viewer": "yes", "rest": "partial",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "yes",
+          "rest": "partial",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "dip-inspection-owned-values"
       },
       {
         "id": "DIP-04",
         "label": "Inspect schema hierarchy and override contracts",
         "doc": "inspection",
         "description": "Browse reusable schema definitions and application sites, then check an exact override path for its declared type, shape, units, options, condition, and collection-item constraints.",
-        "example": {
-          "language": "cpp",
-          "code": "auto env = snt::dip::DIP::load(\"DIPfile\");\nsnt::dip::Inspector view{env};\nauto schemas = view.schema_hierarchy();\nauto contract = view.override_contract(\"simulation.steps\");"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    auto env = snt::dip::DIP::load(\"DIPfile\");\n    snt::dip::Inspector view{env};\n    auto schemas = view.schema_hierarchy();\n    auto contract = view.override_contract(\"simulation.steps\");\n    std::cout << \"schema hierarchy loaded\\n\";  // Output: schemas and simulation.steps contract\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, override_contract, schema_hierarchy\n\nparser = DIP()\nparser.add_string(\"$schema item\\n  mass int = 1\\nitems list : item\\nitems[]\\n\")\nenv = parser.parse()\nschemas = schema_hierarchy(env)\ncontract = override_contract(env, \"items[0].mass\")\nprint(schemas.definitions[0].id, contract.kind)\n# Output: item OverrideTargetKind.ExistingValue"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst source = [\n  \"$schema settings\",\n  \"  distance float = 24 m\",\n  \"  duration float = 8 s\",\n  \"  speed float = ({?simulation.distance} / {?simulation.duration}) m/s\",\n  \"simulation : settings\",\n].join(\"\\n\");\nconst model = dipl.parse(source);\nconst hierarchy = model.schemas();\nconsole.log(hierarchy.definitionsAvailable,\n            hierarchy.definitions.length,\n            hierarchy.definitions[0].id);  // Output: true 1 settings\nmodel.dispose();\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "no", "rust": "no",
-          "web": "partial", "cli": "yes", "viewer": "partial", "rest": "no",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "no",
+          "rust": "no",
+          "web": "partial",
+          "cli": "yes",
+          "viewer": "partial",
+          "rest": "no",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "dip-inspection-schemas"
       },
       {
         "id": "DIP-05",
         "label": "Preview override candidates and show changes",
         "doc": "inspection",
         "description": "Evaluate a baseline and an override candidate independently without writing project files. Review diagnostics, accepted targets, and a bounded comparison of added, removed, and changed values.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/dip/preview.h>\n\nstd::vector<snt::dip::PreviewOverride> overrides{\n    {snt::dip::PreviewOverride::Kind::Text, \"simulation.steps = 200\"}\n};\nauto result = snt::dip::preview(\"DIPfile\", overrides);\nif (result.candidate_valid) {\n    auto changed = result.comparison.changed;\n}"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <vector>\n#include <snt/dip/preview.h>\n\nint main() {\n    std::vector<snt::dip::PreviewOverride> overrides{\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    };\n    auto result = snt::dip::preview(\"DIPfile\", overrides);\n    std::cout << std::boolalpha << result.candidate_valid << \"\\n\";  // Output: true\n    std::cout << result.comparison.changed << \" changed entries\\n\";\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import PreviewOverride, PreviewOverrideKind, preview\n\ncandidate = preview(\n    \"parameters.dip\",\n    [PreviewOverride(PreviewOverrideKind.Text, \"simulation.steps = 200\")],\n)\nprint(candidate.candidate_valid, candidate.comparison.changed)\n# Output: True 1"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst model = dipl.parse(\"steps int = 100\\nsamples int = ({?steps} * 2)\");\nconst candidate = model.withOverride(\"steps = 200\");\nconsole.log(candidate.describe(\"samples\").valueText);  // Output: 400\ncandidate.dispose(); model.dispose();\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip preview --project DIPfile \\\n    --override 'simulation.steps = 200' --format json\n# Output: {\"candidate_valid\": true, \"changed\": 1}"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "no", "rust": "no",
-          "web": "partial", "cli": "yes", "viewer": "yes", "rest": "no",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "no",
+          "rust": "no",
+          "web": "partial",
+          "cli": "yes",
+          "viewer": "yes",
+          "rest": "no",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "dip-inspection-preview"
       },
       {
         "id": "DIP-06",
         "label": "Persist and reload DIPH5 environments",
         "doc": "persistence",
         "description": "Save an evaluated environment with source bytes, overrides, provenance, and optional dependency data, then reload it without parsing the original DIPL files.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\nenv.save(\"parameters.diph5\");\n\nsnt::dip::Environment restored;\nrestored.load(\"parameters.diph5\");"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\n    env.save(\"parameters.diph5\");\n    snt::dip::Environment restored;\n    restored.load(\"parameters.diph5\");\n    std::cout << \"parameters.diph5 written and restored\\n\";  // Output: snapshot round trip succeeded\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, Environment\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nenv = parser.parse()\nenv.save(\"parameters.diph5\")\nrestored = Environment()\nrestored.load(\"parameters.diph5\")\nprint(restored[\"steps\"].value)  # Output: 100"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_save(parser, \"parameters.diph5\", &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(\"parameters.diph5 written\");  // Output: parameters.diph5 written\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"steps int = 100\")?;\n    let env = parser.parse()?;\n    env.save(\"parameters.diph5\")?;\n    let restored = scinumtools3::dip::Environment::load(\"parameters.diph5\")?;\n    println!(\"{}\", restored.get_node(\"steps\")?.as_i64()?);  // Output: 100\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip parse --input string \"steps int = 100\" --save parameters.diph5\nsnt dip parse --load parameters.diph5 --request steps --value --type integer\n# Output: 100"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "no", "cli": "yes", "viewer": "yes", "rest": "partial",
-          "mcp": "partial", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "yes",
+          "rest": "partial",
+          "mcp": "partial",
+          "cmake": "no"
+        },
+        "anchor": "dip-persistence-saving"
       },
       {
         "id": "DIP-07",
         "label": "Compare DIPH5 snapshots",
         "doc": "persistence",
         "description": "Compare two evaluated snapshots and distinguish added, removed, and changed values. Full scope also compares metadata, provenance, source manifests, schemas, and traces.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/dip/comparison.h>\n\nsnt::dip::Comparison comparison{\"before.diph5\", \"after.diph5\"};\nstd::string summary = comparison.render();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/comparison.h>\n\nint main() {\n    snt::dip::Comparison comparison{\"before.diph5\", \"after.diph5\"};\n    std::string summary = comparison.render();\n    std::cout << summary << \"\\n\";  // Output: added, removed, and changed entries\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import compare_diph5\n\nchanges = compare_diph5(\"before.diph5\", \"after.diph5\")\nprint(changes.changed)  # Output: 1"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip_comparison* changes = NULL;\n    snt_dip_error error = {0};\n    size_t added = 0, removed = 0, changed = 0;\n    int failed = snt_dip_compare_files(\n        \"before.diph5\", \"after.diph5\", SNT_DIP_COMPARE_EFFECTIVE, 3,\n        &changes, &error) ||\n        snt_dip_comparison_summary(changes, &added, &removed, &changed, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%zu %zu %zu\\n\", added, removed, changed);  // Output: 0 0 1\n    snt_dip_comparison_free(changes);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::compare_diph5;\n\nfn main() -> scinumtools3::Result<()> {\n    let changes = compare_diph5(\"before.diph5\", \"after.diph5\")?;\n    println!(\"{}\", changes.changed);  // Output: 1\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip compare before.diph5 after.diph5 --scope effective\n# Output: summary with 1 changed entry"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "partial",
-          "web": "no", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "partial",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "dip-diph5-comparison"
       },
       {
         "id": "DIP-08",
         "label": "Export parameter sets",
         "doc": "generation",
         "description": "Generate complete static parameter sets in native source or data formats so compiled applications can consume a validated environment without parsing DIPL at run time.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\nenv.generate(snt::dip::ExportFormat::CPP, \"parameters.hpp\");\nenv.generate(snt::dip::ExportFormat::JSON_METADATA, \"parameters.json\");"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n\nint main() {\n    snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\n    env.generate(snt::dip::ExportFormat::CPP, \"parameters.hpp\");\n    env.generate(snt::dip::ExportFormat::JSON_METADATA, \"parameters.json\");\n    std::cout << \"parameters.hpp and parameters.json written\\n\";\n    return 0;\n}\n// Output: parameters.hpp and parameters.json written\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, ExportFormat\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nenv = parser.parse()\nenv.generate(ExportFormat.CPP, \"parameters.hpp\")\nprint(\"wrote parameters.hpp\")  # Output: wrote parameters.hpp"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_generate(parser, SNT_DIP_EXPORT_CPP, \"parameters.hpp\", &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(\"parameters.hpp written\");  // Output: parameters.hpp written\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip parse --input string \"steps int = 100\" --generate cpp parameters.hpp\n# Output: wrote parameters.hpp"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "no",
-          "web": "no", "cli": "yes", "viewer": "no", "rest": "no",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "no",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "dip-generation-native"
       },
       {
         "id": "DIP-09",
         "label": "Generate human-readable reports",
         "doc": "report",
         "description": "Render evaluated parameters, schemas, and calculation relationships as a structured report in text, Markdown, reStructuredText, HTML, LaTeX, Typst, PDF, or document JSON.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\nsnt::dip::report::ReportOptions options;\noptions.title = \"Simulation parameters\";\nsnt::dip::report::generate(\n    env, snt::dip::report::ReportFormat::Markdown, \"report.md\", options);"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/environment.h>\n#include <snt/dip/report/report.h>\n\nint main() {\n    snt::dip::Environment env = snt::dip::DIP::load(\"DIPfile\");\n    snt::dip::report::ReportOptions options;\n    options.title = \"Simulation parameters\";\n    snt::dip::report::generate(\n        env, snt::dip::report::ReportFormat::Markdown,\n        \"report.md\", options);\n    std::cout << \"report.md written\\n\";\n    return 0;\n}\n// Output: report.md written\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, ReportFormat\n\nparser = DIP()\nparser.add_string(\"steps int = 100\")\nenv = parser.parse()\nenv.generate_report(ReportFormat.MARKDOWN, \"report.md\", title=\"Simulation parameters\")\nprint(\"wrote report.md\")  # Output: wrote report.md"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_string(parser, \"steps int = 100\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_environment_generate_report(\n                     parser, SNT_DIP_REPORT_MD, \"report.md\", NULL, NULL, NULL, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(\"report.md written\");  // Output: report.md written\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt report --project DIPfile --format markdown --output report.md\n# Output: wrote report.md"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "no",
-          "web": "no", "cli": "yes", "viewer": "no", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "no",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "dip-report-generating"
       },
       {
         "id": "DIP-10",
         "label": "Validate, format, and lint DIPL source",
         "doc": "../../integrations/devtools",
         "description": "Check DIPL without writing outputs, normalize source formatting, and report advisory lint findings with stable source locations and machine-readable results.",
-        "example": {
-          "language": "console",
-          "code": "snt dip format --check parameters.dip\nsnt dip validate parameters.dip\nsnt dip lint parameters.dip"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "c": "partial", "rust": "partial",
-          "web": "partial", "cli": "yes", "viewer": "partial", "rest": "partial",
-          "mcp": "partial", "cmake": "partial"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "c": "partial",
+          "rust": "partial",
+          "web": "partial",
+          "cli": "yes",
+          "viewer": "partial",
+          "rest": "partial",
+          "mcp": "partial",
+          "cmake": "partial"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <string>\n#include <snt/dip/tools/formatter.h>\n#include <snt/dip/tools/linter.h>\n#include <snt/dip/tools/validator.h>\n\nint main() {\n    const std::string source = \"steps int = 100\\n\";\n    std::string formatted = snt::dip::tools::format(source);\n    auto validation = snt::dip::tools::validate_text(formatted);\n    auto lint = snt::dip::tools::lint_text(formatted);\n    std::cout << formatted;  // Output: canonical DIPL source\n    std::cout << validation.valid() << \" \" << lint.clean() << \"\\n\";  // Output: 1 1\n    return 0;\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst validation = dipl.validate(\"steps int = 100\");\nconsole.log(validation.valid);  // Output: true\n"
+          },
+          {
+            "interface": "cli",
+            "language": "console",
+            "code": "snt dip format --check parameters.dip\nsnt dip validate parameters.dip\nsnt dip lint parameters.dip\n\n# Output: exit 0; lint findings printed only when present"
+          }
+        ]
       },
       {
         "id": "DIP-11",
         "label": "Register host functions and function collections",
         "doc": "basic-usage",
         "description": "Expose native callbacks and optional collections to DIPL expressions. Value callbacks receive evaluated positional arguments and preserve value types, shapes, units, and metadata.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::dip::DIP parser;\nparser.add_function_value(\n    \"echo\", [](const snt::dip::Environment&,\n              const snt::dip::FunctionArguments& args) -> snt::dip::ValueNodeData {\n        return {args.front()->value->clone(), args.front()->units};\n    });"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_function_value(\n        \"echo\",\n        [](const snt::dip::Environment&,\n           const snt::dip::FunctionArguments& args)\n            -> snt::dip::ValueNodeData {\n            return {args.front()->value->clone(), args.front()->units};\n        });\n    std::cout << \"echo function registered\\n\";  // Output: echo(...) returns its argument\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, ValueNodeData\n\ndef echo(env, value):\n    return ValueNodeData(value.value, str(value.units))\n\nparser = DIP()\nparser.add_function_value(\"echo\", echo)\nparser.add_string(\"mass float = echo(10 kg) kg\")\nenv = parser.parse()\nprint(env[\"mass\"].value, env[\"mass\"].units)  # Output: 10.0 kg"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/dip.h>\n#include <stdint.h>\n#include <stdio.h>\n\nstatic int twice(const snt_dip_function_context* context,\n                 snt_dip_function_result* result, void* user_data) {\n    snt_dip_error error = {0};\n    snt_dip_node* argument = NULL;\n    int64_t value = 0;\n    int failed = snt_dip_function_argument(context, 0, &argument, &error) ||\n                 snt_dip_node_get_int64(argument, &value, &error);\n    snt_dip_node_free(argument);\n    if (failed) return failed;\n    value *= 2;\n    return snt_dip_function_result_set_value(\n        result, SNT_DIP_VALUE_INT64, &value, 1, NULL, 0, NULL, &error);\n}\n\nint main(void) {\n    snt_dip* parser = NULL;\n    snt_dip_error error = {0};\n    char value[64];\n    int failed = snt_dip_parser_create(&parser, &error) ||\n                 snt_dip_parser_add_function_value(parser, \"twice\", twice, NULL, NULL, &error) ||\n                 snt_dip_parser_add_string(parser, \"answer int = twice(21)\", &error) ||\n                 snt_dip_parser_parse(parser, &error) ||\n                 snt_dip_parser_get(parser, \"answer\", value, sizeof(value), &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    puts(value);  // Output: 42\n    snt_dip_parser_free(parser);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::{DIP, ValueNodeData};\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_function_value(\"twice\", |_context, arguments| {\n        Ok(ValueNodeData::from(arguments[0].as_i64()? * 2))\n    })?;\n    parser.add_string(\"answer int = twice(21)\")?;\n    let env = parser.parse()?;\n    println!(\"{}\", env.get_node(\"answer\")?.as_i64()?);  // Output: 42\n    Ok(())\n}\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "partial", "cli": "partial", "viewer": "no", "rest": "partial",
-          "mcp": "partial", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "partial",
+          "cli": "partial",
+          "viewer": "no",
+          "rest": "partial",
+          "mcp": "partial",
+          "cmake": "no"
+        },
+        "anchor": "dip-functions"
       },
       {
         "id": "DIP-12",
         "label": "Run application adapters",
         "doc": "adapters",
         "description": "Resolve an adapter output plan against an evaluated environment, validate every destination path, and atomically publish text, binary, and streamed application input files.",
-        "example": {
-          "language": "cpp",
-          "code": "class SolverAdapter : public snt::dip::Adapter {\n  public:\n    void plan(const snt::dip::Environment& env,\n              snt::dip::AdapterContext& context) const override {\n        auto steps = env[\"run.steps\"].as<std::int64_t>();\n        context.add_text(\"control.nml\", \"&run\\n steps=\" +\n                                          std::to_string(steps) + \"\\n/\\n\");\n    }\n};\n\nauto files = snt::dip::run_adapter_project(\n    \"DIPfile\", SolverAdapter{}, \"solver-inputs\", \"run.diph5\");"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <cstdint>\n#include <iostream>\n#include <string>\n#include <snt/dip/adapter.h>\n#include <snt/dip/cursor.h>\n#include <snt/dip/environment.h>\n\nclass SolverAdapter : public snt::dip::Adapter {\n  public:\n    void plan(const snt::dip::Environment& env,\n              snt::dip::AdapterContext& context) const override {\n        auto steps = env[\"run.steps\"].as<std::int64_t>();\n        context.add_text(\"control.nml\", \"&run\\n steps=\" +\n                                          std::to_string(steps) + \"\\n/\\n\");\n    }\n};\n\nint main() {\n    auto files = snt::dip::run_adapter_project(\n        \"DIPfile\", SolverAdapter{}, \"solver-inputs\", \"run.diph5\");\n    for (const auto& file : files)\n        std::cout << file << \"\\n\";  // Output: solver-inputs/control.nml and run.diph5\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import Adapter, DIP, run_adapter\n\nclass SolverAdapter(Adapter):\n    def plan(self, env, context):\n        context.add_text(\"control.nml\", f\"&run\\n steps={env['steps'].value}\\n/\\n\")\n\nparser = DIP()\nparser.add_string(\"steps int = 3\")\nenv = parser.parse()\nrun_adapter(env, SolverAdapter(), \"solver-inputs\")\n# Output: solver-inputs/control.nml written"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "no", "rust": "no",
-          "web": "no", "cli": "no", "viewer": "no", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "no",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "anchor": "dip-adapters-output-plans"
       },
       {
         "id": "DIP-13",
         "label": "Extract and validate scientific file patterns",
         "doc": "patterns",
         "description": "Turn the groups, datasets or variables, datatypes, shapes, attributes, and dimensions of HDF5 or NetCDF-4 files into an editable DIPL data-pattern contract. Validate later files against that contract without opening them in an application-specific reader.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/dip/pattern/pattern.h>\n\nsnt::dip::pattern::Extractor extract(\"results.h5\");\nextract.argument_format(\"auto\");\nsnt::dip::pattern::Pattern expected = extract.execute();\n\nauto report = snt::dip::pattern::Checker(\"results.h5\", \"results.dip\").execute();\nif (!report.matches()) {\n    // report.differences contains typed mismatch details.\n}"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/pattern/pattern.h>\n\nint main() {\n    snt::dip::pattern::Extractor extract(\"results.h5\");\n    extract.argument_format(\"auto\");\n    snt::dip::pattern::Pattern expected = extract.execute();\n    auto report = snt::dip::pattern::Checker(\n        \"results.h5\", \"results.dip\").execute();\n    std::cout << expected.format << \"\\n\";  // Output: extracted pattern format\n    std::cout << std::boolalpha << report.matches() << \"\\n\";  // Output: true\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import pattern\n\nexpected = pattern.Extractor(\"results.h5\").execute()\nreport = pattern.Checker(\"results.h5\", \"results.dip\").execute()\nprint(expected.format, report.matches())\n# Output: hdf5 True"
+          },
+          {
+            "interface": "c",
+            "language": "c",
+            "code": "#include <snt/c/pattern.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip_pattern_extractor* extractor = NULL;\n    snt_dip_pattern* pattern = NULL;\n    snt_dip_error error = {0};\n    int failed = snt_dip_pattern_extractor_create(\"observations.nc\", &extractor, &error) ||\n                 snt_dip_pattern_extractor_argument_format(extractor, \"netcdf\", &error) ||\n                 snt_dip_pattern_extractor_execute(extractor, &pattern, &error);\n    if (failed) return fprintf(stderr, \"%s\\n\", error.message), 1;\n    printf(\"%s\\n\", snt_dip_pattern_format(pattern));  // Output: netcdf4\n    snt_dip_pattern_free(pattern);\n    snt_dip_pattern_extractor_free(extractor);\n    return 0;\n}\n"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::pattern::Extractor;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut extractor = Extractor::new(\"observations.nc\")?;\n    extractor.argument_format(\"netcdf\")?;\n    let pattern = extractor.execute()?;\n    println!(\"{}\", pattern.format());  // Output: netcdf4\n    Ok(())\n}\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip pattern extract results.h5 --output results.dip\nsnt dip pattern check results.h5 --pattern results.dip\n# Output: extracted pattern; check reports no differences"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "yes", "rust": "yes",
-          "web": "no", "cli": "yes", "viewer": "no", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "yes",
+          "rust": "yes",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "anchor": "dip-patterns-command-line"
       },
       {
         "id": "DIP-14",
         "label": "Trace source identities and dependencies",
         "doc": "traceability",
         "description": "Assign source and registration identities, retain exact source fingerprints, and expose declaration, override, and computed-value provenance. Dependency recording follows reads through calculations so reviewers can see what influenced a result.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nauto env = snt::dip::DIP::load(\"DIPfile\", true);\nconst auto sources = env.get_source_manifest();\nconst auto origin = env[\"physics.speed\"].get_provenance();\nsnt::dip::Inspector view{env};\nconst auto& graph = view.graph();"
-        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    auto env = snt::dip::DIP::load(\"DIPfile\", true);\n    const auto sources = env.get_source_manifest();\n    const auto origin = env[\"physics.speed\"].get_provenance();\n    snt::dip::Inspector view{env};\n    const auto& graph = view.graph();\n    std::cout << sources.size() << \" sources\\n\";  // Output: retained source manifest\n    std::cout << origin.source_name << \"\\n\";  // Output: provenance source\n    return graph.recorded ? 0 : 1;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.dip import DIP, inspect_dependency_graph\n\nparser = DIP()\nparser.add_string(\n    \"distance float = 12 m\\n\"\n    \"duration float = 3 s\\n\"\n    \"speed float = ({?distance} / {?duration}) m/s\\n\"\n)\nenv = parser.parse(record_dependency_graph=True)\ngraph = inspect_dependency_graph(env)\nprint(len(env.source_manifest), len(graph.dependencies(\"?speed\")))\n# Output: 2 2"
+          },
+          {
+            "interface": "rust",
+            "language": "rust",
+            "code": "use scinumtools3::dip::DIP;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut parser = DIP::new()?;\n    parser.add_string(\"distance float = 24 m\\nspeed float = 3 m/s\")?;\n    let env = parser.parse()?;\n    let provenance = env.get_node(\"speed\")?.provenance()?;\n    println!(\"{}: {}\", provenance.source_line, provenance.source_code);\n    // Output: 2: speed float = 3 m/s\n    Ok(())\n}\n"
+          }
+        ],
         "support": {
-          "cpp": "yes", "python": "yes", "c": "partial", "rust": "partial",
-          "web": "no", "cli": "partial", "viewer": "yes", "rest": "no",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "c": "partial",
+          "rust": "partial",
+          "web": "no",
+          "cli": "partial",
+          "viewer": "yes",
+          "rest": "no",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "anchor": "dip-traceability-sources"
+      },
+      {
+        "id": "DIP-15",
+        "label": "Query collection records",
+        "doc": "inspection",
+        "anchor": "dip-inspection-records",
+        "description": "Read selected fields from map or list collection items as typed rows, or emit TSV and NUL-separated text for shell tools without copying the whole environment.",
+        "support": {
+          "cpp": "yes",
+          "python": "no",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/dip.h>\n#include <snt/dip/inspect/inspector.h>\n\nint main() {\n    snt::dip::DIP parser;\n    parser.add_file(\"people.dipl\");\n    auto env = parser.parse();\n    snt::dip::Inspector view{env};\n\n    snt::dip::RecordQuery query;\n    query.collection = \"persons\";\n    query.filters = {{\"city\", \"Prague\"}};\n    query.fields = {\"name\", \"age\"};\n\n    const auto rows = view.records(query);\n    std::cout << rows.total << \" matching records\\n\";\n    std::cout << view.records_text(query, snt::dip::RecordFormat::Tsv, true);\n    return 0;\n}\n// Output:\n// 1 matching records\n// name\\tage\n// Ada\\t36\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "cat > people.dipl <<'DIPL'\npersons[ada]\n  name str = \"Ada\"\n  age int = 36\n  city str = \"Prague\"\npersons[zoe]\n  name str = \"Zoë\"\n  age int = 42\n  city str = \"Vienna\"\nDIPL\n\nsnt dip records --input people.dipl --collection persons \\\n  --where-eq city=Prague --field name --field age --format tsv --header\n# Output:\n# name\tage\n# Ada\t36\n"
+          }
+        ]
       }
     ]
   },
   "api": {
     "caption": "API implementation support by interface",
-    "widths": [8, 8, 9, 8, 9, 8, 9],
+    "widths": [
+      8,
+      8,
+      9,
+      8,
+      9,
+      8,
+      9
+    ],
     "interfaces": [
-      {"id": "cpp", "label": "C++"},
-      {"id": "python", "label": "Python", "doc": "../../api/python_api"},
-      {"id": "cli", "label": "CLI", "doc": "../../integrations/cli"},
-      {"id": "rest", "label": "REST", "doc": "../../integrations/rest"},
-      {"id": "mcp", "label": "MCP", "doc": "../../integrations/mcp"},
-      {"id": "cmake", "label": "CMake", "doc": "../../integrations/cmake"}
+      {
+        "id": "cpp",
+        "label": "C++"
+      },
+      {
+        "id": "python",
+        "label": "Python",
+        "doc": "../../api/python_api"
+      },
+      {
+        "id": "cli",
+        "label": "CLI",
+        "doc": "../../integrations/cli"
+      },
+      {
+        "id": "rest",
+        "label": "REST",
+        "doc": "../../integrations/rest"
+      },
+      {
+        "id": "mcp",
+        "label": "MCP",
+        "doc": "../../integrations/mcp"
+      },
+      {
+        "id": "cmake",
+        "label": "CMake",
+        "doc": "../../integrations/cmake"
+      }
     ],
     "features": [
       {
@@ -505,276 +1538,481 @@
         "label": "One command lifecycle across PUQ, MAT, and DIP",
         "doc": "concepts",
         "description": "Configure the input and options on one command object, then call `execute()` to obtain formatted text, a typed MAT record, or JSON. The shared boundary keeps CLI, Python, REST, and MCP behavior aligned without reimplementing module semantics.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/mat_eval.h>\n\nsnt::api::MATSubstance command(\"H2O\");\ncommand.argument_mass_density(snt::puq::Quantity(1.0, \"g/cm3\"));\nconst auto water = command.execute();"
-        },
         "support": {
-          "cpp": "yes", "python": "yes", "cli": "yes", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "cli": "yes",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/mat_eval.h>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::api::MATSubstance command(\"H2O\");\n    command.argument_mass_density(snt::puq::Quantity(1.0, \"g/cm3\"));\n    const auto water = command.execute();\n    std::cout << water.formula << \"\\n\";  // Output: H2O with density 1.0*g/cm3\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.api.mat import MATSubstance, quantity_value\n\nwater = MATSubstance(\"H2O\").execute()\nprint(quantity_value(water.composite.sum.mass, \"u\"))  # Output: 18.015286432429832\n"
+          }
+        ],
+        "anchor": "api-command-objects"
       },
       {
         "id": "API-02",
         "label": "PUQ evaluation, conversion, inspection, and listing",
         "doc": "puq",
         "description": "Evaluate PUEL expressions, convert between units, inspect dimensions, and list unit or quantity definitions through one command family. Output-system and physical-quantity options let applications request a specific presentation.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/puq_eval.h>\n\nsnt::api::PUQEval eval(\"12*km / 3*h\");\neval.argument_output_units(\"m/s\");\nstd::string speed = eval.execute();"
-        },
         "support": {
-          "cpp": "yes", "python": "yes", "cli": "yes", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "cli": "yes",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/puq_eval.h>\n\nint main() {\n    snt::api::PUQEval eval(\"12*km / 3*h\");\n    eval.argument_output_units(\"m/s\");\n    std::string speed = eval.execute();\n    std::cout << speed << \"\\n\";  // Output: 1.11111*m*s-1\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.api.puq import PUQConvert\n\nprint(PUQConvert(\"US_mi\", \"km\").execute())  # Output: 1.60934*km\n"
+          }
+        ],
+        "anchor": "module-api-puq"
       },
       {
         "id": "API-03",
         "label": "Typed MAT evaluation with JSON-ready records",
         "doc": "mat",
         "description": "Evaluate elements, chemical formulas, and material mixtures into typed MAT result records. The same records can be serialized as JSON for REST, MCP, C, Rust, and Web clients without parsing presentation text.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/mat_eval.h>\n#include <snt/api/mat_json.h>\n\nsnt::api::MATMaterial command(\"0.965 <H2O> 0.035 <NaCl>\");\ncommand.argument_normalization(\"mass_fraction\");\nconst auto brine = command.execute();\nstd::string json = snt::api::mat_material_json(brine);"
-        },
         "support": {
-          "cpp": "yes", "python": "yes", "cli": "yes", "rest": "yes",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "cli": "yes",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/mat_eval.h>\n#include <snt/api/mat_json.h>\n\nint main() {\n    snt::api::MATMaterial command(\"0.965 <H2O> 0.035 <NaCl>\");\n    command.argument_normalization(\"mass_fraction\");\n    const auto brine = command.execute();\n    std::string json = snt::api::mat_material_json(brine);\n    std::cout << json << \"\\n\";  // Output: versioned MAT JSON\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.api.mat import MATSubstance\n\nwater = MATSubstance(\"H2O\").execute()\nprint(water.composite.sum.mass)  # Output: 18.0153*u\n"
+          }
+        ],
+        "anchor": "module-api-mat"
       },
       {
         "id": "API-04",
         "label": "DIP parsing, projects, overrides, and queries",
         "doc": "dip",
         "description": "Parse inline DIPL, files, or DIPfile projects, apply overrides, and select values or tags in one execution. The command can also enable optional native function collections such as materials.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_parse.h>\n\nsnt::api::DIPParse parse;\nparse.argument_add(\"project\", {\"DIPfile\"});\nparse.argument_add(\"override_string\", {\"simulation.steps = 200\"});\nparse.argument_request(\"simulation.steps\");\nparse.argument_value(\"integer\");\nstd::string steps = parse.execute();"
-        },
         "support": {
-          "cpp": "yes", "python": "yes", "cli": "yes", "rest": "yes",
-          "mcp": "yes", "cmake": "partial"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "cli": "yes",
+          "rest": "yes",
+          "mcp": "yes",
+          "cmake": "partial"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse parse;\n    parse.argument_add(\"project\", {\"DIPfile\"});\n    parse.argument_add(\"override_string\", {\"simulation.steps = 200\"});\n    parse.argument_request(\"simulation.steps\");\n    parse.argument_value(\"integer\");\n    std::string steps = parse.execute();\n    std::cout << steps << \"\\n\";  // Output: 200\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.api.dip import DIPParse\n\nparse = DIPParse()\nparse.argument_add(\"string\", [\"steps int = 100\"])\nparse.argument_request(\"steps\")\nparse.argument_value(\"integer\")\nprint(parse.execute(), end=\"\")  # Output: 100\n"
+          }
+        ],
+        "anchor": "module-api-dip"
       },
       {
         "id": "API-05",
         "label": "DIPH5 persistence and snapshot comparison",
         "doc": "dip",
         "description": "Save evaluated environments to DIPH5, load them without re-evaluating DIPL, and compare before and after snapshots with bounded, structured differences.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_compare.h>\n#include <snt/api/dip_parse.h>\n\nsnt::api::DIPParse load;\nload.argument_load(\"parameters.diph5\");\nload.argument_request(\"simulation.steps\");\nload.argument_value(\"integer\");\n\nsnt::api::DIPCompare compare(\"before.diph5\", \"after.diph5\");\nauto result = compare.compare();"
-        },
         "support": {
-          "cpp": "yes", "python": "yes", "cli": "yes", "rest": "partial",
-          "mcp": "partial", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "cli": "yes",
+          "rest": "partial",
+          "mcp": "partial",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_compare.h>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse load;\n    load.argument_load(\"parameters.diph5\");\n    load.argument_request(\"simulation.steps\");\n    load.argument_value(\"integer\");\n    std::string steps = load.execute();\n    snt::api::DIPCompare compare(\"before.diph5\", \"after.diph5\");\n    auto result = compare.compare();\n    std::cout << steps << \"\\n\";  // Output: loaded steps\n    std::cout << result.changed << \" changed\\n\";  // Output: comparison count\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "api-dip-persistence"
       },
       {
         "id": "API-06",
         "label": "Semantic inspection, discovery, and previews",
         "doc": "dip",
         "description": "Describe evaluated values, list nodes and schemas, query record collections, and preview override candidates through a versioned JSON contract shared by CLI, REST, and MCP clients.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_semantic.h>\n\nsnt::api::DIPSemantic model(\"DIPfile\");\nauto description = model.describe_json(\"simulation.steps\");\nauto selected = model.list_json(\"?simulation.\");\nauto candidate = model.preview_json({\n    {snt::dip::PreviewOverride::Kind::Text, \"simulation.steps = 200\"}\n});"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "yes", "rest": "partial",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "yes",
+          "rest": "partial",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_semantic.h>\n\nint main() {\n    snt::api::DIPSemantic model(\"DIPfile\");\n    auto description = model.describe_json(\"simulation.steps\");\n    auto selected = model.list_json(\"?simulation.\");\n    auto candidate = model.preview_json({\n        {snt::dip::PreviewOverride::Kind::Text,\n         \"simulation.steps = 200\"}\n    });\n    std::cout << description << \"\\n\";  // Output: JSON description\n    std::cout << selected << \"\\n\";     // Output: JSON list\n    std::cout << candidate << \"\\n\";    // Output: JSON preview\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "api-dip-semantic-json"
       },
       {
         "id": "API-07",
         "label": "Static parameter export for source languages",
         "doc": "dip",
         "description": "Export the complete evaluated environment as C++, C, Fortran, Rust, Julia, JSON, or YAML declarations while retaining the same type and validation rules as the DIP implementation.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_parse.h>\n\nsnt::api::DIPParse generate;\ngenerate.argument_add(\"file\", {\"parameters.dip\"});\ngenerate.argument_generate(\"cpp\", \"parameters.hpp\");\ngenerate.execute();"
-        },
         "support": {
-          "cpp": "yes", "python": "yes", "cli": "yes", "rest": "no",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "yes",
+          "cli": "yes",
+          "rest": "no",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse generate;\n    generate.argument_add(\"file\", {\"parameters.dip\"});\n    generate.argument_generate(\"cpp\", \"parameters.hpp\");\n    generate.execute();\n    std::cout << \"parameters.hpp written\\n\";\n    return 0;\n}\n// Output: parameters.hpp written\n"
+          }
+        ],
+        "anchor": "api-dip-generate"
       },
       {
         "id": "API-08",
         "label": "Human-readable parameter reports",
         "doc": "dip",
         "description": "Generate TeX, PDF, Markdown, reStructuredText, HTML, Typst, plain-text, or Brief++ reports from an evaluated DIP environment, including a DIPH5 snapshot that retains provenance.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_report.h>\n\nsnt::api::generate_dip_report(\n    environment,\n    snt::dip::report::ReportFormat::Markdown,\n    \"report.md\"\n);"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "yes", "rest": "yes",
-          "mcp": "partial", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "yes",
+          "rest": "yes",
+          "mcp": "partial",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_report.h>\n#include <snt/dip/dip.h>\n\nint main() {\n    auto environment = snt::dip::DIP::load(\"DIPfile\");\n    snt::api::generate_dip_report(\n        environment,\n        snt::dip::report::ReportFormat::Markdown,\n        \"report.md\"\n    );\n    std::cout << \"report.md written\\n\";\n    return 0;\n}\n// Output: report.md written\n"
+          }
+        ],
+        "anchor": "api-dip-report"
       },
       {
         "id": "API-09",
         "label": "DIPL validation and lint diagnostics",
         "doc": "dip",
         "description": "Validate DIPL files and projects and return structured diagnostics or advisory lint findings. The same checks back the CLI's machine-readable output and the CMake configure-time helper.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_lint.h>\n#include <snt/api/dip_validate.h>\n\nauto validation = snt::api::validate_dip_file(\"config.dip\");\nauto lint = snt::api::lint_dip_file(\"config.dip\");\nstd::string json = snt::api::dip_validation_json(\"config.dip\", validation);"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "yes", "rest": "partial",
-          "mcp": "partial", "cmake": "partial"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "yes",
+          "rest": "partial",
+          "mcp": "partial",
+          "cmake": "partial"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_lint.h>\n#include <snt/api/dip_validate.h>\n\nint main() {\n    auto validation = snt::api::validate_dip_file(\"config.dip\");\n    auto lint = snt::api::lint_dip_file(\"config.dip\");\n    std::string json = snt::api::dip_validation_json(\"config.dip\", validation);\n    std::cout << json << \"\\n\";  // Output: validation and lint diagnostics as JSON\n    return lint.clean() ? 0 : 1;\n}\n"
+          }
+        ],
+        "anchor": "api-dip-tools"
       },
       {
         "id": "API-10",
         "label": "Canonical DIPL source formatting",
         "doc": "dip",
         "description": "Read DIPL source and return canonical formatting without changing values or declaration order. The formatter resolves schema-backed options from the nearest DIPfile.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_format.h>\n\nstd::string formatted = snt::api::format_dip_file(\"config.dip\");"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "yes", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "yes",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_format.h>\n\nint main() {\n    std::string formatted = snt::api::format_dip_file(\"config.dip\");\n    std::cout << formatted;  // Output: canonical DIPL text\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "api-dip-tools"
       },
       {
         "id": "API-11",
         "label": "Guided setup for annotated parameters",
         "doc": "dip",
         "description": "Collect guided setup answers for DIPL parameters, validate the combined overrides, and save or register them as a project override without leaving a partially applied candidate.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_setup.h>\n\nsnt::api::DIPSetup setup(\"DIPfile\");\nsetup.answer(\"simulation.steps\", \"200\");\nauto candidate = setup.preview();\nsetup.save_and_register(\"setup-overrides.dip\");"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "yes", "rest": "no",
-          "mcp": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "yes",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_setup.h>\n\nint main() {\n    snt::api::DIPSetup setup(\"DIPfile\");\n    setup.answer(\"simulation.steps\", \"200\");\n    auto candidate = setup.preview();\n    setup.save_and_register(\"setup-overrides.dip\");\n    std::cout << \"setup-overrides.dip written\\n\";  // Output: validated setup override\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "api-dip-tools"
       },
       {
         "id": "API-12",
         "label": "Dependency provenance for inspection and snapshots",
         "doc": "dip",
         "description": "Record effective dependency reads while parsing so inspection, semantic JSON, and saved DIPH5 snapshots retain what influenced each result. The same provenance feeds candidate previews and full-scope comparison.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/api/dip_parse.h>\n\nsnt::api::DIPParse parse;\nparse.argument_add(\"project\", {\"DIPfile\"});\nparse.argument_record_dependency_graph();\nparse.argument_save(\"project.diph5\");\nparse.execute();"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "yes", "rest": "no",
-          "mcp": "yes", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "yes",
+          "rest": "no",
+          "mcp": "yes",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/api/dip_parse.h>\n\nint main() {\n    snt::api::DIPParse parse;\n    parse.argument_add(\"project\", {\"DIPfile\"});\n    parse.argument_record_dependency_graph();\n    parse.argument_save(\"project.diph5\");\n    parse.execute();\n    std::cout << \"project.diph5 written with dependency provenance\\n\";\n    return 0;\n}\n// Output: project.diph5 written with dependency provenance\n"
+          }
+        ],
+        "anchor": "api-dip-provenance"
       }
     ]
   },
   "exs": {
     "caption": "EXS implementation support by interface",
-    "widths": [8, 8, 9, 9, 10, 9],
+    "widths": [
+      8,
+      8,
+      9,
+      9,
+      10,
+      9
+    ],
     "interfaces": [
-      {"id": "cpp", "label": "C++"},
-      {"id": "python", "label": "Python", "doc": "../dip/interfaces/python"},
-      {"id": "cli", "label": "CLI", "doc": "../../integrations/cli"},
-      {"id": "viewer", "label": "GUI Viewer", "doc": "../../integrations/viewer"},
-      {"id": "cmake", "label": "CMake", "doc": "../../integrations/cmake"}
+      {
+        "id": "cpp",
+        "label": "C++"
+      },
+      {
+        "id": "python",
+        "label": "Python",
+        "doc": "../dip/interfaces/python"
+      },
+      {
+        "id": "cli",
+        "label": "CLI",
+        "doc": "../../integrations/cli"
+      },
+      {
+        "id": "viewer",
+        "label": "GUI Viewer",
+        "doc": "../../integrations/viewer"
+      },
+      {
+        "id": "cmake",
+        "label": "CMake",
+        "doc": "../../integrations/cmake"
+      }
     ],
     "features": [
       {
         "id": "EXS-01",
         "label": "Default numeric and Boolean expression evaluation",
-        "doc": "basic-usage",
+        "doc": "workflows",
         "description": "Evaluate arithmetic, comparison, logical, grouping, and mathematical operators with the built-in atom and step order. Applications get a working expression engine without defining a parser or precedence table.",
-        "example": {
-          "language": "cpp",
-          "code": "#include <snt/exs/solver.h>\n\nsnt::exs::Solver<snt::exs::Atom> solver;\nauto result = solver.eval(\"23 * 34.5 + 4\");\nresult.print();"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "viewer": "no",
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "viewer": "no",
           "cmake": "no"
-        }
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::Solver<snt::exs::Atom> solver;\n    auto result = solver.eval(\"23 * 34.5 + 4\");\n    result.print();  // Output: 797.5\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "exs-workflow-evaluate"
       },
       {
         "id": "EXS-02",
         "label": "Syntactic composition graphs",
-        "doc": "basic-usage",
+        "doc": "concepts",
         "description": "Record operand, operator, and group nodes while evaluating or through a standalone graph pass. DIP inspection and the GUI Viewer can expose the recorded nesting without storing intermediate values.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::exs::CompositionGraph graph;\nauto result = solver.eval(\"1 + 2 * 3\", &graph);\nconst auto& root = graph.nodes.at(graph.root);"
-        },
         "support": {
-          "cpp": "yes", "python": "partial", "cli": "no", "viewer": "partial",
+          "cpp": "yes",
+          "python": "partial",
+          "cli": "no",
+          "viewer": "partial",
           "cmake": "no"
-        }
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::Solver<snt::exs::Atom> solver;\n    snt::exs::CompositionGraph graph;\n    auto result = solver.eval(\"1 + 2 * 3\", &graph);\n    const auto& root = graph.nodes.at(graph.root);\n    std::cout << result.to_string() << \"\\n\";  // Output: 7\n    std::cout << root.text << \"\\n\";  // Output: add\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "exs-composition-graph"
       },
       {
         "id": "EXS-03",
         "label": "Operator registration and evaluation order",
         "doc": "operators-and-order",
         "description": "Register operator symbols independently from the evaluation passes that apply them. Overlapping symbols can be ordered for tokenization, while step order controls precedence without rewriting the parser.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::exs::OperatorList operators;\noperators.append(snt::exs::OR_OPERATOR,\n                 std::make_shared<snt::exs::OperatorOr>(\"O\"));\n\nsnt::exs::StepList steps;\nsteps.append(snt::exs::BINARY_OPERATION, {snt::exs::OR_OPERATOR});\nsnt::exs::Solver<snt::exs::Atom> custom(operators, steps);"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "viewer": "no",
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "viewer": "no",
           "cmake": "no"
-        }
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <memory>\n#include <snt/exs/solver.h>\n\nint main() {\n    snt::exs::OperatorList operators;\n    operators.append(snt::exs::OR_OPERATOR,\n                     std::make_shared<snt::exs::OperatorOr>(\"O\"));\n    snt::exs::StepList steps;\n    steps.append(snt::exs::BINARY_OPERATION, {snt::exs::OR_OPERATOR});\n    snt::exs::Solver<snt::exs::Atom> custom(operators, steps);\n    auto result = custom.eval(\"false O true\");\n    result.print();  // Output: true\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "exs-default-operations"
       },
       {
         "id": "EXS-04",
         "label": "Custom atoms and operation types",
         "doc": "custom-operations",
         "description": "Define an application-specific atom and operator implementations for strings, arrays, or owned values. New operation categories participate in the same tokenization and reduction engine as the built-in operators.",
-        "example": {
-          "language": "cpp",
-          "code": "class OperatorLength : public snt::exs::OperatorGroup<1> {\n  public:\n    void operate_group(snt::exs::TokenListBase* tokens) override {\n        auto argument = tokens->get_left();\n        auto* atom = static_cast<CustomAtom*>(argument.atom);\n        atom->custom_length();\n        tokens->put_left(argument);\n    }\n};"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "viewer": "no",
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "viewer": "no",
           "cmake": "no"
-        }
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <memory>\n#include <snt/exs/operators/comparison.h>\n#include <snt/exs/solver.h>\n#include <string>\n#include <variant>\n\nenum CustomOperatorType { LENGTH_OPERATOR = snt::exs::NUM_OPERATOR_TYPES };\nusing AtomValueType = std::variant<std::string, bool, std::size_t>;\n\nclass CustomAtom final : public snt::exs::AtomBase<CustomAtom, AtomValueType> {\n  public:\n    CustomAtom(const CustomAtom& atom) = default;\n    CustomAtom(AtomValueType value) : AtomBase(std::move(value)) {}\n    static AtomValueType from_string(const std::string& text,\n                                     snt::exs::BaseSettings* = nullptr) {\n        return text;\n    }\n    std::string to_string() override {\n        return std::holds_alternative<std::string>(value)\n            ? std::get<std::string>(value)\n            : std::to_string(std::get<std::size_t>(value));\n    }\n    void comparison_less(CustomAtom* other) override {\n        value = std::get<std::string>(value).size() <\n                std::get<std::string>(other->value).size();\n    }\n};\n\nclass OperatorLength : public snt::exs::OperatorGroup<1> {\n  public:\n    OperatorLength()\n        : OperatorGroup<1>(\"len\", {\"len\", \"(\", \")\", \",\"}, LENGTH_OPERATOR) {}\n    void operate_group(snt::exs::TokenListBase* tokens) override {\n        auto argument = tokens->get_left();\n        auto* atom = static_cast<CustomAtom*>(argument.atom);\n        atom->value = std::get<std::string>(atom->value).size();\n        tokens->put_left(argument);\n    }\n};\n\nint main() {\n    snt::exs::OperatorList operators;\n    operators.append(snt::exs::LESS_OPERATOR,\n                     std::make_shared<snt::exs::OperatorLess>());\n    operators.append(LENGTH_OPERATOR, std::make_shared<OperatorLength>());\n    snt::exs::StepList steps;\n    steps.append(snt::exs::GROUP_OPERATION, {LENGTH_OPERATOR});\n    steps.append(snt::exs::BINARY_OPERATION, {snt::exs::LESS_OPERATOR});\n    snt::exs::Solver<CustomAtom> solver(operators, steps);\n    auto result = solver.eval(\"apple < len(hospital)\");\n    result.print();  // Output: true\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "exs-custom-atoms"
       },
       {
         "id": "EXS-05",
         "label": "Application settings in parsing and evaluation",
         "doc": "settings",
         "description": "Pass application data through a settings object to atom parsing and operator callbacks. The solver stores a copy, so domain symbols and options can participate without becoming expression syntax.",
-        "example": {
-          "language": "cpp",
-          "code": "struct Settings : snt::exs::BaseSettings {\n    std::string symbol;\n    int value;\n};\n\nSettings settings{{}, \"?\", 5};\nsnt::exs::Solver<CustomAtom, Settings> solver(operators, steps, settings);\nauto result = solver.eval(\"2 + ?\");"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "viewer": "no",
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "viewer": "no",
           "cmake": "no"
-        }
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <snt/exs/solver.h>\n#include <string>\n\nstruct Settings : snt::exs::BaseSettings {\n    std::string symbol;\n    int value;\n};\n\nclass CustomAtom final : public snt::exs::AtomBase<CustomAtom, int> {\n  public:\n    CustomAtom(const CustomAtom& atom) = default;\n    CustomAtom(int value) : AtomBase(value) {}\n    static int from_string(std::string& text,\n                           snt::exs::BaseSettings* settings = nullptr) {\n        const auto* current = static_cast<Settings*>(settings);\n        return text == current->symbol ? current->value : std::stoi(text);\n    }\n    std::string to_string() override { return std::to_string(value); }\n    void math_add(CustomAtom* other) override { value += other->value; }\n};\n\nint main() {\n    Settings settings{{}, \"?\", 5};\n    snt::exs::Solver<CustomAtom, Settings> solver(settings);\n    auto result = solver.eval(\"2 + ?\");\n    result.print();  // Output: 7\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "exs-solver-settings"
       },
       {
         "id": "EXS-06",
         "label": "Named functions with variable arity",
         "doc": "custom-operations",
         "description": "Register name-based function calls over the group-operator mechanism. One application-owned operator can dispatch multiple names, accept zero or more evaluated arguments, and keep nested calls independent.",
-        "example": {
-          "language": "cpp",
-          "code": "constexpr int function_operator = snt::exs::NUM_OPERATOR_TYPES;\nsolver.operators.append(function_operator,\n    std::make_shared<snt::exs::OperatorFunction<snt::exs::Atom>>(\n        function_operator, evaluate_function));\nsolver.steps.steps.insert(solver.steps.steps.begin(),\n    {snt::exs::GROUP_OPERATION, {function_operator}});"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "viewer": "no",
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "viewer": "no",
           "cmake": "no"
-        }
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <functional>\n#include <iostream>\n#include <map>\n#include <memory>\n#include <snt/exs/operator_function.h>\n#include <snt/exs/solver.h>\n#include <stdexcept>\n#include <string>\n#include <variant>\n#include <vector>\n\nnamespace {\n    using snt::exs::Atom;\n    using Function = std::function<double(const std::vector<double>&)>;\n\n    struct Settings : snt::exs::BaseSettings {\n        std::map<std::string, Function> functions;\n    };\n\n    Atom dispatch(\n        const std::string& name,\n        const snt::exs::OperatorFunction<Atom>::Arguments& arguments,\n        snt::exs::BaseSettings* settings\n    ) {\n        const auto& functions = static_cast<Settings*>(settings)->functions;\n        std::vector<double> values;\n        for (const auto* argument : arguments)\n            values.push_back(std::get<double>(argument->value));\n        return Atom(functions.at(name)(values));\n    }\n}\n\nint main() {\n    Settings settings;\n    settings.functions[\"sum\"] = [](const std::vector<double>& values) {\n        double result = 0;\n        for (double value : values)\n            result += value;\n        return result;\n    };\n    snt::exs::Solver<Atom, Settings> solver(settings);\n    constexpr int function_operator = snt::exs::NUM_OPERATOR_TYPES;\n    solver.operators.append(\n        function_operator,\n        std::make_shared<snt::exs::OperatorFunction<Atom>>(\n            function_operator, dispatch));\n    solver.steps.steps.insert(\n        solver.steps.steps.begin(),\n        {snt::exs::GROUP_OPERATION, {function_operator}});\n    auto result = solver.eval(\"sum(1, 2, 3)\");\n    result.print();  // Output: 6\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "exs-variable-arity"
       }
     ]
   },
   "val": {
     "caption": "VAL implementation support by interface",
-    "widths": [10, 10, 18, 14, 14],
+    "widths": [
+      10,
+      10,
+      18,
+      14,
+      14
+    ],
     "interfaces": [
-      {"id": "cpp", "label": "C++"},
-      {"id": "python", "label": "Python", "doc": "../../api/python_val"},
-      {"id": "cli", "label": "CLI", "doc": "../../integrations/cli"},
-      {"id": "cmake", "label": "CMake", "doc": "../../integrations/cmake"}
+      {
+        "id": "cpp",
+        "label": "C++"
+      },
+      {
+        "id": "python",
+        "label": "Python",
+        "doc": "../../api/python_val"
+      },
+      {
+        "id": "cli",
+        "label": "CLI",
+        "doc": "../../integrations/cli"
+      },
+      {
+        "id": "cmake",
+        "label": "CMake",
+        "doc": "../../integrations/cmake"
+      }
     ],
     "boundary_labels": {
       "python": "native types",
@@ -788,78 +2026,120 @@
         "label": "Typed scalar and array value model",
         "doc": "concepts",
         "description": "Represent scalars and flattened arrays with a public data type, shape, element count, and owned storage. The same value interface supports numbers, Booleans, strings, and array specializations.",
-        "example": {
-          "language": "cpp",
-          "code": "auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n    std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n    snt::val::Array::ShapeType{3, 3}\n);\nauto shape = grid->get_shape();\nauto dtype = grid->get_dtype();"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto shape = grid->get_shape();\n    std::cout << grid->to_string() << \"\\n\";  // Output: [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\n    std::cout << snt::val::to_string(shape) << \"\\n\";  // Output: [3,3]\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "val-value-hierarchy"
       },
       {
         "id": "VAL-02",
         "label": "Explicit dtype conversion with shape preservation",
         "doc": "workflows",
         "description": "Cast a value to a requested data type while retaining its shape, or let binary operations produce a compatible result type. Unsupported casts and shape combinations fail explicitly instead of silently coercing.",
-        "example": {
-          "language": "cpp",
-          "code": "auto integers = grid->cast_as(snt::core::DataType::Integer32);\nauto shape = integers->get_shape();"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto integers = grid->cast_as(snt::core::DataType::Integer32);\n    std::cout << snt::val::to_string(integers->get_shape()) << \"\\n\";  // Output: [3,3]\n    std::cout << integers->to_string() << \"\\n\";  // Output: [[1, 2, 3], [4, 5, 6], [7, 8, 9]]\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "val-workflow-conversion"
       },
       {
         "id": "VAL-03",
         "label": "Array arithmetic and in-place updates",
         "doc": "workflows",
         "description": "Apply scalar-array and array-array arithmetic with shape checks. Operations return new owned values by default, while `math_*_equal` methods update storage in place for performance-sensitive kernels.",
-        "example": {
-          "language": "cpp",
-          "code": "auto shifted = grid->math_add(scalar.get());\ngrid->math_add_equal(scalar.get());"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto scalar = std::make_unique<snt::val::ArrayValueFloat64>(1.0);\n    auto shifted = grid->math_add(scalar.get());\n    grid->math_add_equal(scalar.get());\n    std::cout << shifted->to_string() << \"\\n\";  // Output: grid + scalar\n    std::cout << grid->to_string() << \"\\n\";     // Output: grid updated in place\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "val-workflow-arithmetic"
       },
       {
         "id": "VAL-04",
         "label": "Multidimensional slicing and inspection",
         "doc": "workflows",
         "description": "Select ranges from each array dimension and receive a new value with the reduced shape. Shape-aware access, iteration, and printing stay separate from the flattened storage representation.",
-        "example": {
-          "language": "cpp",
-          "code": "auto block = grid->slice({{0, 1}, {1, 2}});\nauto block_shape = block->get_shape();"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n#include <snt/val/to_string.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto block = grid->slice({{0, 1}, {1, 2}});\n    std::cout << snt::val::to_string(block->get_shape()) << \"\\n\";  // Output: [2,2]\n    std::cout << block->to_string() << \"\\n\";\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "val-workflow-slicing"
       },
       {
         "id": "VAL-05",
         "label": "Mathematical, comparison, and selection operations",
         "doc": "workflows",
         "description": "Apply element-wise trigonometry, exponential, logarithmic, root, absolute, power, min/max, comparison, logical, and where-selection operations. Results retain array shape and raise explicit VAL errors for unsupported type combinations.",
-        "example": {
-          "language": "cpp",
-          "code": "auto roots = grid->math_sqrt();\nauto selected = grid->where(mask.get(), fallback.get());"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    auto mask = std::make_unique<snt::val::ArrayValueBool>(\n        std::vector<bool>{true, false, true, false, true, false, true, false, true});\n    auto fallback = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{9, 8, 7, 6, 5, 4, 3, 2, 1},\n        snt::val::Array::ShapeType{3, 3});\n    auto roots = grid->math_sqrt();\n    auto selected = grid->where(mask.get(), fallback.get());\n    std::cout << roots->to_string() << \"\\n\";     // Output: square roots with shape [3,3]\n    std::cout << selected->to_string() << \"\\n\";  // Output: selected values with shape [3,3]\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "val-workflow-math"
       },
       {
         "id": "VAL-06",
         "label": "Shape-aware formatting and serialization",
         "doc": "workflows",
         "description": "Format scalars and nested arrays with shared precision, exponent, delimiter, and quoting controls. The same representation is used by PUQ and DIP when they render values for users and integrations.",
-        "example": {
-          "language": "cpp",
-          "code": "snt::core::StringFormatType format;\nformat.specifier = 'e';\nformat.valuePrecision = 4;\nstd::string text = grid->to_string(format);"
-        },
         "support": {
-          "cpp": "yes", "python": "no", "cli": "no", "cmake": "no"
-        }
+          "cpp": "yes",
+          "python": "no",
+          "cli": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <memory>\n#include <vector>\n#include <snt/core/string_format.h>\n#include <snt/val/values.h>\n\nint main() {\n    auto grid = std::make_unique<snt::val::ArrayValueFloat64>(\n        std::vector<double>{1, 2, 3, 4, 5, 6, 7, 8, 9},\n        snt::val::Array::ShapeType{3, 3}\n    );\n    snt::core::StringFormatType format;\n    format.specifier = 'e';\n    format.valuePrecision = 4;\n    std::string text = grid->to_string(format);\n    std::cout << text << \"\\n\";  // Output: 1.0000e+00 ...\n    return 0;\n}\n"
+          }
+        ],
+        "anchor": "val-workflow-formatting"
       }
     ]
   }

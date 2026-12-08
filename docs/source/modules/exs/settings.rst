@@ -1,3 +1,5 @@
+.. _exs-solver-settings:
+
 Solver settings
 ===============
 

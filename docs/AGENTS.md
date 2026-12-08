@@ -24,9 +24,10 @@ This file applies to `docs/` and all of its subdirectories.
 
 ## Follow the module-page pattern
 
-- Module documentation follows the PUQ and DIP pattern: `index.rst` contains
-  the module title, a short overview, bullet links to subpages, and a hidden
-  subpage toctree.
+- Matrix-backed module documentation follows the PUQ, MAT, DIP, API, EXS, and
+  VAL pattern: `index.rst` contains the module title, a concise purpose, a
+  runnable first example, guided entry links, common workflows, the feature
+  matrix, a limits summary, grouped topic links, and hidden subpage toctrees.
 - Keep detailed material in subpages under the module directory. Each subpage
   should have one page-level title.
 - Use a hidden toctree in the module index:
@@ -40,9 +41,10 @@ This file applies to `docs/` and all of its subdirectories.
      second-page
   ```
 
-- Do not place every major section in the module index. The Sphinx RTD sidebar
-  promotes page-level headings into navigation, which makes the sidebar list
-  section headings instead of subpage titles.
+- Do not turn the module index into a second manual. Use only the standardized
+  landing-page sections below; keep detailed material in subpages. The Sphinx
+  RTD sidebar promotes page-level headings into navigation, so avoid unrelated
+  extra sections.
 - Place the normal module-subpage toctree first, followed by the hidden
   interface toctree. List the Python, C ABI, Rust, WebAssembly, and
   command-line pages directly in the latter. The feature matrix links those
@@ -55,15 +57,21 @@ This file applies to `docs/` and all of its subdirectories.
   language bindings and application interfaces that directly support each
   module; do not force modules with smaller public surfaces to share PUQ's
   column set.
-- Keep the landing-page bullet menu to orientation links only: Concepts and
-  model, Getting started, and Limits and compatibility. Do not repeat detailed
-  topics or interfaces that the feature matrix already lists and links. Keep
-  those pages in the hidden toctree and reachable from their feature row.
+- `Start here` routes newcomers to the model, the first native example, and
+  the relevant language or application interfaces. Keep this list short; the
+  feature matrix remains the complete support overview. `Explore the module`
+  groups the remaining detailed topics by task area. Do not add a separate
+  `Interfaces` heading.
+- Consolidate overlapping pages within a module, not by renaming every module
+  to a shared page-name set. Keep module-specific canonical pages such as PUQ
+  `quantities`, MAT `model` and `usage`, and EXS `concepts`; move unique
+  material into those pages and update cross-references and feature-matrix
+  `doc` targets instead of leaving duplicate topic pages.
 
-The MAT module uses these subpages: `model` (Concepts and model), `usage`
-(Getting started), `workflows`, `matter`, and `limits`, plus the direct
-interface pages. Keep cross-references pointing to the relevant subpage when
-content moves.
+The MAT module uses these subpages: `model` (Concepts and model, including
+formula syntax, normalization, matter derivation, and typed records), `usage`
+(Getting started), `workflows`, and `limits`, plus the direct interface pages.
+Keep cross-references pointing to the relevant subpage when content moves.
 
 Every supported DIP binding page must describe DIPL developer-tool support:
 Python, C ABI, Rust, WebAssembly/JavaScript, and the CLI. State clearly which
@@ -72,39 +80,50 @@ C++ tools.
 
 ## Module page precedence
 
-Every module landing page follows the same ordered structure. The landing page
-is the overview; the remaining items are page-level links under the module
-directory, not headings that turn the module index into a second manual.
+Every matrix-backed module landing page follows the same ordered structure.
+The landing page is a guided overview; detailed material stays on page-level
+links under the module directory.
 
-1. `Overview` — purpose, scope, dependencies, the canonical C++ model, one
-   minimal example, and links to the pages below.
-2. `Concepts and model` — terminology, native object model, invariants,
-   defaults, and validation rules. This is the canonical C++ explanation, not a
-   binding guide.
-3. `Getting started` — the shortest complete native example and its build or
-   linkage prerequisite.
-4. `Workflows` — task-oriented examples showing how native calls compose. Each
-   example states the task, the calls, and the result.
-5. `Detailed topics` — module-specific pages grouped by functionality. These
-   carry the in-depth behavior, formats, persistence, tooling, and generated
-   outputs. Do not replace them with per-symbol inventories.
-6. `Worked examples` — optional longer end-to-end examples that are useful but
-   too large for the workflow page.
-7. `Limits and compatibility` — physical, semantic, persistence, platform, and
-   interface boundaries. This is always the last content page.
-8. `Feature matrix` — a generated comparison of implementation workflows and
+1. `Overview` — one short purpose-and-scope lead. State what the module adds
+   and whether the native C++ implementation is canonical. Do not front-load
+   internal architecture or a long feature inventory.
+2. `See it in action` — the smallest complete native example with its printed
+   or returned result as an inline `// Output:` or `# Output:` comment, plus a
+   link to the build recipe in `Getting started`.
+3. `Start here` — route newcomers to `Concepts and model`, `Getting started`,
+   and the relevant language or application interfaces.
+4. `Most common workflows` — a short bullet list. Make each task title the link
+   to the canonical `workflows` page or detailed topic that explains it; do not
+   append a repeated `Workflows` link after every item or reproduce the complete
+   examples.
+5. `Feature matrix` — a generated comparison of implementation workflows and
    language/application interface support. The stable feature IDs in its first
    column link to descriptions and examples below the table, and the interface
    columns link to their binding or integration page. Do not add a separate
    `Interfaces` heading or an interface landing page.
+6. `Limits and compatibility` — a short summary of the physical, semantic,
+   persistence, platform, or interface boundary and a link to the limits page.
+7. `Explore the module` — grouped links to the remaining detailed topics and
+   reference material. Do not repeat the entire getting-started or workflow
+   examples here.
 
-- Keep the page order consistent across PUQ, MAT, DIP, API, EXS, and VAL. A
-  module may omit an optional layer, but it must not move `Limits and
-  compatibility` or `Feature matrix` earlier.
-- PUQ uses `quantities` for Concepts and model, `getting-started`, `workflows`,
-  `calculation` and `conversion` for detailed topics, and `limits`.
-- MAT uses `model` for Concepts and model, `usage` for Getting started,
-  `workflows`, `matter` for detailed topics, and `limits`.
+- Keep this order consistent across PUQ, MAT, DIP, API, EXS, and VAL. A module
+  may adapt the content of `Start here` and `Explore the module`, but it must
+  keep `Most common workflows` immediately before `Feature matrix`.
+- Workflow pages and generated feature-matrix examples keep the expected result
+  in the same code block as an `// Output:` or `# Output:` comment. Do not add a
+  separate output-only block after each example.
+- When one feature has useful parallel examples for several languages or
+  application interfaces, keep them together in one tab group instead of
+  splitting the workflow across language pages. The generated feature detail
+  shows C++ first when it is available and then follows the matrix column
+  order. Interface pages still explain setup, limitations, and the complete
+  call surface for their own interface.
+- PUQ uses `quantities` for Concepts and model, including PUEL calculation and
+  conversion, plus `getting-started`, `workflows`, and `limits`.
+- MAT uses `model` for Concepts and model, including formula syntax,
+  normalization, matter semantics, and typed records, plus `usage`,
+  `workflows`, and `limits`.
 - DIP uses `concepts`, `getting-started`, `workflows`, `basic-usage` for the
   detailed parsing and environment topic, its project/inspection/persistence/
   generation/adapter/report/tooling pages, and `limits`.
@@ -112,25 +131,34 @@ directory, not headings that turn the module index into a second manual.
   pages as detailed topics, and `limits`. Its feature matrix links directly to
   the Python application API, command line, REST, MCP, and CMake guides; do not
   duplicate those guides as API-module subpages or add an `Interfaces` section.
-- A new detailed topic goes between `Workflows` and `Limits and compatibility`.
+- A new detailed topic is linked from `Explore the module`, added to the hidden
+  toctree, and given a feature-matrix row when it is a user-facing capability.
   Add a new interface to the hidden interface toctree and to the feature matrix
   catalog when it supports the module.
 
 ## Feature matrices
 
-- The PUQ, MAT, DIP, API, EXS, and VAL landing pages end with `Limits and
-  compatibility` followed by `Feature matrix`. The matrix gives users a quick
-  implementation-level comparison without duplicating DIPL or PUEL language
-  syntax.
+- The PUQ, MAT, DIP, API, EXS, and VAL landing pages place `Most common
+  workflows` immediately before `Feature matrix`, then summarize limits and
+  link to the remaining topics. The workflow list gives users a task-oriented
+  entry point, and the matrix gives a quick implementation-level comparison
+  without duplicating DIPL or PUEL language syntax.
 - The table is generated at build time by the `feature-matrix` directive from
   `docs/source/_data/feature_matrix.json`. Do not hand-maintain a rendered
   copy in the RST pages.
 - Keep each row focused on an end-to-end workflow and the value it adds, not on
   a symbol inventory. Use a stable module-prefixed ID such as `DIP-13`, link
   that ID to the description and minimal example under the table, and link the
-  description to the canonical Sphinx page that explains the feature. Cover
-  every user-facing capability that has its own detailed-topic page, including
-  DIP scientific file patterns and traceability.
+  description to the canonical Sphinx page that explains the feature. Show the
+  result as an `// Output:` or `# Output:` comment in that same example block.
+  Cover every user-facing capability that has its own detailed-topic page,
+  including DIP scientific file patterns and traceability.
+- A feature may use one `example` object or an `examples` array. Use `examples`
+  when the same workflow has parallel snippets for several interfaces; each
+  entry names its matrix `interface`, a Pygments `language`, and `code`. The
+  generated detail renders those entries in a `code-tabs` group with C++ as the
+  default when present. Keep one snippet per interface and do not duplicate a
+  snippet that adds no interface-specific detail.
 - Interface columns are module-specific. PUQ, MAT, and DIP cover the full set
   of language bindings (C++, Python, C ABI, Rust, WebAssembly/JavaScript) and
   application interfaces (CLI, GUI Viewer, REST, MCP, CMake). API covers C++,
@@ -154,7 +182,7 @@ directory, not headings that turn the module index into a second manual.
 
 ### Reduced modules
 
-CORE uses the same ordering with only the layers that apply:
+CORE is not feature-matrix-backed and keeps its reduced ordering:
 
 - CORE has `Overview` (the module index), `Concepts and model`, `Getting
   started`, `Workflows`, and `Limits and compatibility`. It does not expose
@@ -162,10 +190,11 @@ CORE uses the same ordering with only the layers that apply:
 - CORE ends with `Limits and compatibility`. Keep API-reference or example
   links inline in the relevant topic pages instead of creating a `References`
   landing section.
-- VAL and EXS are not reduced modules for matrix purposes: they retain their
-  native topic pages and end with a feature matrix whose columns are limited to
-  their actual public surfaces. EXS keeps `basic-usage` as the detailed
-  solver-and-composition-graph topic, not the first-run guide.
+- VAL and EXS are not reduced modules for matrix purposes: they use the guided
+  landing-page order and retain a feature matrix whose columns are limited to
+  their actual public surfaces. EXS keeps the detailed solver path and
+  composition-graph invariants in `concepts`; `workflows` holds the practical
+  evaluation and inspection tasks.
 
 ## Language specifications: scope and precedence
 

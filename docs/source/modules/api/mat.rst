@@ -35,6 +35,8 @@ with ``ENABLE_MAT=ON``, ``snt-api`` links ``snt-mat`` and the CLI links only
 ``snt-api``. When MAT is disabled, its facade source and CLI command are
 excluded and the command reports the required configuration option.
 
+.. _api-mat-json:
+
 JSON serialization for services
 -------------------------------
 

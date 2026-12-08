@@ -18,6 +18,74 @@ STATUS_LABELS = {
     "no": "—",
 }
 
+HASH_COMMENT_LANGUAGES = {
+    "bash", "console", "cmake", "python", "shell", "sh", "yaml", "toml",
+}
+
+LEGACY_INTERFACES = {
+    "bash": "cli",
+    "c": "c",
+    "console": "cli",
+    "cpp": "cpp",
+    "javascript": "web",
+    "python": "python",
+    "rust": "rust",
+    "shell": "cli",
+}
+
+
+def output_marker(language: str) -> str:
+    """Return the comment prefix used for example results."""
+
+    return "# Output:" if language in HASH_COMMENT_LANGUAGES else "// Output:"
+
+
+def validate_example(example, feature_id: str, module: str, interfaces, support):
+    """Validate one feature example and return its interface id."""
+
+    if not isinstance(example, dict) or set(example) != {"interface", "language", "code"}:
+        raise ValueError(
+            f"feature {feature_id!r} in {module!r} has an invalid example; "
+            "examples require interface, language, and code"
+        )
+    interface_id = example["interface"]
+    language = example["language"]
+    code = example["code"]
+    if interface_id not in interfaces:
+        raise ValueError(
+            f"feature {feature_id!r} in {module!r} uses an unknown example "
+            f"interface: {interface_id!r}"
+        )
+    if support.get(interface_id) == "no":
+        raise ValueError(
+            f"feature {feature_id!r} in {module!r} has an example for unsupported "
+            f"interface {interface_id!r}"
+        )
+    if not language or not isinstance(code, str) or not code.strip():
+        raise ValueError(
+            f"feature {feature_id!r} in {module!r} has an incomplete example"
+        )
+    if output_marker(language) not in code:
+        raise ValueError(
+            f"feature {feature_id!r} in {module!r} must include an Output: comment"
+        )
+    return interface_id
+
+
+def legacy_example(example, interface_ids):
+    """Adapt the single-example catalog shape to the shared example model."""
+
+    if not isinstance(example, dict) or set(example) != {"language", "code"}:
+        return None
+    interface_id = LEGACY_INTERFACES.get(example["language"], interface_ids[0])
+    if interface_id not in interface_ids:
+        interface_id = interface_ids[0]
+    return {
+        "interface": interface_id,
+        "language": example["language"],
+        "code": example["code"],
+    }
+
 
 class FeatureMatrixDirective(SphinxDirective):
     """Generate a module support table from ``_data/feature_matrix.json``."""
@@ -86,17 +154,13 @@ class FeatureMatrixDirective(SphinxDirective):
             feature_ids.append(feature_id)
             if not label or not doc or not description.strip():
                 raise self.error(f"feature matrix {module!r} has an incomplete feature")
-            if "example" in feature:
-                example = feature["example"]
-                if (
-                    not isinstance(example, dict)
-                    or set(example) != {"language", "code"}
-                    or not example["language"]
-                    or not example["code"].strip()
-                ):
-                    raise self.error(
-                        f"feature {feature_id!r} in {module!r} has an invalid example"
-                    )
+            anchor = feature.get("anchor")
+            if anchor is not None and (
+                not isinstance(anchor, str) or not anchor.strip()
+            ):
+                raise self.error(
+                    f"feature {feature_id!r} in {module!r} has an invalid anchor"
+                )
             missing = set(interface_ids) - set(support)
             extra = set(support) - set(interface_ids)
             if missing or extra:
@@ -109,6 +173,37 @@ class FeatureMatrixDirective(SphinxDirective):
                 raise self.error(
                     f"feature {feature_id!r} in {module!r} uses unknown statuses: {sorted(unknown)}"
                 )
+            if "example" in feature and "examples" in feature:
+                raise self.error(
+                    f"feature {feature_id!r} in {module!r} defines both example and examples"
+                )
+            examples = feature.get("examples")
+            if examples is not None:
+                if not isinstance(examples, list) or not examples:
+                    raise self.error(
+                        f"feature {feature_id!r} in {module!r} has invalid examples"
+                    )
+                seen_examples = set()
+                for example in examples:
+                    interface_id = validate_example(
+                        example, feature_id, module, interface_ids, support
+                    )
+                    if interface_id in seen_examples:
+                        raise self.error(
+                            f"feature {feature_id!r} in {module!r} repeats its "
+                            f"{interface_id!r} example"
+                        )
+                    seen_examples.add(interface_id)
+            elif "example" in feature:
+                adapted = legacy_example(feature["example"], interface_ids)
+                if adapted is None:
+                    raise self.error(
+                        f"feature {feature_id!r} in {module!r} has an invalid example"
+                    )
+                try:
+                    validate_example(adapted, feature_id, module, interface_ids, support)
+                except ValueError as error:
+                    raise self.error(str(error)) from error
         if len(feature_ids) != len(set(feature_ids)):
             raise self.error(f"feature matrix {module!r} repeats a feature id")
 
@@ -161,11 +256,18 @@ class FeatureMatrixDirective(SphinxDirective):
                 ".. rubric:: Feature details",
                 "",
                 "Each ID from the table identifies one implementation workflow, its user-facing",
-                "value, a canonical description, and, where useful, a minimal example.",
+                "value, a canonical description, and minimal examples with their results as",
+                "comments. When several interfaces expose the same workflow, the examples are",
+                "grouped in tabs.",
             ]
         )
 
         for feature in features:
+            anchor = feature.get("anchor")
+            if anchor:
+                detail_link = f"See :ref:`{feature['label']} <{anchor}>`."
+            else:
+                detail_link = f"See :doc:`{feature['label']} <{feature['doc']}>`."
             lines.extend(
                 [
                     "",
@@ -175,13 +277,32 @@ class FeatureMatrixDirective(SphinxDirective):
                     "",
                     feature["description"],
                     "",
-                    f"See :doc:`{feature['label']} <{feature['doc']}>`.",
+                    detail_link,
                 ]
             )
-            example = feature.get("example")
-            if example:
-                lines.extend(["", f".. code-block:: {example['language']}", ""])
-                lines.extend(f"   {line}" if line else "" for line in example["code"].splitlines())
+            examples = feature.get("examples")
+            if examples is None and "example" in feature:
+                examples = [legacy_example(feature["example"], interface_ids)]
+            if examples:
+                examples = sorted(
+                    examples, key=lambda example: interface_ids.index(example["interface"])
+                )
+                if len(examples) == 1:
+                    example = examples[0]
+                    lines.extend(["", f".. code-block:: {example['language']}", ""])
+                    lines.extend(
+                        f"   {line}" if line else "" for line in example["code"].splitlines()
+                    )
+                else:
+                    lines.extend(["", ".. code-tabs::", ""])
+                    for example in examples:
+                        label = interfaces[interface_ids.index(example["interface"])]["label"]
+                        lines.extend([f"   .. code-tab:: {label}", ""])
+                        lines.extend(
+                            f"      {line}" if line else ""
+                            for line in example["code"].splitlines()
+                        )
+                        lines.append("")
 
         container = nodes.Element()
         self.state.nested_parse(StringList(lines), self.content_offset, container)

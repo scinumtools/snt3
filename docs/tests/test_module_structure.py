@@ -9,6 +9,7 @@ import unittest
 MODULES = Path(__file__).resolve().parents[1] / 'source' / 'modules'
 FEATURE_CATALOG = Path(__file__).resolve().parents[1] / 'source' / '_data' / 'feature_matrix.json'
 FEATURE_MODULES = ('puq', 'mat', 'dip', 'api', 'exs', 'val')
+WORKFLOW_MODULES = FEATURE_MODULES + ('core',)
 LANGUAGE_INTERFACES = {'cpp', 'python', 'c', 'rust', 'web'}
 APPLICATION_INTERFACES = {'cli', 'viewer', 'rest', 'mcp', 'cmake'}
 
@@ -22,25 +23,19 @@ MODULE_INTERFACES = {
 }
 
 REQUIRED_FEATURE_DOCS = {
-    'puq': {'quantities', 'calculation', 'conversion'},
-    'mat': {'model', 'matter', 'workflows', 'limits'},
+    'puq': {'quantities'},
+    'mat': {'model', 'workflows', 'limits'},
     'dip': {
         'getting-started', 'basic-usage', 'inspection', 'persistence',
         'traceability', 'generation', 'patterns', 'adapters', 'report',
         '../../integrations/devtools',
     },
     'api': {'concepts', 'puq', 'mat', 'dip'},
-    'exs': {'basic-usage', 'operators-and-order', 'custom-operations', 'settings'},
+    'exs': {
+        'concepts', 'workflows', 'operators-and-order',
+        'custom-operations', 'settings',
+    },
     'val': {'concepts', 'workflows'},
-}
-
-MODULE_MENU_DOCS = {
-    'puq': ('quantities', 'getting-started', 'limits'),
-    'mat': ('model', 'usage', 'limits'),
-    'dip': ('concepts', 'getting-started', 'limits'),
-    'api': ('concepts', 'getting-started', 'limits'),
-    'exs': ('concepts', 'getting-started', 'limits'),
-    'val': ('concepts', 'getting-started', 'limits'),
 }
 
 MODULE_LEADS = {
@@ -51,6 +46,24 @@ MODULE_LEADS = {
     'exs': ('concepts', 'getting-started', 'workflows'),
     'val': ('concepts', 'getting-started', 'workflows'),
 }
+
+MODULE_START_DOCS = {
+    'puq': ('puq-concepts', 'puq-build-and-run'),
+    'mat': ('mat-model', 'mat-build-and-run'),
+    'dip': ('dip-concepts', 'dip-first-parse'),
+    'api': ('api-concepts', 'api-first-command'),
+    'exs': ('exs-concepts', 'exs-build-and-run'),
+    'val': ('val-concepts', 'val-build-and-run'),
+}
+
+MODULE_LANDING_SECTIONS = (
+    'See it in action',
+    'Start here',
+    'Most common workflows',
+    'Feature matrix',
+    'Limits and compatibility',
+    'Explore the module',
+)
 
 INTERFACE_PAGES = {
     'puq': ('python', 'c', 'rust', 'web', 'cli'),
@@ -63,6 +76,18 @@ REDUCED_MODULES = {
 }
 
 ADORNMENTS = '=-~^"\'`#*+:._'
+
+HASH_COMMENT_LANGUAGES = {'bash', 'cmake', 'console', 'python', 'shell', 'sh', 'yaml', 'toml'}
+LEGACY_EXAMPLE_INTERFACES = {
+    'bash': 'cli',
+    'c': 'c',
+    'console': 'cli',
+    'cpp': 'cpp',
+    'javascript': 'web',
+    'python': 'python',
+    'rust': 'rust',
+    'shell': 'cli',
+}
 
 
 def read_page(module, page):
@@ -114,15 +139,24 @@ def top_level_sections(text):
     return [title for title, level in sections(text) if level == 1]
 
 
-def menu_doc_links(text):
-    """Return menu links before the first hidden toctree."""
-
-    menu = text.split('.. toctree::', 1)[0]
-    return tuple(re.findall(r'^\* :doc:`[^<`]+<([^>]+)>`', menu, re.MULTILINE))
+def feature_examples(feature, interface_ids):
+    """Return examples in the shared interface-aware form."""
+    if 'example' in feature and 'examples' in feature:
+        raise AssertionError(f"{feature['id']} defines example and examples")
+    if 'examples' in feature:
+        return feature['examples']
+    if 'example' in feature:
+        example = feature['example']
+        return [{
+            'interface': LEGACY_EXAMPLE_INTERFACES.get(example['language'], interface_ids[0]),
+            'language': example['language'],
+            'code': example['code'],
+        }]
+    raise AssertionError(f"{feature['id']} has no example")
 
 
 class ModulePagePrecedenceTest(unittest.TestCase):
-    def test_matrix_modules_end_with_limits_then_feature_matrix(self):
+    def test_matrix_modules_use_guided_landing_page_order(self):
         for module in FEATURE_MODULES:
             with self.subTest(module=module):
                 text = read_page(module, 'index')
@@ -131,11 +165,21 @@ class ModulePagePrecedenceTest(unittest.TestCase):
                 self.assertGreaterEqual(len(trees), 1)
                 self.assertEqual(trees[0][:len(lead)], lead)
                 self.assertEqual(trees[0][-1], 'limits')
-                self.assertIn(':doc:`Limits and compatibility <limits>`', text)
-                self.assertEqual(top_level_sections(text)[-1], 'Feature matrix')
+                self.assertRegex(
+                    text,
+                    r':doc:`Limits and compatibility\s+<limits>`',
+                )
+                self.assertEqual(
+                    top_level_sections(text),
+                    list(MODULE_LANDING_SECTIONS),
+                )
+                self.assertIn('.. code-block:: cpp', text)
+                self.assertIn('// Output:', text)
+                for target in MODULE_START_DOCS[module]:
+                    self.assertIn(f':ref:`', text)
+                    self.assertIn(f'<{target}>', text)
                 self.assertNotIn('Interfaces', top_level_sections(text))
                 self.assertIn(f'.. feature-matrix:: {module}', text)
-                self.assertEqual(menu_doc_links(text), MODULE_MENU_DOCS[module])
                 if module in INTERFACE_PAGES:
                     expected = tuple(
                         f'interfaces/{page}' for page in INTERFACE_PAGES[module]
@@ -143,6 +187,18 @@ class ModulePagePrecedenceTest(unittest.TestCase):
                     self.assertEqual(trees[-1], expected)
                 else:
                     self.assertEqual(len(trees), 1)
+
+    def test_workflow_examples_show_inline_output(self):
+        pattern = re.compile(
+            r'\.\. code-block:: (?:cpp|python)\n\n((?:   .*\n|\n)+)'
+        )
+        for module in WORKFLOW_MODULES:
+            with self.subTest(module=module):
+                text = read_page(module, 'workflows')
+                blocks = pattern.findall(text)
+                self.assertTrue(blocks)
+                for index, block in enumerate(blocks, 1):
+                    self.assertIn('Output:', block, (module, index))
 
     def test_reduced_modules_end_with_limits(self):
         for module, lead in REDUCED_MODULES.items():
@@ -160,6 +216,23 @@ class ModulePagePrecedenceTest(unittest.TestCase):
 
 
 class FeatureMatrixCatalogTest(unittest.TestCase):
+    def test_feature_anchors_point_to_their_documented_pages(self):
+        labels = {}
+        for path in (Path(__file__).resolve().parents[1] / 'source').rglob('*.rst'):
+            text = path.read_text(encoding='utf-8')
+            for label in re.findall(r'^\.\. _([A-Za-z0-9-]+):\s*$', text, re.M):
+                labels.setdefault(label, []).append(path.resolve())
+        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        for module, spec in catalog.items():
+            for feature in spec['features']:
+                anchor = feature.get('anchor')
+                if not anchor:
+                    continue
+                with self.subTest(module=module, feature=feature['id']):
+                    self.assertIn(anchor, labels)
+                    page = (MODULES / module / feature['doc']).with_suffix('.rst').resolve()
+                    self.assertIn(page, labels[anchor])
+
     def test_catalog_defines_complete_checked_matrices(self):
         catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
         self.assertEqual(set(catalog), set(FEATURE_MODULES))
@@ -202,6 +275,26 @@ class FeatureMatrixCatalogTest(unittest.TestCase):
                     self.assertTrue(path.is_file(), path)
                     feature_docs.add(feature['doc'])
                     self.assertEqual(set(feature['support']), set(interface_ids))
+                    examples = feature_examples(feature, interface_ids)
+                    self.assertTrue(examples)
+                    seen_example_interfaces = set()
+                    for example in examples:
+                        self.assertEqual(
+                            set(example), {'interface', 'language', 'code'}
+                        )
+                        self.assertIn(example['interface'], interface_ids)
+                        self.assertNotEqual(feature['support'][example['interface']], 'no')
+                        self.assertNotIn(example['interface'], seen_example_interfaces)
+                        seen_example_interfaces.add(example['interface'])
+                        marker = (
+                            '# Output:'
+                            if example['language'] in HASH_COMMENT_LANGUAGES
+                            else '// Output:'
+                        )
+                        self.assertIn(marker, example['code'])
+                        if example['language'] == 'cpp':
+                            self.assertIn('#include', example['code'], feature['id'])
+                            self.assertIn('int main(', example['code'], feature['id'])
                     self.assertLessEqual(
                         set(feature['support'].values()),
                         {'yes', 'partial', 'no'},

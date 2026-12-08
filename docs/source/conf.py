@@ -64,6 +64,7 @@ extensions = [
    'breathe_workarounds',
    'cpp_topics',
    'feature_matrix',
+   'code_tabs',
 ]
 
 sys.path.insert(0, os.path.join(_docs_root, 'docs', 'source', '_ext'))

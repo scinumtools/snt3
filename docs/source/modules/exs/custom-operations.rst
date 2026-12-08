@@ -1,3 +1,5 @@
+.. _exs-custom-atoms:
+
 Custom atoms and operations
 ===========================
 
@@ -67,6 +69,8 @@ The :doc:`EXS examples <../../examples/exs>` also show arrays
 (``ArraySolver``) and atoms that own ``std::unique_ptr`` values
 (``UniquePtrSolver``). See :doc:`Solver settings <settings>` for passing
 application data to atom parsing and operators.
+
+.. _exs-variable-arity:
 
 Named functions with variable arity
 -----------------------------------

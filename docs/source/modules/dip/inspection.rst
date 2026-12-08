@@ -14,6 +14,8 @@ work across separate evaluations, so they are independent of ``Inspector``.
 The tables below show which operation to use; the following sections give
 short C++ examples.
 
+.. _dip-inspection-quick-reference:
+
 Inspection quick reference
 --------------------------
 
@@ -29,6 +31,8 @@ only if you need them:
 The first ``true`` records dependencies; the second retains original array and
 table blocks. The examples use illustrative paths. ``other`` means a second
 environment; ``source``, ``overrides``, and ``error`` stand for caller inputs.
+
+.. _dip-inspection-find-path:
 
 Find a path
 ~~~~~~~~~~~
@@ -54,6 +58,8 @@ Find a path
    * - :cpp:func:`view.capabilities("physics.speed") <snt::dip::Inspector::capabilities>`
      - Reports which views a path supports: value, children, source, array,
        table, or graph. Use it to choose relevant actions in a UI.
+
+.. _dip-inspection-read-values:
 
 Read values and data
 ~~~~~~~~~~~~~~~~~~~~
@@ -82,6 +88,12 @@ Read values and data
      - Returns the original array or table text when a live parse retained
        it. Use to show input beside evaluated data; :cpp:func:`view.block_inputs <snt::dip::Inspector::block_inputs>`
        lists all retained blocks.
+   * - :cpp:func:`view.records(query) <snt::dip::Inspector::records>`
+     - Reads selected fields from map or list collection items. Use it for
+       tables, exports, and shell-friendly rows; :cpp:func:`view.records_text <snt::dip::Inspector::records_text>`
+       formats selected scalar fields as TSV or NUL-separated text.
+
+.. _dip-inspection-explain:
 
 Explain a value
 ~~~~~~~~~~~~~~~
@@ -113,6 +125,8 @@ Explain a value
      - Accesses recorded reads. The graph also exposes reverse references,
        evaluation history, and expression trees for calculation tracing.
 
+.. _dip-inspection-schemas:
+
 Browse reusable schemas
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -136,6 +150,8 @@ order and distinguish schemas inherited by collection items from explicit
 ones. Loaded DIPH5 snapshots have ``definitions_available == false`` and
 ``applications_complete == false``: only retained effective associations can
 be reconstructed, without application origins or inheritance flags.
+
+.. _dip-inspection-check-change:
 
 Check a proposed change
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -164,6 +180,8 @@ The examples in this section assume the ``env`` and ``view`` created above
 and ``#include <snt/dip/inspect/inspector.h>``. Paths are illustrative;
 use paths defined by your own DIPL input.
 
+.. _dip-inspection-open-artifact:
+
 Open and reload an artifact
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -186,6 +204,8 @@ input loads successfully. Pass recording options again when reloading a live
 parse: ``reload_artifact(env, "DIPfile", true, true)`` retains its dependency
 graph and original input blocks. A loaded DIPH5 snapshot uses the graph saved
 in the file.
+
+.. _dip-inspection-traverse:
 
 Find values and traverse groups
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -211,6 +231,8 @@ A ``?`` query selects all values; ``?physics.`` selects a subtree. Selection
 returns independent node snapshots, while cursors read the environment.
 See :doc:`Parsing and environments <basic-usage>` for tag-filter and collection examples.
 
+.. _dip-inspection-owned-values:
+
 Inspect owned values
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -235,6 +257,8 @@ override in evaluation order. Modifications ignored because of an override
 are omitted. ``speed.contributing_schema`` identifies the schema that supplied
 a value when known. A DIPH5 environment exposes only provenance retained in
 its snapshot.
+
+.. _dip-inspection-source-locations:
 
 Locate source declarations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -320,6 +344,42 @@ on each column path. :cpp:func:`Inspector::tables <snt::dip::Inspector::tables>`
 
 Table identity is retained in DIPH5 files produced by this version.
 
+.. _dip-inspection-records:
+
+Query collection records
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+:cpp:func:`Inspector::records <snt::dip::Inspector::records>` turns map or list
+collection items into typed rows. Select relative field paths in output order
+and repeat filters to require matching scalar string fields. Missing selected
+fields are empty; a missing filter field does not match. ``offset`` and
+``limit`` page through results, with a default limit of 100 for typed results.
+
+.. code-block:: cpp
+
+   #include <iostream>
+   #include <snt/dip/inspect/inspector.h>
+
+   snt::dip::RecordQuery query;
+   query.collection = "persons";
+   query.filters = {{"city", "Prague"}};
+   query.fields = {"name", "age"};
+
+   const auto rows = view.records(query);
+   std::cout << rows.total << " matching records\n";
+   std::cout << view.records_text(query, snt::dip::RecordFormat::Tsv, true);
+   // Output:
+   // 1 matching records
+   // name\tage
+   // Ada\t36
+
+``records_text`` supports TSV and NUL-separated output, rejects array-valued
+fields, and validates the complete output before returning it. Headers are
+available only for TSV. Set ``query.limit = std::nullopt`` to export every
+matching row. The same query is available from ``snt dip records`` and the MCP
+``dipl_records`` tool; the Python, C, Rust, and Web bindings do not expose the
+record-query API and should use those interfaces instead.
+
 Check available views
 ~~~~~~~~~~~~~~~~~~~~~
 
@@ -340,6 +400,8 @@ another value references it. ``sourceEditable`` and ``directlyWritable``
 remain false.
 
 .. _cpp-semantic-interface:
+
+.. _dip-inspection-describe:
 
 Describe one path or search for descriptions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -363,6 +425,8 @@ Descriptions separate enforced options and conditions from advisory metadata.
 They report source-text and dependency-graph availability. List results omit
 value content by default. A ``default`` is not separately evaluated; use a
 preview for a baseline comparison.
+
+.. _dip-inspection-override-contract:
 
 Check an override target
 ~~~~~~~~~~~~~~~~~~~~~~~~
@@ -388,6 +452,8 @@ missing schema or mismatched selector yields ``Unavailable`` and a stable
 ``reason``. New child values cannot be targeted directly; create their item
 group first. Contracts are static and may become stale if the input changes.
 Use preview to validate proposed values, item children, and dependencies.
+
+.. _dip-inspection-preview:
 
 Preview an override
 ~~~~~~~~~~~~~~~~~~~
@@ -415,6 +481,8 @@ Preview writes no project or generated output files. A DIPH5 snapshot can be
 described, but cannot be a preview input. Results require stable source files
 and pure host callbacks across the two evaluations.
 
+.. _dip-inspection-compare:
+
 Compare evaluated environments
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -433,6 +501,8 @@ rendered as bounded text.
 
 See :ref:`DIPH5 comparison <dip-diph5-comparison>` for comparison scopes and array
 difference semantics.
+
+.. _dip-inspection-dependencies:
 
 Capture dependency events
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -462,6 +532,8 @@ text when present. Node IDs use ``?path`` for the current environment and
 ``source?path`` for imports; branch decisions use ``#case:N``. A value
 event's ``controlled_by`` identifies active decisions that selected it.
 Imported values retain a link to their source-qualified original.
+
+.. _dip-inspection-neighborhood:
 
 Inspect a dependency neighborhood
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

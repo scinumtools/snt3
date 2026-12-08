@@ -59,6 +59,13 @@ for typed scalars and arrays, [CORE](https://scinumtools.github.io/snt3/modules/
 for shared utilities, and [API](https://scinumtools.github.io/snt3/modules/api/index.html)
 for application commands and services.
 
+Start from any [module landing page](https://scinumtools.github.io/snt3/modules/index.html).
+Each one opens with a runnable native example, common workflows, and an
+implementation feature matrix. The matrix shows whether a feature is complete,
+restricted, or unavailable through C++, Python, C, Rust,
+WebAssembly/JavaScript, the CLI, GUI Viewer, REST, MCP, and CMake, with
+anchored details and examples below the table.
+
 Use the native [C++17 APIs](https://scinumtools.github.io/snt3/api/index.html),
 [Python](https://scinumtools.github.io/snt3/modules/dip/interfaces/python.html),
 [Rust](https://scinumtools.github.io/snt3/modules/dip/interfaces/rust.html),
@@ -85,7 +92,7 @@ These generated files can be used without a DIPL parser at runtime.
 - **Turn a data file into a checkable specification.** Extract an HDF5 or NetCDF-4 file's structure as an editable DIPL pattern, then validate other files against it. [Patterns](https://scinumtools.github.io/snt3/modules/dip/patterns.html).
 - **Get a setup questionnaire or form from the same model.** Mark selected parameters with `!setup`; the CLI and viewer use their descriptions, options, units, and validation rules. [Guide](https://scinumtools.github.io/snt3/integrations/viewer.html#guided-setup) · [Example](examples/dip/GuidedSetup).
 - **Review a change before applying it.** Preview overrides, compare evaluated values, and trace recorded dependencies back to source declarations. [Guide](https://scinumtools.github.io/snt3/modules/dip/inspection.html) · [Example](examples/dip/InspectionGraph).
-- **Bring scientific data into parameter expressions.** Explicitly load `materials` or `hdf5` functions to derive settings from material properties, datasets, or attributes. [Function collections](https://scinumtools.github.io/snt3/modules/dip/basic-usage.html#function-collections).
+- **Bring scientific data into parameter expressions.** Explicitly load `materials` or `hdf5` functions to derive settings from material properties, datasets, or attributes. [Function collections](https://scinumtools.github.io/snt3/modules/dip/basic-usage.html#dip-function-collections).
 - **Keep the inputs with the experiment.** DIPH5 stores exact contributing DIPL source bytes, ordered overrides, and evaluated values, with optional execution and result records. [Guide](https://scinumtools.github.io/snt3/modules/dip/persistence.html) · [Example](examples/dip/DIPH5Experiment).
 - **Generate the parameter documentation from the evaluated model.** Export reports with values, units, constraints, overrides, and provenance to HTML, PDF, TeX, Markdown, and other formats. [Guide](https://scinumtools.github.io/snt3/modules/dip/report.html) · [Example](examples/dip/CreateReport).
 

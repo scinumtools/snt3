@@ -1,3 +1,5 @@
+.. _puq-concepts:
+
 Concepts and model
 ==================
 
@@ -5,6 +7,8 @@ PUQ represents a numerical value, optional uncertainty, and physical units as
 one ``Quantity``. Units stay attached to the value while it is passed through
 calculations, so incompatible additions and subtractions are rejected instead
 of silently combining unrelated dimensions.
+
+.. _puq-constructing-quantities:
 
 Constructing quantities
 -----------------------
@@ -31,6 +35,8 @@ estimate:
 PUQ retains uncertainty and units in the resulting quantity. Values may also
 be arrays; their shape is preserved by quantity operations and conversions.
 
+.. _puq-dimensional-arithmetic:
+
 Dimensional arithmetic
 ----------------------
 
@@ -47,6 +53,126 @@ The first result has area dimensions. The second is valid because metres and
 centimetres are compatible; PUQ performs the necessary conversion. Adding a
 mass to a length instead raises a PUQ error. The complete C++ declarations are
 in the :doc:`PUQ C++ API <../../api/cpp/puq/quantities>`.
+
+.. _puq-calculation:
+
+PUEL calculation
+----------------
+
+PUEL is the Physical Units Expression Language used by PUQ to describe
+quantities, units, arithmetic, and supported mathematical operations. The
+``Calculator`` evaluates a PUEL expression and returns its typed ``Quantity``
+result.
+
+.. _puq-evaluating-expressions:
+
+Evaluating an expression
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+Create a calculator when an application needs to evaluate user input or a
+configuration expression at run time:
+
+.. code-block:: cpp
+
+   #include <snt/puq/calc/calculator.h>
+
+   snt::puq::Calculator calculator;
+   snt::puq::Quantity speed = calculator.eval("12*km / 3*h").value;
+
+Expressions may combine compatible quantities. PUQ evaluates their numerical
+operations and derives the output dimensions, while retaining any uncertainty
+information carried by the inputs.
+
+.. _puq-parsing-unit-expressions:
+
+Parsing unit expressions
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+When only a unit expression must be parsed or inspected, use the
+``UnitSolver``. It is useful for validating a unit supplied independently of a
+quantity value:
+
+.. code-block:: cpp
+
+   #include <snt/puq/solver/unit_solver.h>
+
+   snt::puq::UnitSolver solver;
+   auto unit = solver.eval("kg*m/s2");
+
+The :doc:`PUEL specification <../../puel/index>` defines the language in
+detail. For command-oriented C++ evaluation, formatting, and inspection, see
+the :ref:`PUQ command guide <module-api-puq>`.
+
+.. _puq-conversion:
+
+Conversion and unit systems
+---------------------------
+
+Conversion creates a new ``Quantity`` expressed in target units. The original
+quantity remains unchanged, which makes it safe to retain both a canonical
+calculation value and a display-specific representation.
+
+.. _puq-compatible-conversions:
+
+Converting compatible quantities
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Pass a target unit expression to ``Quantity::convert()``:
+
+.. code-block:: cpp
+
+   #include <snt/puq/quantity.h>
+
+   snt::puq::Quantity distance("US_mi");
+   snt::puq::Quantity distance_km = distance.convert("km");
+
+The target must be dimensionally compatible with the source. PUQ reports an
+error instead of converting, for example, a length to seconds. The same method
+can convert derived units such as speed, energy, or pressure.
+
+.. _puq-system-conversions:
+
+Systems and contextual conversions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+PUQ supports SI, US customary, ESU, and other registered unit systems. Most
+conversions can infer all required information from the source and target
+units. Some cross-system conversions need an explicit physical-quantity
+context; the ``convert`` overload accepts a target system and quantity name
+for that case.
+
+The active ``UnitSystem``, its nested contexts, and custom-unit definitions
+belong to the calling thread. Each new thread starts in SI. A context opened
+in one thread does not change conversions in another; create and close nested
+contexts on the same thread, and register required custom units in that thread.
+Unit-expression caches and calculator solvers are also per thread. Built-in
+unit definitions are shared for reading.
+
+The command-oriented C++ API supports selectable systems, formatted output,
+and unit-definition lists. See :doc:`PUQ systems API
+<../../api/cpp/puq/systems>` for the C++ system and conversion classes.
+
+.. _puq-unit-catalogs:
+
+Unit catalogs and reporting
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Unit catalogs expose registered systems, base and derived units, prefixes,
+constants, and physical quantities for help output, validation, and generated
+interfaces. The C++ listing helpers return formatted text or JSON:
+
+.. code-block:: cpp
+
+   #include <snt/puq/lists.h>
+
+   std::string table = snt::puq::lists::derived_units();
+   std::string json = snt::puq::lists::unit_systems(true);
+
+The Python binding exposes the same catalogs as ``scinumtools3.puq.lists``,
+and the CLI provides the ``snt puq list`` commands. See the
+:doc:`command guide <interfaces/cli>` for interface-specific examples.
+
+.. _puq-distribution-uncertainty:
 
 Distribution-aware uncertainty (opt in)
 ---------------------------------------

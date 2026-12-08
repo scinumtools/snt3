@@ -3,6 +3,8 @@
 Getting started
 ===============
 
+.. _api-first-command:
+
 Native example
 --------------
 
@@ -28,6 +30,8 @@ records. The supplied density and volume determine a mass of 1000 grams.
 PUQ and DIP command examples are covered in :doc:`workflows`, including their
 source-checkout header prerequisites.
 
+.. _api-build-and-run:
+
 Build and run
 -------------
 
@@ -46,23 +50,14 @@ the same directory:
    target_compile_features(application PRIVATE cxx_std_17)
    target_link_libraries(application PRIVATE snt-api)
 
-Configure with the installed package prefix, build, and run:
-
-.. code-block:: console
-
-   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/snt
-   cmake --build build
-   ./build/application
+Configure, build, and run with the :ref:`CMake consumer recipe
+<cmake-consumer>`.
 
 Expected output:
 
 .. code-block:: text
 
    1e3*g
-
-Replace ``/path/to/snt`` with the installation prefix; omit that option if
-CMake already finds SNT. C is enabled for discovery of HDF5 in packages built
-with DIP support. See :ref:`cmake-consumer` for package discovery details.
 
 Continue with :doc:`Workflows <workflows>` for MAT and DIP commands, or go
 directly to the detailed :doc:`PUQ commands <puq>`, :doc:`MAT commands <mat>`,

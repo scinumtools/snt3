@@ -7,6 +7,8 @@ MAT is a composition and matter calculator, not a general-purpose chemistry
 engine. The following assumptions define the supported model; the reference
 data and calculation details remain below.
 
+.. _mat-ionization-corrections:
+
 Compiled reference data
 -----------------------
 

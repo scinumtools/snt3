@@ -6,6 +6,8 @@ diagnostics, generated documentation, and persisted DIPH5 metadata point to a
 specific origin without depending on a filesystem path or on the formatting of
 the original DIPL text.
 
+.. _dip-traceability-sources:
+
 Sources
 -------
 
@@ -29,6 +31,8 @@ the exact source bytes parsed by DIP. The records are available through
 ``environment.get_source_manifest()`` and
 ``environment.get_source_info(name)``.
 
+.. _dip-traceability-constructs:
+
 Registered constructs
 ---------------------
 
@@ -50,6 +54,8 @@ is the parser root: ``DIP0_UNIT0``.
 ``environment.get_trace_manifest()`` returns :cpp:struct:`snt::dip::TraceInfo`
 records with an ``id``, public ``name``, and ``kind``. The current kinds are
 ``unit``, ``schema``, ``function_value``, and ``function_nodes``.
+
+.. _dip-traceability-persistence:
 
 DIPH5 persistence
 -----------------

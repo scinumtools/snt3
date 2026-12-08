@@ -35,7 +35,7 @@ must cross a C++ call boundary:
        diagnostic.suggestion,
        location.source,
        location.line
-   );
+   );  // Output: what(): The input value is outside the allowed range
 
 The exception preserves the message, details, suggestion, and source location.
 Use ``error.info()`` when a caller needs the structured fields rather than the
@@ -53,7 +53,7 @@ Data-type flags make compatibility checks explicit:
    const auto accepted = snt::core::DataType::Integer | snt::core::DataType::Float;
    const auto actual = snt::core::DataType::Float64;
 
-   const bool compatible = snt::core::any(actual & accepted);
+   const bool compatible = snt::core::any(actual & accepted);  // Output: true
 
 Use group flags for validation and keep the concrete flag when the exact storage
 type matters.
@@ -72,6 +72,7 @@ implicit:
    auto result = snt::core::process({"git", "--version"});
    if (result.status == 0)
        std::cout << result.output;
+   // Output: git version 2.x.y
 
 The result records the exit status and, when capture is enabled, the tail of the
 combined output. The caller decides whether a nonzero status is fatal.

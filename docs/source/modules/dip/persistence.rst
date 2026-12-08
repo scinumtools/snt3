@@ -16,6 +16,8 @@ remains available for interpretation or migration with an older reader.
 The recommended filename extension is ``.diph5``; the root attributes identify
 the format, not the filename.
 
+.. _dip-persistence-saving:
+
 Saving and loading
 ------------------
 
@@ -40,6 +42,8 @@ overrides. Source extraction uses generated filenames within the destination
 you choose; it does not write to paths supplied by the archive. See the
 `canonical DIPH5 v3 specification <https://github.com/scinumtools/snt3/blob/main/docs/diph5/specification.md>`_
 for the on-disk layout and validation rules.
+
+.. _dip-persistence-freshness:
 
 Snapshot freshness
 ------------------
@@ -71,6 +75,8 @@ is safe to reuse the snapshot without checking overrides and runtime
 compatibility. The resolved-configuration fingerprint described below checks
 the integrity of the archived configuration, not freshness against changed
 inputs.
+
+.. _dip-persistence-experiments:
 
 DIPH5 v3 experiments
 --------------------

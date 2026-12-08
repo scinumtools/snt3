@@ -3,9 +3,9 @@
   const destinations = {
     model: "model.html#model",
     "formula-syntax": "model.html#formula-syntax",
-    normalization: "matter.html#normalization",
-    "matter-semantics": "matter.html#matter-semantics",
-    "typed-results": "matter.html#typed-results",
+    normalization: "model.html#normalization",
+    "matter-semantics": "model.html#matter-semantics",
+    "typed-results": "model.html#typed-results",
     "standalone-use": "usage.html#standalone-use",
     "application-facade-python-and-cli": "workflows.html#use-the-application-facade",
     "physical-assumptions-and-limits": "limits.html",

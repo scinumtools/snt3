@@ -1,6 +1,7 @@
 """Compile documented first-run examples against the public C++ headers."""
 
 from pathlib import Path
+import json
 import os
 import re
 import shlex
@@ -11,7 +12,9 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
+FEATURE_CATALOG = ROOT / 'docs/source/_data/feature_matrix.json'
 COMPILER = shlex.split(os.environ.get('CXX', 'c++'))
+C_COMPILER = shlex.split(os.environ.get('CC', 'cc'))
 
 
 def cpp_blocks(page):
@@ -30,10 +33,26 @@ class NativeExampleTest(unittest.TestCase):
             source.write_text(code + '\n')
             result = subprocess.run(
                 COMPILER + ['-std=c++17', '-fsyntax-only',
-                            '-I' + str(ROOT / 'include'), str(source)],
+                            '-I' + str(ROOT / 'include'),
+                            '-I' + str(ROOT / 'src'), str(source)],
                 text=True, capture_output=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_feature_matrix_cpp_examples(self):
+        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        for module, spec in catalog.items():
+            for feature in spec['features']:
+                examples = feature.get('examples')
+                if examples is None:
+                    continue
+                for example in examples:
+                    if example['language'] != 'cpp':
+                        continue
+                    with self.subTest(module=module, feature=feature['id']):
+                        self.assertIn('#include', example['code'])
+                        self.assertIn('int main(', example['code'])
+                        self.compile(example['code'])
 
     def test_getting_started_examples(self):
         for module in ('core', 'val', 'exs', 'puq', 'mat', 'dip', 'api'):
@@ -53,6 +72,38 @@ class NativeExampleTest(unittest.TestCase):
         settings = block.split('snt::exs::Solver<', 1)[0]
         self.compile('#include <snt/exs/settings.h>\n' + settings
                      + '\nint main() {}')
+
+
+@unittest.skipUnless(C_COMPILER and shutil.which(C_COMPILER[0]),
+                     'A C11 compiler is required')
+class CExampleTest(unittest.TestCase):
+    def test_feature_matrix_c_examples(self):
+        catalog = json.loads(FEATURE_CATALOG.read_text(encoding='utf-8'))
+        for module, spec in catalog.items():
+            for feature in spec['features']:
+                for example in feature.get('examples', []):
+                    if example['language'] != 'c':
+                        continue
+                    with self.subTest(module=module, feature=feature['id']):
+                        self.assertIn('#include', example['code'])
+                        self.assertIn('int main(', example['code'])
+                        with tempfile.TemporaryDirectory() as temporary:
+                            source = Path(temporary) / 'main.c'
+                            source.write_text(example['code'] + '\n')
+                            result = subprocess.run(
+                                C_COMPILER + [
+                                    '-std=c11', '-fsyntax-only',
+                                    '-I' + str(ROOT / 'bindings/c/include'),
+                                    '-I' + str(ROOT / 'include'),
+                                    '-I' + str(ROOT / 'src'),
+                                    str(source),
+                                ],
+                                text=True, capture_output=True,
+                            )
+                            self.assertEqual(
+                                result.returncode, 0,
+                                result.stdout + result.stderr,
+                            )
 
 
 if __name__ == '__main__':

@@ -7,6 +7,8 @@ environment. It is itself ordinary DIPL: the project loader supplies the
 schemas for its six lists and its optional ``format`` group, then parses the
 file with the standard DIP parser.
 
+.. _dip-project-start:
+
 Start a project
 ---------------
 
@@ -20,6 +22,8 @@ to overwrite either file if it already exists.
    $ cd my-project
    $ snt dip init
    $ snt dip parse --project DIPfile --print
+
+.. _dip-project-format:
 
 Project format
 --------------
@@ -115,6 +119,8 @@ when applicable, and the DIPfile source and line. These entries are not stored
 in a DIPH5 snapshot. The command-line ``--project`` option cannot be
 combined with individual ``--input`` arguments or a DIPH5 ``--load`` command.
 
+.. _dip-project-using:
+
 Using projects
 --------------
 
@@ -124,6 +130,8 @@ respective interfaces: :doc:`C++ parsing and environments <basic-usage>`,
 :doc:`the Python binding <../../integrations/python>`, :doc:`the C bindings
 <../../integrations/c>`, and the command-oriented :ref:`C++ API
 <module-api-dip>`.
+
+.. _dip-project-bundles:
 
 Static browser bundles
 ----------------------

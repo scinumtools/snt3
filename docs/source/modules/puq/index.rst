@@ -3,35 +3,43 @@
 PUQ — Physical Units and Quantities
 -----------------------------------
 
-The ``PUQ`` (Physical Units and Quantities) module extends the numerical
-foundation with physical dimensions, units, and uncertainties. It provides
-representations of physical quantities and supports unit conversion,
-dimensional analysis, arithmetic, uncertainty propagation, and unit-aware
-expressions.
+PUQ adds physical dimensions, units, and uncertainties to numerical work, so a
+value keeps its meaning as it is converted, combined, stored, or inspected.
+Use it when units must remain part of the data rather than metadata maintained
+separately by the application. The native C++ implementation is canonical; the
+language bindings and application interfaces expose it according to the
+support matrix below.
 
-PUQ supports multiple unit systems, including SI, US customary, and
-electrostatic (ESU) systems, together with unit prefixes and conversions
-between compatible units. Physical quantities can therefore retain their
-units and associated uncertainty throughout calculations rather than
-treating them as external metadata.
+See it in action
+~~~~~~~~~~~~~~~~
 
-PUQ is closely connected to PUEL (Physical Units Expression Language),
-which provides a formal language for describing physical quantities and
-unit expressions. The PUQ unit solver and calculator are built on the
-``EXS`` expression-solving infrastructure, allowing unit expressions and
-calculations to be parsed and evaluated using the same general mechanism
-as other SciNumTools expression languages.
+Construct a quantity in metres and convert it to centimetres:
 
-* :doc:`Concepts and model <quantities>` — the quantity, dimension, arithmetic,
-  array, and uncertainty model.
-* :doc:`Getting started <getting-started>` — construct, convert, and format a
-  first native quantity.
-* :doc:`Limits and compatibility <limits>` — dimensional, uncertainty, array,
-  and interface boundaries.
+.. code-block:: cpp
 
-Calculation, conversion, workflows, arrays, uncertainty, and unit catalogs are
-compared by interface in the :ref:`feature matrix <puq-feature-matrix>` below;
-each feature link opens its detailed topic.
+   #include <iostream>
+   #include <snt/puq/quantity.h>
+
+   int main() {
+       snt::puq::Quantity length(2.5, "m");
+       std::cout << length.convert("cm").to_string() << "\n";  // Output: 250*cm
+       return 0;
+   }
+
+See :ref:`Build and run <puq-build-and-run>` for the complete CMake recipe.
+
+Start here
+~~~~~~~~~~
+
+- :ref:`Understand the model <puq-concepts>` — dimensions, quantities,
+  arithmetic, calculation, conversion, arrays, and uncertainty.
+- :ref:`Build the first C++ example <puq-build-and-run>` — install, link, and
+  run a complete program.
+- **Choose an interface:** :doc:`Python <interfaces/python>`,
+  :doc:`C ABI <interfaces/c>`, :doc:`Rust <interfaces/rust>`,
+  :doc:`WebAssembly/JavaScript <interfaces/web>`, or
+  :doc:`command line <interfaces/cli>`. Application interfaces are compared in
+  the matrix below.
 
 .. toctree::
    :maxdepth: 1
@@ -40,8 +48,6 @@ each feature link opens its detailed topic.
    quantities
    getting-started
    workflows
-   calculation
-   conversion
    limits
 
 .. toctree::
@@ -54,6 +60,17 @@ each feature link opens its detailed topic.
    interfaces/web
    interfaces/cli
 
+Most common workflows
+~~~~~~~~~~~~~~~~~~~~~
+
+The :ref:`Workflows <puq-workflows>` page shows the native call sequences behind
+the tasks below.
+
+* :ref:`Measure, calculate, and convert a quantity <puq-workflow-measure>`
+* :ref:`Convert across unit systems <puq-converter>`
+* :ref:`Propagate uncertainty or sample a model <puq-workflow-uncertainty>`
+* :ref:`Inspect or list units and systems <puq-unit-catalogs>`
+
 .. _puq-feature-matrix:
 
 Feature matrix
@@ -63,8 +80,34 @@ The table compares the end-to-end workflows that make PUQ useful in an
 application: retained unit-aware values, contextual conversion, uncertainty
 handling, and array-oriented inspection. Stable feature IDs link to a compact
 description and example below the table. Column headings link to language
-bindings and application interfaces (CLI, GUI viewer, REST, MCP, and CMake),
-including their current limitations.
+bindings and application interfaces, including their current limitations.
 
 .. feature-matrix:: puq
 
+Limits and compatibility
+~~~~~~~~~~~~~~~~~~~~~~~~
+
+PUQ reports dimensional, uncertainty, array, and interface boundaries instead
+of silently discarding information. Review the :doc:`Limits and compatibility
+<limits>` page before relying on a conversion or binding boundary in
+production.
+
+Explore the module
+~~~~~~~~~~~~~~~~~~
+
+**Detailed topics**
+
+* :ref:`PUEL calculation <puq-calculation>` — expression evaluation, and
+  :ref:`unit parsing <puq-parsing-unit-expressions>` — unit-solver behavior.
+* :ref:`Compatible conversions <puq-compatible-conversions>` and
+  :ref:`contextual unit systems <puq-system-conversions>` — conversion rules
+  and thread-local systems.
+* :ref:`Unit catalogs <puq-unit-catalogs>` — discover systems, units, and
+  constants for help output and generated interfaces.
+* :ref:`Complete conversion workflow <puq-converter>` — native calls and the
+  interactive browser converter.
+
+**Reference**
+
+* :doc:`C++ PUQ API <../../api/cpp_puq>`
+* :doc:`PUEL specification <../../puel/index>`

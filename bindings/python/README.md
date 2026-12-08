@@ -16,6 +16,11 @@ The package includes:
 - `scinumtools3.api` for formatted command operations and typed MAT evaluation
 - NumPy interoperability for array values
 
+The PUQ, MAT, and DIP [module landing pages](https://scinumtools.github.io/snt3/modules/index.html)
+include implementation feature matrices that show which operations this Python
+binding supports in full, supports in a restricted form, or leaves to the C++
+API, CLI, or application interfaces.
+
 Evaluated DIP environments can generate reports in TeX, PDF, Markdown,
 reStructuredText, HTML, Typst, plain text, or Brief++ document JSON with
 `Environment.generate_report(ReportFormat.HTML, "report.html")` (or another
@@ -173,6 +178,11 @@ returned once. No matches returns an empty list.
 Selected nodes are independent snapshots; selection does not modify the environment.
 Tags are returned as a separate Python list, and metadata remains valid while its
 Python wrapper is alive.
+
+Collection record queries (`Inspector::records` and `records_text`) are not
+exposed by this Python binding. Use `snt dip records` or the MCP
+`dipl_records` tool for typed rows, TSV, or NUL-separated exports; see the
+[DIP inspection guide](https://scinumtools.github.io/snt3/modules/dip/inspection.html#dip-inspection-records).
 
 Additional request helpers remain available in the
 [Python API reference](https://scinumtools.github.io/snt3/api/python_dip.html).

@@ -8,6 +8,8 @@ This page shows the smallest useful C++ PUQ workflow. Use
 semantics, and :doc:`Workflows <workflows>` when you want to compose the
 common operations into a larger task.
 
+.. _puq-first-quantity:
+
 Construct and convert a quantity
 --------------------------------
 
@@ -30,6 +32,8 @@ The original quantity is unchanged. The converted quantity carries the target
 units and can be formatted, inspected, or used in further dimensional
 arithmetic.
 
+.. _puq-build-and-run:
+
 Build and run
 -------------
 
@@ -48,23 +52,14 @@ the same directory:
    target_compile_features(application PRIVATE cxx_std_17)
    target_link_libraries(application PRIVATE snt-puq)
 
-Configure with the installed package prefix, build, and run:
-
-.. code-block:: console
-
-   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/snt
-   cmake --build build
-   ./build/application
+Configure, build, and run with the :ref:`CMake consumer recipe
+<cmake-consumer>`.
 
 Expected output:
 
 .. code-block:: text
 
    250*cm
-
-Replace ``/path/to/snt`` with the installation prefix; omit that option if
-CMake already finds SNT. C is enabled for discovery of HDF5 in packages built
-with DIP support. See :ref:`cmake-consumer` for package discovery details.
 
 Continue with
 -------------
@@ -73,7 +68,8 @@ Continue with
   arithmetic, arrays, and uncertainty.
 - :doc:`Workflows <workflows>` shows calculation, conversion, and composition
   tasks.
-- :doc:`PUEL calculation <calculation>` and :doc:`Conversion and unit systems
-  <conversion>` cover the detailed topic pages.
+- :ref:`PUEL calculation <puq-calculation>` and :ref:`Conversion and unit
+  systems <puq-conversion>` cover expression evaluation, unit parsing, and
+  contextual conversion on the concepts page.
 - :doc:`PUQ interfaces <index>` lists the Python, C ABI, Rust,
   WebAssembly/JavaScript, and command-line counterparts.

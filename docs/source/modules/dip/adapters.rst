@@ -8,6 +8,8 @@ files. The adapter decides which values to use, how to validate them, and the
 names and formats of the resulting files. A single adapter can register zero,
 one, or many files.
 
+.. _dip-adapters-output-plans:
+
 Adapter-owned output plans
 --------------------------
 

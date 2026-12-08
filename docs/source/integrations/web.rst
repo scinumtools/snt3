@@ -160,8 +160,8 @@ physical-quantity context as ``snt puq convert``:
    }));
    console.log(puq.systems());
 
-The :doc:`PUQ conversion page <../modules/puq/conversion>` includes a live
-browser converter using this interface. The documentation build compiles the
+The :ref:`PUQ conversion workflow <puq-converter>` includes a live browser
+converter using this interface. The documentation build compiles the
 WebAssembly module and copies it into Sphinx's static assets.
 
 Materials and chemical compositions

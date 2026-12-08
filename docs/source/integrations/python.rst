@@ -87,9 +87,8 @@ REST server:
 ``"mass_fraction"``. Pass ``argument_natural(False)`` to select MAT's
 deterministic default isotope instead of the natural-abundance mixture. The
 returned ``ElementResult``, ``SubstanceResult``, and ``MaterialResult`` contain
-the typed records described in :doc:`Normalization and matter
-<../modules/mat/matter>`; optional matter quantities are ``None`` when they
-cannot be derived.
+the typed records described in :ref:`Matter and normalization <mat-matter>`;
+optional matter quantities are ``None`` when they cannot be derived.
 
 DIPL parameters
 ---------------

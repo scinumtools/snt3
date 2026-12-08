@@ -327,7 +327,12 @@ using ``find_package``:
 
 .. code-block:: cmake
 
-   find_package(snt REQUIRED)
+   cmake_minimum_required(VERSION 3.22)
+   project(snt_example LANGUAGES C CXX)
+
+   find_package(snt CONFIG REQUIRED)
+   add_executable(application main.cpp)
+   target_compile_features(application PRIVATE cxx_std_17)
 
 Individual SciNumTools modules can then be linked to an executable:
 
@@ -342,6 +347,18 @@ Individual SciNumTools modules can then be linked to an executable:
        snt-puq
        snt-dip
    )
+
+Configure with the installed package prefix, build, and run:
+
+.. code-block:: console
+
+   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/snt
+   cmake --build build
+   ./build/application
+
+Replace ``/path/to/snt`` with the installation prefix, or omit the option when
+CMake already finds SNT. ``C`` is enabled in the project declaration so that
+CMake can discover HDF5 for packages built with DIP support.
 
 The ``snt-dip`` target has no HDF5 dependency. Add ``snt-dip-hdf5`` when the
 application loads or saves DIPH5 snapshots, compares snapshot files, or uses

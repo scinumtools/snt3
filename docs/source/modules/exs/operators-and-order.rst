@@ -10,6 +10,8 @@ recognized operators: earlier steps run first and therefore determine
 precedence. A step names an operation category and the operator types to run
 in that pass.
 
+.. _exs-default-operations:
+
 Default operations
 ------------------
 

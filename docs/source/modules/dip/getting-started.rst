@@ -3,6 +3,8 @@
 Getting started
 ===============
 
+.. _dip-first-parse:
+
 Native example
 --------------
 
@@ -32,6 +34,8 @@ it, and read one known value.
 known path ``speed`` is read through an environment cursor; its units and
 provenance remain available through the same cursor.
 
+.. _dip-build-and-run:
+
 Build and run
 -------------
 
@@ -50,13 +54,8 @@ the same directory:
    target_compile_features(application PRIVATE cxx_std_17)
    target_link_libraries(application PRIVATE snt-dip)
 
-Configure with the installed package prefix, build, and run:
-
-.. code-block:: console
-
-   cmake -S . -B build -DCMAKE_PREFIX_PATH=/path/to/snt
-   cmake --build build
-   ./build/application
+Configure, build, and run with the :ref:`CMake consumer recipe
+<cmake-consumer>`.
 
 The ``snt-dip`` target is HDF5-free. Link ``snt-dip-hdf5`` as well when using
 DIPH5 snapshots, file comparison, or adapter snapshots.
@@ -66,10 +65,6 @@ Expected output:
 .. code-block:: text
 
    4
-
-Replace ``/path/to/snt`` with the installation prefix; omit that option if
-CMake already finds SNT. C is enabled for discovery of HDF5 in packages built
-with DIP support. See :ref:`cmake-consumer` for package discovery details.
 
 Continue with :doc:`Concepts and model <concepts>` for the core objects,
 :doc:`Workflows <workflows>` for common task sequences, and :doc:`Parsing and

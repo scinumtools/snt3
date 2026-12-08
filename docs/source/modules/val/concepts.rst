@@ -8,6 +8,8 @@ is the scientific-data value layer: a scalar or array has a data type, a shape,
 storage, and a set of operations that produce new values or update an existing
 value in place.
 
+.. _val-value-hierarchy:
+
 Value hierarchy
 ---------------
 
@@ -20,6 +22,8 @@ operations. Owned values use ``BaseValue::PointerType``, an alias for
 ``ArrayValue<T>`` supplies the typed constructors and operations. Public
 concrete types such as ``ArrayValueFloat64``, ``ArrayValueInt64``,
 ``ArrayValueBool``, and ``ArrayValueStr`` name the common specializations.
+
+.. _val-scalars-and-arrays:
 
 Scalars and arrays
 ------------------
@@ -34,6 +38,8 @@ Numeric storage is canonicalized by category. Signed integers are stored as
 as doubles, and ``Float128`` as a long-double value. The exposed ``DataType``
 records the intended public type, while the storage type determines the
 conversion and arithmetic implementation.
+
+.. _val-operations:
 
 Operations
 ----------

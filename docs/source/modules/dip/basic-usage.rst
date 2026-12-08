@@ -24,6 +24,8 @@ working directory. Relative filenames are resolved from that directory.
 
    scale float = 2
 
+.. _dip-parsing-inputs:
+
 Parsing inputs
 --------------
 
@@ -69,6 +71,8 @@ from its filename. It accepts ``.dip``, ``.dipl``, ``DIPfile``, and ``.diph5``:
 Use the explicit parser above when combining inputs or registering custom
 units, schemas, and overrides before evaluation.
 
+.. _dip-environment:
+
 Environment
 -----------
 
@@ -81,6 +85,8 @@ The environment also provides a cursor for direct access to a known path:
 
 Use ``env.load("parameters.diph5")`` to restore a previously persisted evaluated
 environment without parsing the original DIPL files.
+
+.. _dip-cursor:
 
 Cursor: inspect a known path
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -107,24 +113,20 @@ Lower signed, unsigned, and floating-point targets are converted with the
 ordinary C++ cast rules. This does not change the values retained by the
 environment.
 
+.. _dip-select:
+
 Select: discover and inspect nodes
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Use ``Inspector::select()`` when the path is not known in advance. It accepts
 path queries and tag filters and returns independent value snapshots:
 
-.. code-block:: cpp
+The :ref:`inspection workflow <dip-workflow-inspect>` shows a complete select
+call with its result. For query syntax, tag matching, provenance, array and
+table inspection, record queries, preview, and dependency graphs, see
+:doc:`Inspecting environments <inspection>`.
 
-   #include <snt/dip/inspect/inspector.h>
-
-   snt::dip::Inspector view{env};
-   snt::dip::TagFilter filter;
-   filter.all = {"export"};
-   for (const auto& node : view.select("?physics.", filter))
-       std::cout << node->path.name << ": " << node->to_string() << "\n";
-
-For query syntax, tag matching, provenance, array and table inspection,
-preview, and dependency graphs, see :doc:`Inspecting environments <inspection>`.
+.. _dip-additional-apis:
 
 Additional APIs
 ~~~~~~~~~~~~~~~
@@ -164,6 +166,8 @@ the corresponding Python callback API.
 The complete class and function reference is available
 in the :doc:`C++ DIP API <../../api/cpp_dip>` documentation.
 
+.. _dip-functions:
+
 Functions in numerical and logical expressions
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -201,6 +205,8 @@ recording is enabled, expression composition retains function names and ordered
 arguments, while referenced values and reads made through the callback's
 environment contribute the usual dependency edges. DIPH5 stores evaluated
 results and recorded composition, without executable callbacks.
+
+.. _dip-function-collections:
 
 Function collections
 --------------------

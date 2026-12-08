@@ -1,6 +1,8 @@
 Report generation
 =================
 
+.. _dip-report-project-docs:
+
 Project documentation
 ---------------------
 
@@ -68,6 +70,8 @@ document model in the DIP library. The renderer is `Brief++
 formats are TeX, PDF, Markdown, reStructuredText, HTML, Typst, plain text,
 and Brief++ document JSON. All contain the evaluated report data; TeX and
 PDF additionally use the styled cover and contents page.
+
+.. _dip-report-generating:
 
 Generating a report
 -------------------
