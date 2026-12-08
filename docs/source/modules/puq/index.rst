@@ -67,6 +67,7 @@ The :ref:`Workflows <puq-workflows>` page shows the native call sequences behind
 the tasks below.
 
 * :ref:`Measure, calculate, and convert a quantity <puq-workflow-measure>`
+* :ref:`Apply unit-aware math or reduce an array <puq-mathematical-operations>`
 * :ref:`Convert across unit systems <puq-converter>`
 * :ref:`Propagate uncertainty or sample a model <puq-workflow-uncertainty>`
 * :ref:`Inspect or list units and systems <puq-unit-catalogs>`
@@ -99,6 +100,8 @@ Explore the module
 
 * :ref:`PUEL calculation <puq-calculation>` — expression evaluation, and
   :ref:`unit parsing <puq-parsing-unit-expressions>` — unit-solver behavior.
+* :ref:`Unit-aware mathematical functions <puq-mathematical-operations>` —
+  roots, powers, logarithms, trigonometry, extrema, and reductions.
 * :ref:`Compatible conversions <puq-compatible-conversions>` and
   :ref:`contextual unit systems <puq-system-conversions>` — conversion rules
   and thread-local systems.

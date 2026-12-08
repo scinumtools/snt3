@@ -60,6 +60,7 @@ Start here
    basic-usage
    projects
    inspection
+   editing
    persistence
    traceability
    generation
@@ -89,7 +90,10 @@ inspection, persistence, and comparison compose in native code.
 
 * :ref:`Load a DIPfile project and read a value <dip-workflow-load-project>`
 * :ref:`Apply overrides and review the resulting changes <dip-workflow-override>`
+* :ref:`Collect and validate guided setup answers <dip-project-guided-setup>`
 * :ref:`Save, reload, and compare evaluated environments <dip-persistence-saving>`
+* :ref:`Record and verify experiment results <dip-persistence-experiments>`
+* :ref:`Preview and save source edits <dip-source-editing>`
 * :ref:`Export parameters <dip-generation-native>`
 * :ref:`Generate human-readable reports <dip-report-generating>`
 * :ref:`Inspect provenance <dip-traceability-sources>`
@@ -127,6 +131,9 @@ Explore the module
   schemas, and function collections.
 * :ref:`DIPfile projects <dip-project-format>` — manifests, project bundles,
   and relative source paths.
+* :ref:`Guided setup <dip-project-guided-setup>` and
+  :ref:`source editing <dip-source-editing>` — validated user input and
+  candidate-based source changes.
 * :ref:`Inspection quick reference <dip-inspection-quick-reference>` and
   :ref:`override previews <dip-inspection-preview>` — queries, tables, and
   dependency views.
@@ -136,6 +143,8 @@ Explore the module
 * :ref:`DIPH5 persistence <dip-persistence-saving>` and
   :ref:`snapshot comparison <dip-diph5-comparison>` — storage and change
   review.
+* :ref:`Experiment lifecycle and results <dip-persistence-experiments>` —
+  execution records, typed results, artifacts, and verification.
 * :ref:`Static parameter generation <dip-generation-native>` — source-language
   export.
 * :ref:`Human-readable reports <dip-report-generating>` — report formats and
@@ -147,6 +156,8 @@ Explore the module
 
 * :ref:`Scientific file patterns <dip-patterns-command-line>` — extract and
   validate file patterns.
+* :ref:`Static project bundles <dip-project-bundles>` — collect local sources
+  for browser or embedded evaluation.
 * :ref:`Application adapters <dip-adapters-output-plans>` — connect DIP to
   application data.
 

@@ -42,6 +42,38 @@ For offline regeneration, pass ``--isotopes-html``, ``--ionization-csv``, and
 select a temporary directory for review. The importer validates all responses
 before replacing the generated files and rejects incomplete downloads.
 
+.. _mat-ionization-queries:
+
+Querying ionization data
+------------------------
+
+Use ``find_ionization_energy()`` when an application needs one NIST stage
+without constructing an ion. The returned record keeps the reported digits,
+uncertainty, method, and bibliography identifiers. A missing stage returns
+``nullptr``; a present stage with an unknown energy returns a record whose
+``energy_eV`` is ``std::nullopt``. ``cumulative_ionization_energy()`` returns
+``std::nullopt`` unless every stage from neutral to the requested charge is
+known.
+
+.. code-block:: cpp
+
+   #include <iostream>
+   #include <snt/mat/ionization.h>
+
+   int main() {
+       const auto* stage = snt::mat::find_ionization_energy(1, 0);
+       if (stage == nullptr || !stage->energy_eV) return 1;
+       std::cout << *stage->energy_eV << " eV\n";  // Output: 13.5984 eV
+       std::cout << snt::mat::ionization_data_version() << "\n";  // Output: 5.12
+       const auto total = snt::mat::cumulative_ionization_energy(26, 2);
+       std::cout << (total ? "available" : "missing") << "\n";  // Output: available
+       return 0;
+   }
+
+``ionization_data_version()`` identifies the compiled NIST ASD release. MAT
+uses the same table internally for positive-ion mass corrections, so an
+application can report the source version alongside either calculation.
+
 Model limits
 ------------
 

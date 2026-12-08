@@ -362,6 +362,37 @@
           "cmake": "no"
         },
         "anchor": "puq-unit-catalogs"
+      },
+      {
+        "id": "PUQ-08",
+        "label": "Unit-aware mathematical functions and reductions",
+        "doc": "quantities",
+        "description": "Apply roots, powers, logarithms, trigonometry, rounding, absolute values, extrema, and array sums directly to retained quantities. Domain restrictions are checked with the units, and uncertainty is propagated through the operation.",
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/puq/math.h>\n#include <snt/puq/quantity.h>\n\nint main() {\n    snt::puq::Quantity area(9.0, 0.6, \"m2\");\n    snt::puq::Quantity side = snt::puq::math::sqrt(area);\n    snt::puq::Quantity larger(4.0, \"m\");\n    std::cout << side.to_string() << \"\\n\";  // Output: 3.00(10)*m\n    std::cout << snt::puq::math::max(side, larger).to_string() << \"\\n\";  // Output: 4*m\n    return 0;\n}\n"
+          },
+          {
+            "interface": "python",
+            "language": "python",
+            "code": "from scinumtools3.puq import Quantity, maximum, sqrt\n\narea = Quantity(9.0, 0.6, \"m2\")\nside = sqrt(area)\nprint(side)  # Output: 3.00(10)*m\nprint(maximum(side, Quantity(4.0, \"m\")))  # Output: 4*m"
+          }
+        ],
+        "support": {
+          "cpp": "yes",
+          "python": "partial",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "no",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "anchor": "puq-mathematical-operations"
       }
     ]
   },
@@ -814,6 +845,32 @@
           "cmake": "no"
         },
         "anchor": "mat-matter-semantics"
+      },
+      {
+        "id": "MAT-09",
+        "label": "NIST ionization-energy reference queries",
+        "doc": "limits",
+        "description": "Look up one NIST ionization stage by proton number and initial charge, retain unknown values explicitly, and compute a complete cumulative energy without silently omitting missing stages.",
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/mat/ionization.h>\n\nint main() {\n    const auto* stage = snt::mat::find_ionization_energy(1, 0);\n    if (stage == nullptr || !stage->energy_eV) return 1;\n    std::cout << *stage->energy_eV << \" eV\\n\";  // Output: 13.5984 eV\n    std::cout << snt::mat::ionization_data_version() << \"\\n\";  // Output: 5.12\n    const auto total = snt::mat::cumulative_ionization_energy(26, 2);\n    std::cout << (total ? \"available\" : \"missing\") << \"\\n\";  // Output: available\n    return 0;\n}\n"
+          }
+        ],
+        "support": {
+          "cpp": "yes",
+          "python": "no",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "no",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "anchor": "mat-ionization-queries"
       }
     ]
   },
@@ -1530,6 +1587,135 @@
             "interface": "cli",
             "language": "bash",
             "code": "cat > people.dipl <<'DIPL'\npersons[ada]\n  name str = \"Ada\"\n  age int = 36\n  city str = \"Prague\"\npersons[zoe]\n  name str = \"Zoë\"\n  age int = 42\n  city str = \"Vienna\"\nDIPL\n\nsnt dip records --input people.dipl --collection persons \\\n  --where-eq city=Prague --field name --field age --format tsv --header\n# Output:\n# name\tage\n# Ada\t36\n"
+          }
+        ]
+      },
+      {
+        "id": "DIP-16",
+        "label": "Guided setup for annotated parameters",
+        "doc": "projects",
+        "anchor": "dip-project-guided-setup",
+        "description": "Discover values marked with `!setup`, present their descriptions, choices, defaults, and constraints, and validate the complete answer set before writing or registering an override.",
+        "support": {
+          "cpp": "yes",
+          "python": "no",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "yes",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/setup.h>\n\nint main() {\n    snt::dip::SetupSession setup(\"DIPfile\");\n    setup.answer(\"simulation.steps\", \"700\");\n    auto candidate = setup.preview();\n    setup.save_and_register(\"setup-overrides.dip\");\n    std::cout << candidate[\"simulation.steps\"].as<int>() << \"\\n\";  // Output: 700\n    return 0;\n}\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip setup DIPfile --output setup-overrides.dip\n# Output: validated setup-overrides.dip written"
+          },
+          {
+            "interface": "viewer",
+            "language": "bash",
+            "code": "snt view DIPfile\n# Output: Setup menu commits validated answers and reloads the model"
+          }
+        ]
+      },
+      {
+        "id": "DIP-17",
+        "label": "Record and verify experiment lifecycles",
+        "doc": "persistence",
+        "anchor": "dip-persistence-experiments",
+        "description": "Attach an execution record to a DIPH5 environment, retain observed command and system facts, register typed datasets, diagnostics, and external artifacts, then finalize and verify their checksums.",
+        "support": {
+          "cpp": "yes",
+          "python": "no",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/experiment.h>\n\nint main() {\n    auto experiment = snt::dip::Experiment::open(\"run.diph5\");\n    const auto outcome = experiment.outcome();\n    const auto verification = experiment.verify();\n    std::cout << static_cast<int>(outcome.status) << \"\\n\";  // Output: 2\n    std::cout << verification.integrity << \"\\n\";  // Output: pass\n    return 0;\n}\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip experiment prepare --input environment.diph5 --output run.diph5\nsnt dip experiment start --file run.diph5 -- python simulate.py\nsnt dip experiment add --file run.diph5 --name energy --values 42.5 --unit J\nsnt dip experiment finalize --file run.diph5\nsnt dip experiment finish --file run.diph5 --status completed --exit-code 0\nsnt dip experiment verify --file run.diph5\n# Output: completed experiment; integrity=pass"
+          }
+        ]
+      },
+      {
+        "id": "DIP-18",
+        "label": "Preview and save source edits",
+        "doc": "editing",
+        "anchor": "dip-source-editing",
+        "description": "Edit live DIPL projects or sources embedded in DIPH5 archives, validate each candidate against the original project, review the resulting value changes, and save only after successful evaluation.",
+        "support": {
+          "cpp": "yes",
+          "python": "no",
+          "c": "no",
+          "rust": "no",
+          "web": "no",
+          "cli": "no",
+          "viewer": "yes",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/edit_session.h>\n\nint main() {\n    snt::dip::EditSession session(\"DIPfile\");\n    const std::string edited = \"steps int = 200\\n\";\n    const auto preview = session.preview_document(\"parameters.dip\", edited);\n    std::cout << preview.candidate_valid << \"\\n\";  // Output: 1\n    session.save_document(\"parameters.dip\", edited);\n    return 0;\n}\n"
+          }
+        ]
+      },
+      {
+        "id": "DIP-19",
+        "label": "Package projects for static or browser use",
+        "doc": "projects",
+        "anchor": "dip-project-bundles",
+        "description": "Collect the DIPfile and every local text source needed for evaluation into a portable bundle, then evaluate the same source bytes without filesystem or network reads.",
+        "support": {
+          "cpp": "yes",
+          "python": "no",
+          "c": "no",
+          "rust": "no",
+          "web": "yes",
+          "cli": "yes",
+          "viewer": "no",
+          "rest": "no",
+          "mcp": "no",
+          "cmake": "no"
+        },
+        "examples": [
+          {
+            "interface": "cpp",
+            "language": "cpp",
+            "code": "#include <iostream>\n#include <snt/dip/cursor.h>\n#include <snt/dip/dip.h>\n#include <snt/dip/project_bundle.h>\n\nint main() {\n    auto bundle = snt::dip::package_project(\"DIPfile\");\n    snt::dip::DIP parser;\n    parser.add_project(bundle);\n    auto environment = parser.parse();\n    std::cout << bundle.files.size() << \" files\\n\";  // Output: 3 files\n    std::cout << environment[\"speed\"].as<double>() << \"\\n\";  // Output: 4\n    return 0;\n}\n"
+          },
+          {
+            "interface": "web",
+            "language": "javascript",
+            "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst bundle = await fetch(\"./project.bundle.json\").then((response) => response.json());\nconst model = dipl.parseBundle(bundle);\nconsole.log(model.describe(\"speed\").valueText);  // Output: 4\nmodel.dispose();\n"
+          },
+          {
+            "interface": "cli",
+            "language": "bash",
+            "code": "snt dip package --project DIPfile --output project.bundle.json\n# Output: snt-dipl-project-bundle/1 with entry DIPfile and bundled sources"
           }
         ]
       }

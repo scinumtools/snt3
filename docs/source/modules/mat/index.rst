@@ -72,6 +72,7 @@ complete composition and matter tasks.
 * :ref:`Build and normalize a material mixture <mat-normalization>`
 * :ref:`Derive mass, volume, density, or number density <mat-matter-semantics>`
 * :ref:`Read or update typed composition records <mat-workflow-records>`
+* :ref:`Query NIST ionization energies and data versions <mat-ionization-queries>`
 
 .. _mat-feature-matrix:
 
@@ -106,6 +107,8 @@ Explore the module
   consistency checks, and independent snapshots.
 * :ref:`Typed composition records <mat-typed-results>` — component, aggregate,
   and matter records.
+* :ref:`Ionization reference queries <mat-ionization-queries>` — individual
+  NIST stages, cumulative energies, and source versions.
 * :ref:`Complete C++ workflows <mat-workflows>` — composition, matter, and
   application-facade examples.
 

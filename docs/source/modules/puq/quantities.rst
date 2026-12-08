@@ -103,6 +103,39 @@ The :doc:`PUEL specification <../../puel/index>` defines the language in
 detail. For command-oriented C++ evaluation, formatting, and inspection, see
 the :ref:`PUQ command guide <module-api-puq>`.
 
+.. _puq-mathematical-operations:
+
+Unit-aware mathematical functions
+---------------------------------
+
+The functions in ``snt/puq/math.h`` operate on a complete ``Quantity``,
+``Measurement``, or ``Result`` rather than on a bare number. They derive the
+result dimensions, retain uncertainty, and reject arguments outside the
+function's physical domain. For example, a square root halves unit exponents,
+trigonometric functions accept angles or dimensionless values, and logarithms
+require dimensionless arguments.
+
+.. code-block:: cpp
+
+   #include <iostream>
+   #include <snt/puq/math.h>
+   #include <snt/puq/quantity.h>
+
+   int main() {
+       snt::puq::Quantity area(9.0, 0.6, "m2");
+       snt::puq::Quantity side = snt::puq::math::sqrt(area);
+       snt::puq::Quantity larger(4.0, "m");
+       std::cout << side.to_string() << "\n";  // Output: 3.00(10)*m
+       std::cout << snt::puq::math::max(side, larger).to_string() << "\n";  // Output: 4*m
+       return 0;
+   }
+
+The same header provides powers, logarithms, trigonometry, roots, absolute
+values, rounding, extrema, and array sums. Use ``sum`` to reduce an array
+quantity to one scalar with the same units. These helpers are distinct from
+operators available inside a PUEL expression; Python exports only the subset
+listed in :doc:`its binding reference <interfaces/python>`.
+
 .. _puq-conversion:
 
 Conversion and unit systems

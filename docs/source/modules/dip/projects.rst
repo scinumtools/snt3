@@ -131,6 +131,42 @@ respective interfaces: :doc:`C++ parsing and environments <basic-usage>`,
 <../../integrations/c>`, and the command-oriented :ref:`C++ API
 <module-api-dip>`.
 
+.. _dip-project-guided-setup:
+
+Guided setup
+------------
+
+Mark a parameter with ``!setup`` to make it available to guided setup.
+Descriptions, ``!options`` labels, defaults, conditions, formats, units, and
+shape constraints are taken from the normal DIPL declaration. A setup session
+collects answers, validates each answer against the project, and validates the
+complete candidate before writing an override. This keeps an interactive or
+graphical form from leaving a partially applied configuration behind.
+
+``SetupSession`` exposes the questions and supports ``answer()`` or
+``choose()`` for one field, ``answer_batch()`` for a complete form, and
+``preview()`` for the resolved environment. ``save()`` writes a new override,
+while ``save_and_register()`` also adds it to the DIPfile. The viewer and
+``snt dip setup`` use the same session and validation rules.
+
+.. code-block:: cpp
+
+   #include <iostream>
+   #include <snt/dip/cursor.h>
+   #include <snt/dip/setup.h>
+
+   int main() {
+       snt::dip::SetupSession setup("DIPfile");
+       setup.answer("simulation.steps", "700");
+       auto candidate = setup.preview();
+       setup.save_and_register("setup-overrides.dip");
+       std::cout << candidate["simulation.steps"].as<int>() << "\n";  // Output: 700
+       return 0;
+   }
+
+See :ref:`the guided setup example <dip-guided-setup-example>` for a complete
+form and the :doc:`CLI guide <../../integrations/cli>` for prompt behavior.
+
 .. _dip-project-bundles:
 
 Static browser bundles

@@ -25,9 +25,11 @@ This file applies to `docs/` and all of its subdirectories.
 ## Follow the module-page pattern
 
 - Matrix-backed module documentation follows the PUQ, MAT, DIP, API, EXS, and
-  VAL pattern: `index.rst` contains the module title, a concise purpose, a
-  runnable first example, guided entry links, common workflows, the feature
-  matrix, a limits summary, grouped topic links, and hidden subpage toctrees.
+  VAL pattern. After the title and an unheaded overview lead, keep exactly
+  these top-level sections in order: `See it in action`, `Start here`,
+  `Most common workflows`, `Feature matrix`, `Limits and compatibility`, and
+  `Explore the module`. Do not add an `Overview`, `Interfaces`, `References`,
+  or other top-level landing-page section.
 - Keep detailed material in subpages under the module directory. Each subpage
   should have one page-level title.
 - Use a hidden toctree in the module index:
@@ -45,23 +47,26 @@ This file applies to `docs/` and all of its subdirectories.
   landing-page sections below; keep detailed material in subpages. The Sphinx
   RTD sidebar promotes page-level headings into navigation, so avoid unrelated
   extra sections.
-- Place the normal module-subpage toctree first, followed by the hidden
-  interface toctree. List the Python, C ABI, Rust, WebAssembly, and
-  command-line pages directly in the latter. The feature matrix links those
-  pages, so do not add an `Interfaces` heading to PUQ, MAT, DIP, API, EXS, or
-  VAL.
-- Use one underline style for the page title and a distinct deeper style for
-  sections. Never reuse the page-title underline marker for sibling sections.
+- Place the hidden toctrees immediately after `Start here`. Keep the normal
+  module-subpage toctree first and, for PUQ, MAT, and DIP, the hidden interface
+  toctree second. List the Python, C ABI, Rust, WebAssembly, and command-line
+  pages directly in the latter. API, EXS, and VAL have only the normal subpage
+  toctree. The feature matrix links those pages, so do not add an `Interfaces`
+  heading to PUQ, MAT, DIP, API, EXS, or VAL.
+- Preserve each module's current title and section adornments. PUQ, MAT, DIP,
+  API, and EXS use `---` under the page title and `~~~` under every top-level
+  section; VAL uses `===` and `---`. Never mix section markers within a page or
+  normalize one module's style to another during an unrelated edit.
 - PUQ, MAT, DIP, API, EXS, and VAL landing pages present their native C++
   features first and then a `Feature matrix` section. Its columns link to the
   language bindings and application interfaces that directly support each
   module; do not force modules with smaller public surfaces to share PUQ's
   column set.
 - `Start here` routes newcomers to the model, the first native example, and
-  the relevant language or application interfaces. Keep this list short; the
-  feature matrix remains the complete support overview. `Explore the module`
-  groups the remaining detailed topics by task area. Do not add a separate
-  `Interfaces` heading.
+  the relevant language or application interfaces. Keep this list to those
+  three entry links; the feature matrix remains the complete support overview.
+  `Explore the module` groups the remaining detailed topics by task area. Do
+  not add a separate `Interfaces` heading.
 - Consolidate overlapping pages within a module, not by renaming every module
   to a shared page-name set. Keep module-specific canonical pages such as PUQ
   `quantities`, MAT `model` and `usage`, and EXS `concepts`; move unique
@@ -84,9 +89,10 @@ Every matrix-backed module landing page follows the same ordered structure.
 The landing page is a guided overview; detailed material stays on page-level
 links under the module directory.
 
-1. `Overview` — one short purpose-and-scope lead. State what the module adds
-   and whether the native C++ implementation is canonical. Do not front-load
-   internal architecture or a long feature inventory.
+1. Page title and overview lead — no `Overview` heading. State what the module
+   adds and whether the native C++ implementation is canonical in one short
+   purpose-and-scope paragraph. Do not front-load internal architecture or a
+   long feature inventory.
 2. `See it in action` — the smallest complete native example with its printed
    or returned result as an inline `// Output:` or `# Output:` comment, plus a
    link to the build recipe in `Getting started`.
@@ -104,12 +110,16 @@ links under the module directory.
 6. `Limits and compatibility` — a short summary of the physical, semantic,
    persistence, platform, or interface boundary and a link to the limits page.
 7. `Explore the module` — grouped links to the remaining detailed topics and
-   reference material. Do not repeat the entire getting-started or workflow
-   examples here.
+   reference material. Use short bold task-group labels when the list needs
+   more than one group, and keep a final `Reference` group when applicable.
+   Do not repeat the entire getting-started or workflow examples here.
 
 - Keep this order consistent across PUQ, MAT, DIP, API, EXS, and VAL. A module
   may adapt the content of `Start here` and `Explore the module`, but it must
   keep `Most common workflows` immediately before `Feature matrix`.
+- `docs/tests/test_module_structure.py` checks the exact top-level section
+  order and hidden-toctree shape. Change those expectations only when the
+  shared landing-page pattern itself changes intentionally.
 - Workflow pages and generated feature-matrix examples keep the expected result
   in the same code block as an `// Output:` or `# Output:` comment. Do not add a
   separate output-only block after each example.
@@ -131,6 +141,9 @@ links under the module directory.
   pages as detailed topics, and `limits`. Its feature matrix links directly to
   the Python application API, command line, REST, MCP, and CMake guides; do not
   duplicate those guides as API-module subpages or add an `Interfaces` section.
+- EXS uses `concepts`, `getting-started`, `workflows`, `operators-and-order`,
+  `custom-operations`, `settings`, and `limits`.
+- VAL uses `concepts`, `getting-started`, `workflows`, and `limits`.
 - A new detailed topic is linked from `Explore the module`, added to the hidden
   toctree, and given a feature-matrix row when it is a user-facing capability.
   Add a new interface to the hidden interface toctree and to the feature matrix
