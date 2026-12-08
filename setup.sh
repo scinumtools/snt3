@@ -73,11 +73,9 @@ function build_code {
 	    -DCMAKE_CXX_CLANG_TIDY="${clang_tidy_flag}"
 	)
     fi
-    if [[ $CMAKE_BUILD_TYPE == Debug ]]; then
-	CMAKE_FLAGS+=(
-	    -DCMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
-	)
-    fi
+    CMAKE_FLAGS+=(
+	-DCMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
+    )
     #cmake -B $DIR_BUILD "${CMAKE_FLAGS[@]}"
     #cd $DIR_BUILD
     #make -j $NUM_MAKE_CORES
@@ -351,7 +349,7 @@ while [[ $# -gt 0 ]]; do
 	--clang-format)
 	    setup_clang_format; shift;;
 	--num-cores)
-	    NUM_SYSTEM_CORES=$2; shift; shift;;
+	    NUM_SYSTEM_CORES=$2; NUM_MAKE_CORES=$2; shift; shift;;
 	--refactor)
 	    refactor_code $2 $3; shift; shift; shift;;
         --github-workflows)

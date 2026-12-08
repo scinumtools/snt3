@@ -165,7 +165,7 @@ jobs:
       - name: Build (Windows)
         if: runner.os == 'Windows'
         shell: bash
-        run: ./setup.sh --github-workflows -b
+        run: ./setup.sh --github-workflows --num-cores 2 -b
 
       - name: Smoke test Linux viewer startup
         if: runner.os == 'Linux'
