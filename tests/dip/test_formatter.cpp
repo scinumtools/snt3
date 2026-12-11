@@ -27,6 +27,23 @@ TEST(DipFormatter, GroupsSiblingNodesAndKeepsAnnotationsAttached) {
     EXPECT_EQ(format(expected), expected);
 }
 
+TEST(DipFormatter, SeparatesSourceMetadataFromFirstStatement) {
+    const std::string input = "?title \"Provenance\"\n"
+                              "?descr \"this is a file description\"\n"
+                              "# first node\n"
+                              "foo.bar str=\"first node\"\n"
+                              "next int=2\n";
+    const std::string expected = "?title \"Provenance\"\n"
+                                 "?descr \"this is a file description\"\n"
+                                 "\n"
+                                 "# first node\n"
+                                 "foo.bar str = \"first node\"\n"
+                                 "\n"
+                                 "next int = 2\n";
+    EXPECT_EQ(format(input), expected);
+    EXPECT_EQ(format(expected), expected);
+}
+
 TEST(DipFormatter, PreservesQuotedPunctuationAndMultilineContents) {
     const std::string input = "text str=\"a,b=x#y\"\n"
                               "body str = \"\"\"\n"

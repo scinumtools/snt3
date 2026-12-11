@@ -214,6 +214,8 @@ namespace snt::dip::tools {
         std::vector<std::string> pending_comments;
         ScanState state;
         int previous_node_indent = -1;
+        bool first_statement = true;
+        bool leading_source_metadata = false;
         size_t offset = 0;
         while (offset < source.size()) {
             const size_t end = source.find('\n', offset);
@@ -245,17 +247,28 @@ namespace snt::dip::tools {
             if (!continuation && !stripped.empty() && !is_property(stripped)) {
                 // Properties and the first child remain attached to their
                 // node; only a sibling or outdented node starts a new block.
+                // Leading top-level ? metadata belongs to the source file, so
+                // keep it visually separate from the first statement.
+                if (first_statement && leading_source_metadata) {
+                    for (int n = 0; n < options.blank_lines_between_nodes; ++n)
+                        output.emplace_back();
+                }
                 if (previous_node_indent >= 0 && indent <= previous_node_indent) {
                     for (int n = 0; n < options.blank_lines_between_nodes; ++n)
                         output.emplace_back();
                 }
                 previous_node_indent = indent;
+                first_statement = false;
             }
             // Emit comments immediately before the node they introduce, after
             // any sibling separator already added above.
             output.insert(output.end(), pending_comments.begin(), pending_comments.end());
             pending_comments.clear();
             output.push_back(normalize_line(std::move(line), state));
+            // Source metadata is allowed only at indentation zero before the
+            // first statement. Directives remain attached to the first node.
+            if (first_statement && !continuation && indent == 0 && stripped.front() == '?')
+                leading_source_metadata = true;
         }
         // Comments at end of file have no following node to attach to.
         output.insert(output.end(), pending_comments.begin(), pending_comments.end());

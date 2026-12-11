@@ -8,11 +8,12 @@ Formatter
 ---------
 
 ``snt dip format`` formats DIPL source files with the native C++ formatter. It puts
-one blank line between sibling node blocks, keeps ``?`` metadata and ``!``
-directives with their node, spaces assignments and inline array commas, and
-ends the file with a newline. It preserves values, comments, strings, array
-order, multiline scalar contents, and CRLF line endings. Indentation is fixed
-at two spaces per level by DIPL and is not a style setting.
+one blank line between sibling node blocks and after leading source metadata,
+keeps ``?`` metadata and ``!`` directives with their node, spaces assignments
+and inline array commas, and ends the file with a newline. It preserves values,
+comments, strings, array order, multiline scalar contents, and CRLF line
+endings. Indentation is fixed at two spaces per level by DIPL and is not a
+style setting.
 
 .. code-block:: bash
 
@@ -38,10 +39,12 @@ The nearest parent ``DIPfile`` supplies formatter settings. Add the built-in
      final_newline = true
 
 The default number of blank lines is 1; the allowed range is 0 to 4. The
-``final_newline`` default is ``true``. The same settings apply when formatting
-the DIPfile itself. Standalone files without a parent DIPfile use the defaults.
-The formatter leaves existing indentation in place because malformed nesting
-cannot always be inferred safely from whitespace alone.
+setting controls spacing between sibling node blocks and between leading source
+metadata and the first statement. The ``final_newline`` default is ``true``.
+The same settings apply when formatting the DIPfile itself. Standalone files
+without a parent DIPfile use the defaults. The formatter leaves existing
+indentation in place because malformed nesting cannot always be inferred safely
+from whitespace alone.
 
 The C++ entry points are ``snt::dip::tools::format(source, options)`` in
 ``<snt/dip/tools/formatter.h>`` and the file-level helper
