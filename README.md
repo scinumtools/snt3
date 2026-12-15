@@ -223,13 +223,13 @@ To install the precompiled `snt` command without administrator rights on
 Linux x86-64 or macOS ARM64, run:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/scinumtools/snt3/main/packaging/installers/install-cli.sh
-sh install-cli.sh
+curl -fsSL https://raw.githubusercontent.com/scinumtools/snt3/main/packaging/installers/install-cli.sh | sh
 ```
 
 The installer downloads a multi-platform release bundle (`.tar.gz` or `.zip`)
-and extracts the build for the current system. Run `sh install-cli.sh --uninstall` to remove
-releases installed this way.
+and extracts the build for the current system. To pass installer options, use
+`sh -s -- --version vX.Y.Z` or `sh -s -- --prefix /path/to/prefix` at the end of
+the pipeline. Use `sh -s -- --uninstall` to remove releases installed this way.
 
 On Windows x86-64, use the [PowerShell installer](packaging/installers/install-cli.ps1).
 Run it with `-Uninstall` to remove its installation. The precompiled CLI

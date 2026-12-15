@@ -24,8 +24,7 @@ platform archive from the bundle and installs
 
 .. code-block:: console
 
-   curl -fsSLO https://raw.githubusercontent.com/scinumtools/snt3/main/packaging/installers/install-cli.sh
-   sh install-cli.sh
+   curl -fsSL https://raw.githubusercontent.com/scinumtools/snt3/main/packaging/installers/install-cli.sh | sh
 
 The Linux executable requires system runtime libraries, including libcurl,
 libsz.so.2 (Ubuntu package ``libsz2``), and libGL.so.1 (Ubuntu package
@@ -37,10 +36,26 @@ executable, and checks that it runs. If ``~/.local/bin`` is not already on
 
    export PATH="$HOME/.local/bin:$PATH"
 
-Use ``sh install-cli.sh --version vX.Y.Z`` to install a specific release, or
-``sh install-cli.sh --prefix /path/to/prefix`` for a shared project directory.
-On a cluster without network access, download ``snt-vX.Y.Z-bundle.tar.gz`` on a
-login node and run ``sh install-cli.sh --archive /path/to/snt-vX.Y.Z-bundle.tar.gz``.
+To pass options through the pipeline, use ``sh -s --`` followed by the installer
+arguments. For example, to select a release and installation directory:
+
+.. code-block:: console
+
+   curl -fsSL https://raw.githubusercontent.com/scinumtools/snt3/main/packaging/installers/install-cli.sh | sh -s -- --version vX.Y.Z --prefix /path/to/prefix
+
+You can also save the installer and run it separately. For offline cluster
+installation, download the script on a login node with network access:
+
+.. code-block:: console
+
+   curl -fsSLo install-cli.sh https://raw.githubusercontent.com/scinumtools/snt3/main/packaging/installers/install-cli.sh
+
+Copy the script and ``snt-vX.Y.Z-bundle.tar.gz`` to the offline node, then run:
+
+.. code-block:: console
+
+   sh install-cli.sh --archive /path/to/snt-vX.Y.Z-bundle.tar.gz
+
 The shell installer also accepts the ZIP bundle when ``unzip`` is available.
 Separate platform archives from older releases are accepted as well.
 
@@ -48,12 +63,14 @@ To remove all releases installed by this script, run:
 
 .. code-block:: console
 
-   sh install-cli.sh --uninstall
+   curl -fsSL https://raw.githubusercontent.com/scinumtools/snt3/main/packaging/installers/install-cli.sh | sh -s -- --uninstall
 
 Add ``--version vX.Y.Z`` to remove only one release, and use the same
 ``--prefix`` value used for installation when installing outside ``~/.local``.
 Removing the active release also removes its ``snt`` command symlink. Other
 files in the prefix are preserved.
+With a saved copy of the script, ``sh install-cli.sh --uninstall`` also works
+without network access.
 
 On Windows x86-64, use the PowerShell installer. It installs into the current
 user's profile and adds its command directory to the user ``PATH``:

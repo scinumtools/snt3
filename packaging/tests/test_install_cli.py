@@ -90,6 +90,26 @@ class InstallCliTest(unittest.TestCase):
         second = self.install()
         self.assertEqual(second.returncode, 0, second.stderr)
 
+    def test_installer_accepts_piped_input_and_arguments(self):
+        prefix = self.root / "piped install café"
+        script = SCRIPT.read_bytes()
+        installed = subprocess.run(
+            ["sh", "-s", "--", "--version", self.tag, "--prefix", str(prefix),
+             "--archive", str(self.archive)],
+            input=script, capture_output=True, check=False,
+        )
+        self.assertEqual(installed.returncode, 0, installed.stderr)
+        command = prefix / "bin" / "snt"
+        self.assertTrue(command.is_symlink())
+        self.assertEqual(subprocess.check_output([command]), b"0.9.7\n")
+        uninstalled = subprocess.run(
+            ["sh", "-s", "--", "--uninstall", "--version", self.tag, "--prefix", str(prefix)],
+            input=script, capture_output=True, check=False,
+        )
+        self.assertEqual(uninstalled.returncode, 0, uninstalled.stderr)
+        self.assertFalse(command.is_symlink())
+        self.assertFalse((prefix / "opt" / "snt" / self.tag).exists())
+
     def test_legacy_platform_archive_still_installs(self):
         self.archive = self.make_archive(self.tag, legacy=True)
         result = self.install()
