@@ -1,9 +1,9 @@
-#include "nodes/node_group.h"
-#include "nodes/metadata_fields.h"
-#include "nodes/node_schema.h"
-#include "helpers.h"
-#include "parsers.h"
 #include "functions/functions.h"
+#include "helpers.h"
+#include "nodes/metadata_fields.h"
+#include "nodes/node_group.h"
+#include "nodes/node_schema.h"
+#include "parsers.h"
 
 #include <algorithm>
 #include <map>
@@ -1054,7 +1054,7 @@ lint : snt_project_lint
                     suppress_value = existing->second->override;
                 }
                 if (!already_defined && node->dtype != NodeDtype::Modification) {
-                    replacement = target.overrides.find(path);
+                    replacement = target.overrides.find(path, &target.hierarchy);
                     if (replacement)
                         declared = std::dynamic_pointer_cast<ValueNode>(node);
                 }
@@ -1245,6 +1245,7 @@ lint : snt_project_lint
         }
         for (const auto& path : internal_collections)
             target.hierarchy.erase_collection(path);
+        target.hierarchy.finalize_collections();
         for (const auto& node : target.nodes.get_nodes()) {
             if (node && !target.hierarchy.has_collection(node->path.name))
                 throw dip::ParserException(

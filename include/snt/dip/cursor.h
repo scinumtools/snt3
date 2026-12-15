@@ -150,9 +150,10 @@ namespace snt::dip {
         /**
          * Return immediate group children, list elements, or map items.
          *
-         * Named entries have a name; list elements have a zero-based index. Each
-         * entry holds a cursor into this cursor's environment. Recorded children
-         * retain declaration order; unrecorded implied-group children are sorted.
+         * Named entries have a name. List elements carry zero-based coordinates
+         * and a flattened index when the list is one-dimensional. Each entry
+         * holds a cursor into this cursor's environment. Recorded children retain
+         * declaration order; unrecorded implied-group children are sorted.
          *
          * @return Direct entries, or an empty vector for a leaf.
          */
@@ -161,8 +162,8 @@ namespace snt::dip {
         /**
          * Return just the direct entry names in the same order as entries().
          *
-         * Group children and map items use their names; list elements use
-         * their zero-based indices as decimal strings.
+         * Group children and map items use their names; list elements use their
+         * comma-separated coordinate tokens.
          *
          * @return Direct entry names, or an empty vector for a leaf.
          */
@@ -277,7 +278,8 @@ namespace snt::dip {
     /** One direct hierarchy entry and its name or list index. */
     struct CursorEntry {
         std::string name;            ///< Group child name or map key; empty for list elements.
-        std::optional<size_t> index; ///< Zero-based index for list elements; absent otherwise.
+        std::optional<size_t> index; ///< Zero-based flattened index for one-dimensional list elements.
+        std::vector<size_t> indices; ///< Zero-based coordinates for list elements; empty otherwise.
         Cursor cursor;               ///< Cursor pointing at this entry.
     };
 

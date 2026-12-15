@@ -608,7 +608,7 @@ namespace snt::dip {
      */
     static bool is_path_char(char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-' ||
-               c == SIGN_SEPARATOR || c == '[' || c == ']';
+               c == SIGN_SEPARATOR || c == '[' || c == ']' || c == ',';
     }
 
     bool Parser::part_reference() {

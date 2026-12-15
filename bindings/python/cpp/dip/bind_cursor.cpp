@@ -55,10 +55,15 @@ namespace snt::bind::python {
         k.value("Item", dip::Path::Kind::Item);
 
         auto entry = py::class_<dip::CursorEntry>(
-            m, "CursorEntry", "A direct hierarchy entry with its name or list index and cursor."
+            m, "CursorEntry", "A direct hierarchy entry with its name or list coordinates and cursor."
         );
         entry.def_readonly("name", &dip::CursorEntry::name, "Group child name or map key; empty for a list element.");
-        entry.def_readonly("index", &dip::CursorEntry::index, "Zero-based list index, or None for named entries.");
+        entry.def_readonly(
+            "index", &dip::CursorEntry::index, "Zero-based index for one-dimensional list elements; None otherwise."
+        );
+        entry.def_readonly(
+            "indices", &dip::CursorEntry::indices, "Zero-based list coordinates, or an empty list for named entries."
+        );
         entry.def_readonly("cursor", &dip::CursorEntry::cursor, "Cursor pointing at this entry.");
 
         auto val = py::class_<dip::Cursor, std::shared_ptr<dip::Cursor>>(
@@ -97,7 +102,7 @@ namespace snt::bind::python {
         val.def("children", &dip::Cursor::children, "Return direct named children as a dictionary of cursors.");
 
         val.def("entries", &dip::Cursor::entries, "Return direct group, list, or map entries in recorded order.");
-        val.def("entry_names", &dip::Cursor::entry_names, "Return direct entry names or list indices as strings.");
+        val.def("entry_names", &dip::Cursor::entry_names, "Return direct entry names or list coordinates as strings.");
 
         val.def("elements", &dip::Cursor::elements, "Return child elements.");
 

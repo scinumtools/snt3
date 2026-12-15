@@ -69,7 +69,7 @@
       "id": "DIP-01",
       "label": "Evaluate DIPL text and project manifests",
       "doc": "getting-started",
-      "description": "Register inline DIPL, files, sources, and DIPfile projects on one parser. Text-capable APIs use inline DIPL in the examples; file-only integrations use a project or source path. Evaluation returns an environment with resolved values, units, provenance, and registered schemas.",
+      "description": "Register inline DIPL, files, sources, and DIPfile projects on one parser. Text-capable APIs use inline DIPL in the examples; file-only integrations use a project or source path. Evaluation validates one-dimensional map member-count ranges and dense list grids with exact or ranged extents, then returns an environment with resolved values, units, provenance, and registered schemas.",
       "examples": [
         {
           "interface": "cpp",

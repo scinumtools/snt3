@@ -27,18 +27,31 @@ velocity float[3] = [1.0, 0.0, 0.0] m/s
 labels str[2] = ["inlet", "outlet"]
 ```
 
-Groups use indentation. A named item is `group[key]`; `group[]` appends a list
-item. Dotted names denote the same hierarchical path.
+Groups use indentation. A named item is `group[key]`; `group[]` appends to a
+one-dimensional list, and `group[i,j]` addresses a multidimensional list item.
+Maps and lists may add an array-like shape that constrains their final size.
+Dotted names denote the same hierarchical path.
 
 ```dipl {.verify}
+materials map[2]
 materials[water]
   density float = 998.2 kg/m3
 materials[air]
   density float = 1.225 kg/m3
+sensors list[2]
 sensors[]
   name str = "inlet"
 sensors[]
   name str = "outlet"
+grid list[2,2]
+grid[0,0]
+  value int = 1
+grid[0,1]
+  value int = 2
+grid[1,0]
+  value int = 3
+grid[1,1]
+  value int = 4
 ```
 
 ## References and expressions

@@ -7,6 +7,8 @@
 namespace snt::dip {
 
     BaseNode::PointerType GroupNode::is_node(Parser& parser) {
+        if (parser.dtype_raw[1] == KEYWORD_MAP || parser.dtype_raw[1] == KEYWORD_LIST)
+            parser.part_dimension();
         parser.part_schema();
         parser.part_comment();
         parser.part_trim();
@@ -22,12 +24,12 @@ namespace snt::dip {
         if (dtype_raw[1] == KEYWORD_MAP) {
             std::string full_path =
                 env.hierarchy.resolve_list_selectors(env.hierarchy.get_current_path(indent, path.name).name);
-            env.hierarchy.set_collection(full_path, Path::Kind::Map, value_raw);
+            env.hierarchy.set_collection(full_path, Path::Kind::Map, value_raw, dimension);
             return {};
         } else if (dtype_raw[1] == KEYWORD_LIST) {
             std::string full_path =
                 env.hierarchy.resolve_list_selectors(env.hierarchy.get_current_path(indent, path.name).name);
-            env.hierarchy.set_collection(full_path, Path::Kind::List, value_raw);
+            env.hierarchy.set_collection(full_path, Path::Kind::List, value_raw, dimension);
             return {};
         } else {
             BaseNode::ListType nodes;

@@ -52,7 +52,7 @@ namespace snt::dip {
         /** Atomically collect a body, expanding indentation into fully qualified target paths. */
         void append(const BaseNode::ListType& nodes, size_t indent);
         /** Find a modification by fully qualified target path, or return nullptr. */
-        BaseNode::PointerType find(const std::string& path) const;
+        BaseNode::PointerType find(const std::string& path, const HierarchyList* hierarchy = nullptr) const;
         /** Mark a target consumed after successful application. */
         void consume(const std::string& path);
         /** Return all target paths not matched by a normal declaration. */

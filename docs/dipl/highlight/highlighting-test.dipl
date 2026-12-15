@@ -124,6 +124,16 @@ sources map
 sources[constants]
   filepath str = "data/constants.dip"
 
+grid list[2,2]
+grid[0,0]
+  value int = 1
+grid[0,1]
+  value int = 2
+grid[1,0]
+  value int = 3
+grid[1,1]
+  value int = 4
+
 # Import complete source and unit trees.
 $source {imported?.}
 $unit {imported?units?.}

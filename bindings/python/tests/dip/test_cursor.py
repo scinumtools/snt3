@@ -91,6 +91,7 @@ def test_cursor_entries_cover_groups_maps_and_lists():
     assert env['materials'].entry_names() == ['gold', 'silver']
     assert env['materials'].entries()[1].cursor['density'].value == 5
     assert [entry.index for entry in env['samples'].entries()] == [0, 1]
+    assert [entry.indices for entry in env['samples'].entries()] == [[0], [1]]
     assert env['samples'].entry_names() == ['0', '1']
     assert all(entry.name == '' for entry in env['samples'].entries())
     assert env['samples'].entries()[1].cursor['mass'].value == 7
@@ -270,3 +271,21 @@ def test_cursor_units():
 
     assert env["foo.bar"].units == Quantity("cm")
     assert env["foo.baz"].units == None
+
+
+
+def test_shaped_collection_coordinates_and_empty_grid():
+    parser = DIP()
+    parser.add_string(
+        "labels map[1:2]\nlabels[00]\n  value int = 7\n"
+        "grid list[1,2]\ngrid[00,01]\n  value int = 2\n"
+        "grid[00,00]\n  value int = 1\nempty list[2,0,3]\n"
+    )
+    env = parser.parse()
+    entries = env["grid"].entries()
+    assert [entry.indices for entry in entries] == [[0, 0], [0, 1]]
+    assert [entry.index for entry in entries] == [None, None]
+    assert env["grid"].entry_names() == ["0,0", "0,1"]
+    assert env["grid[00,01].value"].value == 2
+    assert env["labels[00].value"].value == 7
+    assert env["empty"].entries() == []

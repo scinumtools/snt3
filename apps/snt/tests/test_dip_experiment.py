@@ -40,7 +40,7 @@ def test_independent_candidate_configuration_vector(cli, tmp_path):
     checked(cli("dip", "parse", "-i", "string",
                 'physics\n  radius float64 = 4 m\n  limit int16 = 6\n'
                 'catalog map\ncatalog[alpha]\n  label str = "x"\n', "--save", tree))
-    assert independent_configuration_digest(tree) == "70e39d758705403cace4b6c6c7c4a36b1f46a4d548950b39ba23d526f65a4b5f"
+    assert independent_configuration_digest(tree) == "40b45d5fda817d896a8f61990c0f04dbdf65e708fe161f36a2757617ea6727a4"
     h5py = independent_hdf5()
     with h5py.File(rich, "r+") as f:
         group = f["configuration/resolved"]

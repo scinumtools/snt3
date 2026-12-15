@@ -814,3 +814,27 @@ TEST(SchemaList, RepeatedGroupSchemaDeclarationStillFails) {
         FAIL() << "Expected dip::SyntaxException";
     }
 }
+
+TEST(SchemaList, ShapedListCollection) {
+    dip::DIP parser;
+    parser.add_string(
+        "$schema cell\n"
+        "  value int\n"
+        "grid list[2,2] : cell\n"
+        "grid[0,0]\n"
+        "  value = 1\n"
+        "grid[0,1]\n"
+        "  value = 2\n"
+        "grid[1,0]\n"
+        "  value = 3\n"
+        "grid[1,1]\n"
+        "  value = 4\n"
+    );
+
+    const auto env = parser.parse();
+    const auto& grid = env.hierarchy.get_collection("grid");
+    EXPECT_EQ(grid.schemas, (std::vector<std::string>{"cell"}));
+    EXPECT_EQ(grid.shape, (val::Array::ShapeType{2, 2}));
+    EXPECT_EQ(grid.items, (std::vector<std::string>{"0,0", "0,1", "1,0", "1,1"}));
+    EXPECT_EQ(env["grid[1,0].value"].as<int64_t>(), 3);
+}

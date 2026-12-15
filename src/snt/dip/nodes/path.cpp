@@ -68,12 +68,12 @@ namespace snt::dip {
                 std::string item;
                 while (pos < path.size() && path[pos] != ']') {
                     char c = path[pos];
-                    if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-')) {
+                    if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-' || c == ',')) {
                         throw dip::SyntaxException(
                             "Invalid node collection item",
                             "The node collection item contains an invalid character `" + std::string(1, c) +
                                 "` in path: `" + path + "`",
-                            "Use only letters, digits, underscores, hyphens, and `*` in the node collection item.",
+                            "Use a map key or comma-separated list coordinates in the node collection item.",
                             __FILE__,
                             __LINE__
                         );

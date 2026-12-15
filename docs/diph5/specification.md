@@ -299,7 +299,7 @@ The following vectors use exact source text including the final newline and the 
 | --- | --- |
 | `answer int = 7\n` | `b75c824d5e69cbbb6abed9f33adfc503cd0c347969087746044eb24dff64dcac` |
 | `a int8[2] = [-128, 127]\nb float32 = -0.0\nc str = "μ"\n` | `a6fbef7eca599dacb5ae4aa9bb59269a2c1ed146fe409da84238573743d7bbff` |
-| `physics\n  radius float64 = 4 m\n  limit int16 = 6\ncatalog map\ncatalog[alpha]\n  label str = "x"\n` | `70e39d758705403cace4b6c6c7c4a36b1f46a4d548950b39ba23d526f65a4b5f` |
+| `physics\n  radius float64 = 4 m\n  limit int16 = 6\ncatalog map\ncatalog[alpha]\n  label str = "x"\n` | `40b45d5fda817d896a8f61990c0f04dbdf65e708fe161f36a2757617ea6727a4` |
 
 Writers set `fingerprint_status` to `pass` and store the lowercase digest in `configuration_sha256` when every resolved value can be encoded. Readers recompute and compare that digest; a mismatch fails integrity verification. For an unsupported value type, writers set `fingerprint_status` to `unavailable` and leave the digest empty. The current SNT3 encoder also marks an individual resolved dataset unavailable when its decoded payload exceeds 256 MiB; this is an implementation resource limit, not a change to the canonical encoding. The independent reference vectors above exercise the portable encoding.
 
@@ -473,10 +473,10 @@ identified by `_DIPL_Kind`:
 
 | `_DIPL_Kind` | Meaning | Additional attributes |
 | --- | --- | --- |
-| `map` | keyed collection | — |
+| `map` | keyed collection | `_DIPL_Collection_Dimensions` for explicit declarations |
 | `map_item` | item of a keyed collection | `_DIPL_Key`, `_DIPL_Order` |
-| `list` | ordered collection | — |
-| `list_item` | item of an ordered collection | `_DIPL_Index` |
+| `list` | ordered collection | `_DIPL_Collection_Dimensions` for explicit declarations |
+| `list_item` | item of an ordered collection | `_DIPL_Index`, `_DIPL_Coordinates` |
 
 Collection item groups may contain nested groups and value datasets.
 They are containers and cannot themselves represent DIPL value nodes.
@@ -486,10 +486,10 @@ The complete object-kind table is:
 | HDF5 object | `_DIPL_Kind` | `_DIPL_Path` | Other required attributes |
 | --- | --- | --- | --- |
 | hierarchy group | `group` | group path | — |
-| keyed collection | `map` | collection path | — |
+| keyed collection | `map` | collection path | `_DIPL_Collection_Dimensions` when explicitly declared |
 | keyed item | `map_item` | item path | `_DIPL_Key` |
-| ordered collection | `list` | collection path | — |
-| ordered item | `list_item` | item path | `_DIPL_Index` |
+| ordered collection | `list` | collection path | `_DIPL_Collection_Dimensions` when explicitly declared |
+| ordered item | `list_item` | item path | `_DIPL_Index`, `_DIPL_Coordinates` |
 | value with children | `value_group` | value path | `_DIPL_Value` dataset |
 | value dataset | `value` | value path | `_DIPL_Node_Type`, `_DIPL_Value_Type` |
 
@@ -509,10 +509,30 @@ contiguous, beginning at zero. The attribute is optional only when reading
 older files or when the object is a list item.
 
 Map item groups also carry `_DIPL_Order`, recording map declaration order.
-List item groups continue to use `_DIPL_Index`; readers MUST order list items
-by its numeric value and MUST ignore `_DIPL_Order` for list ordering. An
-override of an existing map or group member retains its position; a newly
-introduced member is appended according to the evaluated environment order.
+List item groups use `_DIPL_Index`; readers MUST order list items by its
+numeric value and MUST ignore `_DIPL_Order` for list ordering. For a
+multidimensional list, `_DIPL_Index` is the flattened zero-based row-major
+offset and `_DIPL_Coordinates` records the actual comma-separated coordinate
+token, for example `1,2`. An override of an existing map or group member
+retains its position; a newly introduced member is appended according to the
+evaluated environment order.
+
+`_DIPL_Collection_Dimensions` stores one UTF-8 string per declared collection
+dimension. Each value has the form `<minimum>:<maximum>`; an empty maximum
+denotes an open upper bound. A map has exactly one dimension, which constrains
+its member count. A list may have several dimensions. Readers reconstruct the
+list shape from item coordinates, verify dense coverage, and validate the
+declared ranges. Writers MUST write `_DIPL_Coordinates` for multidimensional
+items; one-dimensional items MAY include it. Readers MUST accept files from
+before multidimensional list support that contain only `_DIPL_Index`.
+
+The attribute is written for collections established by an explicit `map` or
+`list` declaration, including an unshaped declaration. It MAY be absent for a
+collection established implicitly by its first item; readers then apply the
+default one-dimensional open range. Attribute presence consequently records
+whether the collection was declared explicitly. An explicitly declared list
+accepts new items at explicit coordinates, whereas an implicit one-dimensional
+list is append-only and accepts explicit coordinates only for existing items.
 
 Readers MUST honor a complete `_DIPL_Order` sequence. If the attribute is
 absent or incomplete for a set of siblings, readers use lexical HDF5 object
@@ -775,6 +795,47 @@ is represented by a `list` group containing `list_item` groups:
 
 The `_DIPL_Index` attribute, rather than HDF5 group iteration order, defines
 the order of list items.
+
+A multidimensional list declares its ranges on the collection group and stores
+the coordinate on each item:
+
+```DIPL
+grid list[2,2]
+grid[0,0]
+  value int = 1
+grid[0,1]
+  value int = 2
+grid[1,0]
+  value int = 3
+grid[1,1]
+  value int = 4
+```
+
+is represented as:
+
+```text
+/grid                               group   (_DIPL_Kind=list,
+                                              _DIPL_Path=grid,
+                                              _DIPL_Collection_Dimensions=["2:2", "2:2"])
+/grid/0,0                           group   (_DIPL_Kind=list_item,
+                                              _DIPL_Path=grid[0,0],
+                                              _DIPL_Index=0,
+                                              _DIPL_Coordinates=0,0)
+/grid/0,1                           group   (_DIPL_Kind=list_item,
+                                              _DIPL_Path=grid[0,1],
+                                              _DIPL_Index=1,
+                                              _DIPL_Coordinates=0,1)
+/grid/1,0                           group   (_DIPL_Kind=list_item,
+                                              _DIPL_Path=grid[1,0],
+                                              _DIPL_Index=2,
+                                              _DIPL_Coordinates=1,0)
+/grid/1,1                           group   (_DIPL_Kind=list_item,
+                                              _DIPL_Path=grid[1,1],
+                                              _DIPL_Index=3,
+                                              _DIPL_Coordinates=1,1)
+```
+
+`_DIPL_Index` uses row-major order, so the last coordinate varies fastest.
 
 ## Compatibility
 

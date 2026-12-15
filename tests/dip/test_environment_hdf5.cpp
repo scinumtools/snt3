@@ -1,6 +1,6 @@
+#include "../../src/snt/dip/hdf5/io_private.h"
 #include "pch_tests.h"
 #include "test_environment_fixture.h"
-#include "../../src/snt/dip/hdf5/io_private.h"
 
 #include <chrono>
 #include <filesystem>
@@ -152,6 +152,83 @@ TEST(Environment, CollectionOrderSurvivesHdf5RoundTrip) {
 
     std::filesystem::remove(file);
     std::filesystem::remove(round_trip);
+}
+
+TEST(Environment, ShapedCollectionsSurviveHdf5RoundTrip) {
+    dip::DIP parser;
+    parser.add_string(
+        "empty list[2,0,3]\n"
+        "labels map[2]\n"
+        "labels[beta]\n"
+        "  value int = 2\n"
+        "labels[alpha]\n"
+        "  value int = 1\n"
+        "grid list[2,:2]\n"
+        "grid[1,1]\n"
+        "  value int = 4\n"
+        "grid[0,1]\n"
+        "  value int = 2\n"
+        "grid[1,0]\n"
+        "  value int = 3\n"
+        "grid[0,0]\n"
+        "  value int = 1\n"
+    );
+    const dip::Environment original = parser.parse();
+    const auto file = environment_file("shaped-collections");
+    original.save(file);
+
+    dip::Environment loaded;
+    loaded.load(file);
+    EXPECT_EQ(loaded.hierarchy.get_collection("empty").shape, (val::Array::ShapeType{2, 0, 3}));
+    EXPECT_TRUE(loaded["empty"].entries().empty());
+    EXPECT_EQ(loaded["grid[01,00].value"].as<int64_t>(), 3);
+    const auto& labels = loaded.hierarchy.get_collection("labels");
+    EXPECT_EQ(labels.dimension, (val::Array::RangeType{{2, 2}}));
+    EXPECT_EQ(labels.shape, (val::Array::ShapeType{2}));
+    EXPECT_EQ(labels.items, (std::vector<std::string>{"beta", "alpha"}));
+    EXPECT_EQ(loaded["labels[alpha].value"].as<int64_t>(), 1);
+
+    const auto& grid = loaded.hierarchy.get_collection("grid");
+    EXPECT_EQ(grid.dimension, (val::Array::RangeType{{2, 2}, {0, 2}}));
+    EXPECT_EQ(grid.shape, (val::Array::ShapeType{2, 2}));
+    EXPECT_EQ(grid.strides, (std::vector<size_t>{2, 1}));
+    EXPECT_EQ(grid.items, (std::vector<std::string>{"0,0", "0,1", "1,0", "1,1"}));
+    EXPECT_EQ(loaded["grid[1,0].value"].as<int64_t>(), 3);
+    const auto entries = loaded["grid"].entries();
+    ASSERT_EQ(entries.size(), 4);
+    EXPECT_EQ(entries[3].indices, (std::vector<size_t>{1, 1}));
+    EXPECT_EQ(loaded["grid"].entry_names(), (std::vector<std::string>{"0,0", "0,1", "1,0", "1,1"}));
+
+    const auto round_trip = environment_file("shaped-collections-resaved");
+    loaded.save(round_trip);
+    dip::Environment reloaded;
+    reloaded.load(round_trip);
+    EXPECT_EQ(reloaded.hierarchy.get_collection("grid").shape, (val::Array::ShapeType{2, 2}));
+    EXPECT_EQ(reloaded["grid[1,1].value"].as<int64_t>(), 4);
+    std::filesystem::remove(file);
+    std::filesystem::remove(round_trip);
+}
+
+TEST(Environment, CollectionDeclarationStateSurvivesHdf5RoundTrip) {
+    dip::DIP parser;
+    parser.add_string(
+        "implicit[]\n"
+        "  value int = 1\n"
+        "explicit list\n"
+        "explicit[]\n"
+        "  value int = 2\n"
+    );
+    const dip::Environment original = parser.parse();
+    EXPECT_TRUE(original.hierarchy.get_collection("implicit").dimension.empty());
+    EXPECT_FALSE(original.hierarchy.get_collection("explicit").dimension.empty());
+
+    const auto file = environment_file("collection-declaration-state");
+    original.save(file);
+    dip::Environment loaded;
+    loaded.load(file);
+    EXPECT_TRUE(loaded.hierarchy.get_collection("implicit").dimension.empty());
+    EXPECT_FALSE(loaded.hierarchy.get_collection("explicit").dimension.empty());
+    std::filesystem::remove(file);
 }
 
 TEST(Environment, OptionLabelsSurviveHdf5RoundTrip) {
@@ -1436,7 +1513,7 @@ TEST(Environment, Diph5V3CandidateConfigurationFingerprintHierarchyVector) {
         H5Handle archive(H5Fopen(file.string().c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose);
         const auto digest = dip::hdf5::detail::configuration_fingerprint(archive);
         ASSERT_TRUE(digest.has_value());
-        EXPECT_EQ(*digest, "70e39d758705403cace4b6c6c7c4a36b1f46a4d548950b39ba23d526f65a4b5f");
+        EXPECT_EQ(*digest, "40b45d5fda817d896a8f61990c0f04dbdf65e708fe161f36a2757617ea6727a4");
     }
     std::filesystem::remove(file);
 }

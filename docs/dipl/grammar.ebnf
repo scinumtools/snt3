@@ -56,7 +56,7 @@ value-modification
 (* A group has no explicit type. map/list declarations establish a collection *)
 (* type before items are added.                                                *)
 container-declaration
-  = node-path [ whitespace collection-kind ] [ schema-use ] [ comment ] newline
+  = node-path [ whitespace collection-kind [ shape-spec ] ] [ schema-use ] [ comment ] newline
     [ block ] ;
 
 collection-kind
@@ -290,10 +290,10 @@ selected-path-segment
   = name collection-selector ;
 
 collection-selector
-  = "[" [ collection-key ] "]" ;
+  = "[" [ collection-key { "," collection-key } ] "]" ;
 
 collection-key
-  = name | integer ;
+  = name | non-negative-integer ;
 
 slice
   = "[" slice-item { "," slice-item } "]" ;
@@ -575,7 +575,10 @@ non-negative-integer
 (* - {.} is valid only in a !condition expression.                            *)
 (* - A trailing dot in a reference selects a subtree and is invalid where a   *)
 (*   single value is required.                                                *)
-(* - Map and list selectors cannot be mixed at the same collection path.      *)
+(* - Map and list selectors cannot be mixed at the same collection path.       *)
+(* - A selector with one key addresses a map member or a one-dimensional list  *)
+(*   item. Comma-separated keys address multidimensional list coordinates.     *)
+(*   An empty selector appends only to a one-dimensional list.                *)
 (* - A `link` value MUST be one absolute node reference with a nonempty path; *)
 (*   it cannot select a subtree or use a relative/self reference.              *)
 (* - Links store only target source/path identity. Traversal follows targets,  *)

@@ -9,6 +9,8 @@ namespace snt::dip::hdf5::schema {
     inline constexpr std::string_view ATTR_KIND = "_DIPL_Kind";
     inline constexpr std::string_view ATTR_KEY = "_DIPL_Key";
     inline constexpr std::string_view ATTR_INDEX = "_DIPL_Index";
+    inline constexpr std::string_view ATTR_COORDINATES = "_DIPL_Coordinates";
+    inline constexpr std::string_view ATTR_COLLECTION_DIMENSIONS = "_DIPL_Collection_Dimensions";
     inline constexpr std::string_view ATTR_ORDER = "_DIPL_Order";
     inline constexpr std::string_view ATTR_PATH = "_DIPL_Path";
     inline constexpr std::string_view ATTR_NODE_TYPE = "_DIPL_Node_Type";

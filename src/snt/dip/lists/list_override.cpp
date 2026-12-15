@@ -10,20 +10,23 @@ namespace snt::dip {
 
     OverrideItemTarget classify_override_item(const HierarchyList& hierarchy, const std::string& requested) {
         OverrideItemTarget result;
-        const size_t selector = requested.rfind('[');
-        if (requested.empty() || requested.back() != ']' || selector == std::string::npos)
+        const auto path = hierarchy.resolve_list_selectors(requested, false);
+        const size_t selector = path.rfind('[');
+        if (path.empty() || path.back() != ']' || selector == std::string::npos)
             return result;
-        if (requested.find("[]") != std::string::npos && selector != requested.find("[]")) {
+        if (path.find("[]") != std::string::npos && selector != path.find("[]")) {
             result.status = OverrideItemTarget::Status::UnresolvedParent;
             return result;
         }
-        const std::string collection_path = requested.substr(0, selector);
-        const std::string key = requested.substr(selector + 1, requested.size() - selector - 2);
+        const std::string collection_path = path.substr(0, selector);
+        const std::string key = path.substr(selector + 1, path.size() - selector - 2);
         if (!hierarchy.has_collection(collection_path)) {
             result.status = OverrideItemTarget::Status::UnknownCollection;
             return result;
         }
         const Collection& collection = hierarchy.get_collection(collection_path);
+        if (collection.kind == Path::Kind::List && key.empty() && collection.list_rank() != 1)
+            return result;
         result.schemas = collection.schemas;
         const bool existing_map =
             collection.kind == Path::Kind::Map &&
@@ -41,9 +44,10 @@ namespace snt::dip {
         }
         result.status = existing_map || existing_list ? OverrideItemTarget::Status::Existing
                                                       : OverrideItemTarget::Status::Creatable;
-        result.resolved_path = collection.kind == Path::Kind::List && !existing_list
-                                   ? collection_path + "[" + std::to_string(collection.items.size()) + "]"
-                                   : requested;
+        result.resolved_path =
+            collection.kind == Path::Kind::List && !existing_list
+                ? collection_path + "[" + std::to_string(hierarchy.next_list_index(collection_path)) + "]"
+                : path;
         return result;
     }
 
@@ -168,7 +172,25 @@ namespace snt::dip {
             );
     }
 
-    BaseNode::PointerType OverrideList::find(const std::string& path) const {
+    BaseNode::PointerType OverrideList::find(const std::string& path, const HierarchyList* hierarchy) const {
+        if (hierarchy && path.find('[') != std::string::npos) {
+            BaseNode::PointerType result;
+            for (const auto& entry : entries_) {
+                if (hierarchy->resolve_list_selectors(entry.first, false) != path)
+                    continue;
+                if (result)
+                    throw dip::SyntaxException(
+                        "Duplicate override",
+                        "The path `" + path + "` is overridden more than once.",
+                        "Keep only one override for each fully qualified node path.",
+                        __FILE__,
+                        __LINE__,
+                        entry.second.node->line
+                    );
+                result = entry.second.node;
+            }
+            return result;
+        }
         const auto entry = entries_.find(path);
         return entry == entries_.end() ? nullptr : entry->second.node;
     }

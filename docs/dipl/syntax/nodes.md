@@ -160,20 +160,57 @@ family.aunt.dog = "Lassie"
 
 Collections extend group nodes to represent associative and sequential data structures.
 
-Explicit declaration of a map or list collection is optional and is used only when defining collection [schemas](schemas.md). 
-A collection can be explicitly declared by adding the corresponding data type keyword immediately after the group node name:
+Explicit declaration of a map or list collection is optional and is used when
+defining collection [schemas](schemas.md), constraining collection size, or
+both. A collection can be explicitly declared by adding the corresponding data
+type keyword immediately after the group node name:
 
 ```DIPL
 cars map    # declaration of a map collection
 ships list  # declaration of a list collection
 ```
 
+A declaration MAY add a shape after the collection keyword. Shape notation is
+the same as for arrays, including exact values and open ranges:
+
+```DIPL
+labels map[3]       # exactly three map members
+labels map[3:]      # at least three map members
+labels map[:8]      # at most eight map members
+grid list[2,2]      # two-by-two matrix of list items
+grid list[2,:2]     # two rows, each with up to two columns
+```
+
+A map shape has exactly one dimension and constrains only the number of map
+members. It does not constrain member keys. A list shape may have any number of
+dimensions. Each list item is addressed by one coordinate per dimension.
+List coordinates are non-negative decimal integers. Leading zeros do not
+change a list coordinate's identity; map keys retain their exact spelling.
+
+An explicitly declared list is dense: every coordinate within the finalized
+extent shall be defined exactly once. A missing coordinate, duplicate
+coordinate, out-of-range coordinate, or coordinate with the wrong number of
+dimensions is invalid. Open ranges are finalized from the declared item
+coordinates and then checked against the declared bounds. List items are
+enumerated in row-major order, with the last coordinate varying fastest.
+Exact axes retain their declared extents, including in an empty grid such as
+`list[2,0,3]`. A zero extent makes the grid empty; every position in a nonempty
+grid must have an item.
+
 In most cases, explicit declaration is unnecessary. 
 A collection is implicitly established by its first item. 
 A collection item is specified by appending square brackets to the node name:
 
-- `name[key]` denotes an item in a keyed collection (**map**).
-- `name[]` denotes an item in an indexed collection (**list**). Item indices are assigned implicitly, starting at `0`.
+- `name[key]` denotes an item in a keyed collection (**map**). A nonempty
+  selector used before any collection declaration establishes a map.
+- `name[]` appends an item to a one-dimensional indexed collection (**list**).
+  Item indices are assigned implicitly, starting at `0`. A list established
+  only by `[]` is append-only: explicit coordinates can reference existing
+  items but do not add new ones.
+- For a list declared with `list`, `name[0]`, `name[0,1]`, and `name[1,2,0]`
+  denote list items at explicit coordinates and add them when missing. A
+  one-dimensional list accepts a single index; a multidimensional list
+  requires exactly one index per dimension.
 
 A collection path shall use a consistent collection type. 
 Once a collection has been established as keyed or indexed, all subsequent items at the same path shall use the same collection type. 
@@ -259,9 +296,42 @@ Equivalent JSON representation:
 }
 ```
 
-Collection items are accessed and modified in the same manner as regular nodes. For indexed collections, the item index shall be specified explicitly.
+Collection items are accessed and modified in the same manner as regular
+nodes. For indexed collections, the complete item coordinate shall be
+specified explicitly.
 
 ```DIPL
 basket.food[fruits].apples = 3
 basket.food[fruits].berries[1].weight = 250 g
+```
+
+A multidimensional list uses the same dense shape notation as an array. Its
+items remain sibling collection-item groups rather than indented array values:
+
+```DIPL
+$schema cell
+  value int
+
+grid list[2,2] : cell
+
+grid[0,0]
+  value = 1
+
+grid[0,1]
+  value = 2
+
+grid[1,0]
+  value = 3
+
+grid[1,1]
+  value = 4
+```
+
+The resulting item coordinates are `[0,0]`, `[0,1]`, `[1,0]`, and `[1,1]` in
+row-major order. They can be referenced or modified with the same coordinate
+syntax:
+
+```DIPL
+selected int = {?grid[1,0].value}
+grid[1,1].value = 5
 ```

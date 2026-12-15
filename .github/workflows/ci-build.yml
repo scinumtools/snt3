@@ -85,8 +85,8 @@ jobs:
       - name: Build x86 source
         run: cmake --build build-x86 --config Release --parallel 4
 
-      - name: Test x86 DIPH5 conversions
-        run: ctest --test-dir build-x86 -C Release -R "Environment.Checks.*SizeT" --output-on-failure
+      - name: Test x86 DIPH5 conversions and collection shapes
+        run: ctest --test-dir build-x86 -C Release -R "Environment.Checks.*SizeT|Collections[.]|Environment[.](ShapedCollections|CollectionDeclarationState)" --output-on-failure
 
       - name: Verify x86 Python extension imports
         shell: pwsh

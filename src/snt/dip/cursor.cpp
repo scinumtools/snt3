@@ -36,6 +36,19 @@ namespace snt::dip {
             }
             return false;
         }
+
+        std::vector<size_t> entry_coordinates(const std::string& item) {
+            std::vector<size_t> result;
+            if (Collection::parse_coordinates(item, result) != Collection::CoordinateStatus::Ok)
+                throw dip::EnvironmentException(
+                    "Invalid list coordinate",
+                    "The stored list coordinate `" + item + "` is invalid.",
+                    "Use valid non-negative list coordinates.",
+                    __FILE__,
+                    __LINE__
+                );
+            return result;
+        }
     } // namespace
 
     Cursor::Cursor(const Environment* env, std::string_view path) : env_(env), path_(path) {
@@ -149,11 +162,14 @@ namespace snt::dip {
             result.reserve(collection.items.size());
             for (size_t index = 0; index < collection.items.size(); ++index) {
                 const auto& key = collection.items[index];
-                result.push_back({
-                    kind == Path::Kind::Map ? key : "",
-                    kind == Path::Kind::List ? std::optional<size_t>(index) : std::nullopt,
-                    Cursor(env_, path_ + "[" + key + "]")
-                });
+                const auto coordinates = kind == Path::Kind::List ? entry_coordinates(key) : std::vector<size_t>{};
+                result.push_back(
+                    {kind == Path::Kind::Map ? key : "",
+                     kind == Path::Kind::List && coordinates.size() == 1 ? std::optional<size_t>(coordinates[0])
+                                                                         : std::nullopt,
+                     coordinates,
+                     Cursor(env_, path_ + "[" + key + "]")}
+                );
             }
             return result;
         }
@@ -162,7 +178,7 @@ namespace snt::dip {
         const std::string prefix = path_.empty() ? "" : path_ + ".";
         result.reserve(names.size());
         for (const auto& name : names)
-            result.push_back({name, std::nullopt, Cursor(env_, prefix + name)});
+            result.push_back({name, std::nullopt, {}, Cursor(env_, prefix + name)});
         return result;
     }
 
@@ -170,13 +186,7 @@ namespace snt::dip {
         if (kind == Path::Kind::List || kind == Path::Kind::Map) {
             const auto target = cursor_target(*env_, path_);
             const auto& items = target.hierarchy->get_collection(target.path).items;
-            if (kind == Path::Kind::Map)
-                return items;
-            std::vector<std::string> indices;
-            indices.reserve(items.size());
-            for (size_t index = 0; index < items.size(); ++index)
-                indices.push_back(std::to_string(index));
-            return indices;
+            return items;
         }
         if (kind != Path::Kind::Empty && kind != Path::Kind::Group && kind != Path::Kind::Item)
             throw dip::EnvironmentException(

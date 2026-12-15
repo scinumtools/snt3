@@ -15,6 +15,16 @@ namespace snt::dip {
 
     namespace {
 
+        std::string canonical_collection_path(
+            const Environment& env, const std::string& path, const std::string& source_name
+        ) {
+            if (source_name.empty())
+                return env.hierarchy.resolve_list_selectors(path, false);
+            const auto source = env.sources.entries().find(source_name);
+            return source == env.sources.entries().end() ? path
+                                                         : source->second.hierarchy.resolve_list_selectors(path, false);
+        }
+
         SourceInfo make_source_info(const EnvSource& source) {
             return {
                 source.name,
@@ -95,7 +105,9 @@ namespace snt::dip {
      * @param request Request expression
      * @return Tuple with the request source, node path and root status
      */
-    inline std::tuple<std::string, std::string, bool> parse_request(const std::string& request) {
+    inline std::tuple<std::string, std::string, bool> parse_request(
+        const Environment& env, const std::string& request
+    ) {
         size_t pos = request.find(SIGN_QUERY);
         if (pos == std::string::npos) {
             throw dip::EnvironmentException(
@@ -106,11 +118,10 @@ namespace snt::dip {
                 __LINE__
             );
         } else {
-            char lastChar = request[request.size() - 1];
-            if (lastChar == SIGN_SEPARATOR || lastChar == SIGN_QUERY) // request expects nodes
-                return {request.substr(0, pos), request.substr(pos + 1, request.size() - pos - 2), true};
-            else // request expect a single node
-                return {request.substr(0, pos), request.substr(pos + 1), false};
+            const bool root = request.back() == SIGN_SEPARATOR || request.back() == SIGN_QUERY;
+            const auto source = request.substr(0, pos);
+            const auto path = request.substr(pos + 1, request.size() - pos - 1 - (root ? 1 : 0));
+            return {source, canonical_collection_path(env, path, source), root};
         }
     }
 
@@ -340,7 +351,7 @@ namespace snt::dip {
             break;
         }
         case RequestType::Reference: {
-            auto [source_name, node_path, is_root] = parse_request(request);
+            auto [source_name, node_path, is_root] = parse_request(*this, request);
             if (is_root)
                 break;
             const auto resolved = resolve_link_path(node_path, source_name);
@@ -479,7 +490,7 @@ namespace snt::dip {
     std::vector<ValueNode::PointerType> Environment::selected_nodes(
         const std::string& request, const TagFilter& tags
     ) const {
-        auto [source_name, node_path, is_root] = parse_request(request);
+        auto [source_name, node_path, is_root] = parse_request(*this, request);
         const NodeList<ValueNode>& node_pool = source_name.empty() ? nodes : sources.at(source_name).nodes;
         std::vector<ValueNode::PointerType> selected;
         std::unordered_set<std::string> seen;
@@ -517,7 +528,7 @@ namespace snt::dip {
             break;
         }
         case RequestType::Reference: {
-            auto [source_name, node_path, is_root] = parse_request(request);
+            auto [source_name, node_path, is_root] = parse_request(*this, request);
             std::string node_path_child = (!node_path.empty()) ? node_path + std::string(1, SIGN_SEPARATOR) : node_path;
             const NodeList<ValueNode>& node_pool = (source_name.empty()) ? nodes : sources.at(source_name).nodes;
             if (is_root) {
@@ -607,7 +618,7 @@ namespace snt::dip {
             break;
         }
         case RequestType::Reference: {
-            auto [source_name, node_path, is_root] = parse_request(request);
+            auto [source_name, node_path, is_root] = parse_request(*this, request);
             std::string node_path_child = (!node_path.empty()) ? node_path + std::string(1, SIGN_SEPARATOR) : node_path;
             const NodeList<ValueNode>& node_pool = (source_name.empty()) ? nodes : sources.at(source_name).nodes;
             const HierarchyList& hlist =
@@ -664,7 +675,7 @@ namespace snt::dip {
             break;
         }
         case RequestType::Reference: {
-            auto [source_name, node_path, is_root] = parse_request(request);
+            auto [source_name, node_path, is_root] = parse_request(*this, request);
             std::string node_path_child = (!node_path.empty()) ? node_path + std::string(1, SIGN_SEPARATOR) : node_path;
             const NodeList<ValueNode>& node_pool = (source_name.empty()) ? nodes : sources.at(source_name).nodes;
             const HierarchyList& hlist =
@@ -717,7 +728,8 @@ namespace snt::dip {
         return node->value ? node->value->clone() : nullptr;
     }
 
-    ValueNode::PointerType Environment::get_node(const std::string& path, const std::string& source_name) const {
+    ValueNode::PointerType Environment::get_node(const std::string& requested, const std::string& source_name) const {
+        const auto path = canonical_collection_path(*this, requested, source_name);
         if (source_name.empty())
             for (const auto& node : nodes.get_nodes())
                 if (node && node->path.name == path && node->dtype == NodeDtype::Link)
@@ -746,6 +758,7 @@ namespace snt::dip {
                     return result;
                 pool = &source->second.nodes;
             }
+            result.path = canonical_collection_path(*this, result.path, result.source_name);
             ValueNode::PointerType link;
             for (const auto& candidate : pool->get_nodes()) {
                 if (!candidate || candidate->dtype != NodeDtype::Link)
@@ -792,8 +805,9 @@ namespace snt::dip {
     }
 
     ValueNode::PointerType Environment::resolve_path_node(
-        const std::string& source_name, const std::string& path, std::vector<std::string>& link_stack
+        const std::string& source_name, const std::string& requested, std::vector<std::string>& link_stack
     ) const {
+        const auto path = canonical_collection_path(*this, requested, source_name);
         const NodeList<ValueNode>* pool = &nodes;
         if (!source_name.empty()) {
             if (snapshot_loaded_)
@@ -853,29 +867,15 @@ namespace snt::dip {
                                 candidate->path.name + "`.",
                             "Declare descendants at the canonical target path instead.", __FILE__, __LINE__, candidate->line
                         );
-                std::unordered_set<std::string> visited;
-                auto current = node;
-                ValueNode::PointerType target;
-                while (current) {
-                    const std::string identity = current->link_source + "?" + current->link_target;
-                    if (!visited.insert(identity).second)
-                        throw dip::EnvironmentException(
-                            "Link cycle", "The link `" + owner + node->path.name + "` participates in a target cycle.",
-                            "Change one of the links so that its target chain terminates.", __FILE__, __LINE__, node->line
-                        );
-                    std::vector<std::string> stack;
-                    target = resolve_path_node(current->link_source, current->link_target, stack);
-                    if (!target || target->dtype != NodeDtype::Link)
-                        break;
-                    current = target;
-                }
-                bool exists = static_cast<bool>(target);
-                if (!exists && node->link_source.empty())
-                    exists = hierarchy.has_collection(node->link_target);
-                if (!exists && !node->link_source.empty()) {
-                    const auto source = sources.entries().find(node->link_source);
+                const auto resolved = resolve_link_path(node->path.name);
+                std::vector<std::string> stack;
+                bool exists = static_cast<bool>(resolve_path_node(resolved.source_name, resolved.path, stack));
+                if (!exists && resolved.source_name.empty())
+                    exists = hierarchy.has_collection(resolved.path);
+                if (!exists && !resolved.source_name.empty()) {
+                    const auto source = sources.entries().find(resolved.source_name);
                     exists = source != sources.entries().end() &&
-                             source->second.hierarchy.has_collection(node->link_target);
+                             source->second.hierarchy.has_collection(resolved.path);
                 }
                 if (!exists)
                     throw dip::EnvironmentException(

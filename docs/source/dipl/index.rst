@@ -104,19 +104,33 @@ Groups, maps, and lists
 ^^^^^^^^^^^^^^^^^^^^^^^
 
 Groups organize named children. Keyed collections are maps and indexed
-collections are lists; collections may be nested:
+collections are lists; collections may be nested. Map and list declarations
+accept array shape syntax: a map constrains its member count in one dimension,
+while a list may use multiple dimensions and address items by coordinate:
 
 .. code-block:: dipl
 
+   materials map[2]
    materials[water]
      density float = 998.2 kg/m3
    materials[air]
      density float = 1.225 kg/m3
 
+   sensors list[2]
    sensors[]
      name str = "inlet"
    sensors[]
      name str = "outlet"
+
+   grid list[2,2]
+   grid[0,0]
+     value int = 1
+   grid[0,1]
+     value int = 2
+   grid[1,0]
+     value int = 3
+   grid[1,1]
+     value int = 4
 
 References, slices, and templates
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

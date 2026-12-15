@@ -127,14 +127,14 @@
   "Regular expression matching a DIPL numeric literal.")
 
 (defconst dip-collection-path-regexp
-  "^[ \t]*[[:alnum:]_-]+\\(?:\\[[[:alnum:]_-]*\\]\\)?\\(?:\\.[[:alnum:]_-]+\\(?:\\[[[:alnum:]_-]*\\]\\)?\\)*"
+  "^[ \t]*[[:alnum:]_-]+\\(?:\\[[[:alnum:]_,-]*\\]\\)?\\(?:\\.[[:alnum:]_-]+\\(?:\\[[[:alnum:]_,-]*\\]\\)?\\)*"
   "Regular expression matching the node path at the start of a DIPL line.")
 
 (defun dip-match-collection-selector (limit)
   "Match a collection item selector before LIMIT in a node path.
 Selectors in array values, dimensions, references, and comments are excluded."
   (catch 'match
-    (while (re-search-forward "\\(\\[\\)\\([[:alnum:]_-]*\\)\\(\\]\\)" limit t)
+    (while (re-search-forward "\\(\\[\\)\\([[:alnum:]_,-]*\\)\\(\\]\\)" limit t)
       (let ((selector-start (match-beginning 0)))
         (when (save-excursion
                 (beginning-of-line)

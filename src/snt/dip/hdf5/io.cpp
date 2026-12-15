@@ -1,9 +1,9 @@
 #include "io.h"
-#include "io_private.h"
 
 #include "../helpers.h"
-#include "../nodes/metadata_fields.h"
 #include "../input/utf8.h"
+#include "../nodes/metadata_fields.h"
+#include "io_private.h"
 #include "schema.h"
 
 #include <algorithm>
@@ -12,12 +12,12 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
-#include <ctime>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <fstream>
-#include <iomanip>
 #include <hdf5.h>
+#include <iomanip>
 #include <limits>
 #include <map>
 #include <nlohmann/json.hpp>
@@ -25,12 +25,13 @@
 #include <random>
 #include <set>
 #include <snt/dip/environment.h>
-#include <snt/dip/experiment.h>
 #include <snt/dip/exceptions.h>
+#include <snt/dip/experiment.h>
 #include <snt/dip/inspect/inspector.h>
 #include <snt/sha256.h>
 #include <snt/val/values.h>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <type_traits>
@@ -171,6 +172,93 @@ namespace snt::dip::hdf5 {
             return result;
         }
 
+        size_t parse_collection_number(const std::string& text, const std::string& field) {
+            if (text.empty() || text.find_first_not_of("0123456789") != std::string::npos)
+                throw Error("Invalid DIPH5 collection " + field);
+            try {
+                const auto value = std::stoull(text);
+                if (value > std::numeric_limits<size_t>::max())
+                    throw std::out_of_range("collection index exceeds size_t");
+                return static_cast<size_t>(value);
+            } catch (const std::exception&) {
+                throw Error("DIPH5 collection " + field + " exceeds the platform size limit");
+            }
+        }
+
+        std::vector<size_t> collection_coordinates(const std::string& item) {
+            std::vector<size_t> coordinates;
+            if (Collection::parse_coordinates(item, coordinates) != Collection::CoordinateStatus::Ok)
+                throw Error("Invalid DIPH5 list coordinate or coordinate exceeds the platform size limit");
+            if (Collection::coordinate_token(coordinates) != item)
+                throw Error("DIPH5 list coordinates must use canonical decimal tokens");
+            return coordinates;
+        }
+
+        uint64_t collection_item_order(const Collection& collection, const std::string& item) {
+            if (collection.kind != Path::Kind::List)
+                return 0;
+            const auto coordinates = collection_coordinates(item);
+            if (!collection.strides.empty() && coordinates.size() == collection.strides.size() &&
+                collection.shape.size() == coordinates.size()) {
+                uint64_t offset = 0;
+                for (size_t axis = 0; axis < coordinates.size(); ++axis) {
+                    const auto coordinate = static_cast<uint64_t>(coordinates[axis]);
+                    const auto stride = static_cast<uint64_t>(collection.strides[axis]);
+                    if (coordinate != 0 && stride > (std::numeric_limits<uint64_t>::max() - offset) / coordinate)
+                        throw Error("DIPH5 list coordinate offset exceeds the archive limit");
+                    offset += coordinate * stride;
+                }
+                return offset;
+            }
+            if (coordinates.size() == 1)
+                return coordinates.front();
+            const auto found = std::find(collection.items.begin(), collection.items.end(), item);
+            if (found == collection.items.end())
+                throw Error("Unable to order a DIPH5 list item outside its collection");
+            return static_cast<uint64_t>(std::distance(collection.items.begin(), found));
+        }
+
+        std::string dimension_range_text(const val::Array::RangeStruct& range) {
+            std::string result = std::to_string(range.dmin);
+            result += ':';
+            if (range.dmax != val::Array::max_range)
+                result += std::to_string(range.dmax);
+            return result;
+        }
+
+        val::Array::RangeType read_collection_dimensions(hid_t object) {
+            const auto stored = read_strings(object, ATTR_COLLECTION_DIMENSIONS);
+            val::Array::RangeType dimensions;
+            dimensions.reserve(stored.size());
+            for (const auto& text : stored) {
+                const size_t separator = text.find(':');
+                if (separator == std::string::npos || text.find(':', separator + 1) != std::string::npos)
+                    throw Error("Invalid DIPH5 collection dimension range");
+                val::Array::RangeStruct range;
+                const std::string minimum = text.substr(0, separator);
+                const std::string maximum = text.substr(separator + 1);
+                range.dmin = minimum.empty() ? 0 : parse_collection_number(minimum, "dimension minimum");
+                range.dmax =
+                    maximum.empty() ? val::Array::max_range : parse_collection_number(maximum, "dimension maximum");
+                if (range.dmax != val::Array::max_range && range.dmin > range.dmax)
+                    throw Error("Invalid DIPH5 collection dimension range");
+                dimensions.push_back(range);
+            }
+            return dimensions;
+        }
+
+        void write_collection_dimensions(hid_t object, const Collection& collection) {
+            if (collection.kind != Path::Kind::Map && collection.kind != Path::Kind::List)
+                return;
+            if (collection.dimension.empty())
+                return;
+            std::vector<std::string> ranges;
+            ranges.reserve(collection.dimension.size());
+            for (const auto& range : collection.dimension)
+                ranges.push_back(dimension_range_text(range));
+            write_strings(object, ATTR_COLLECTION_DIMENSIONS, ranges);
+        }
+
         void write_order(hid_t file, const std::string& path, uint64_t order) {
             Id object(H5Oopen(file, path.c_str(), H5P_DEFAULT), H5Oclose, "Unable to open an ordered DIPH5 node");
             write_scalar<uint64_t>(object, ATTR_ORDER, H5T_NATIVE_UINT64, order);
@@ -226,6 +314,7 @@ namespace snt::dip::hdf5 {
                 Id group = ensure_group(file, hdf5_path(collection->path), kind);
                 write_string(group, ATTR_PATH, collection->path);
                 write_strings(group, ATTR_SCHEMAS, collection->schemas);
+                write_collection_dimensions(group, *collection);
             }
 
             const auto write_children = [&](const std::string& parent, const std::vector<std::string>& children) {
@@ -278,6 +367,7 @@ namespace snt::dip::hdf5 {
                     write_string(container, ATTR_PATH, dipl_path);
                     if (!has_attribute(container, ATTR_SCHEMAS))
                         write_strings(container, ATTR_SCHEMAS, collection.schemas);
+                    write_collection_dimensions(container, collection);
                     hdf5_path += '/' + item;
                     dipl_path += '[' + item + ']';
                     Id item_group =
@@ -285,10 +375,14 @@ namespace snt::dip::hdf5 {
                     write_string(item_group, ATTR_PATH, dipl_path);
                     if (env.hierarchy.has_collection(dipl_path) && !has_attribute(item_group, ATTR_SCHEMAS))
                         write_strings(item_group, ATTR_SCHEMAS, env.hierarchy.get_collection(dipl_path).schemas);
-                    if (collection.kind == Path::Kind::List)
-                        write_scalar<uint64_t>(item_group, ATTR_INDEX, H5T_NATIVE_UINT64, std::stoull(item));
-                    else
+                    if (collection.kind == Path::Kind::List) {
+                        write_string(item_group, ATTR_COORDINATES, item);
+                        write_scalar<uint64_t>(
+                            item_group, ATTR_INDEX, H5T_NATIVE_UINT64, collection_item_order(collection, item)
+                        );
+                    } else {
                         write_string(item_group, ATTR_KEY, item);
+                    }
                     pos = end + 1;
                     collection_item = true;
                 }
@@ -562,8 +656,13 @@ namespace snt::dip::hdf5 {
             if (node.dtype == NodeDtype::Link) {
                 std::string kind = "group";
                 const auto open = node.path.name.rfind('[');
+                std::string collection_item;
                 if (open != std::string::npos) {
                     const std::string parent = node.path.name.substr(0, open);
+                    const auto close = node.path.name.find(']', open);
+                    if (close == std::string::npos)
+                        throw Error("Invalid collection selector in DIPH5 link path");
+                    collection_item = node.path.name.substr(open + 1, close - open - 1);
                     if (env.hierarchy.get_collection(parent).kind == Path::Kind::List)
                         kind = "list_item";
                     else
@@ -571,12 +670,15 @@ namespace snt::dip::hdf5 {
                 }
                 Id group = ensure_group(file, path, kind);
                 if (kind == "map_item")
-                    write_string(group, ATTR_KEY, node.path.name.substr(open + 1, node.path.name.size() - open - 2));
-                if (kind == "list_item")
+                    write_string(group, ATTR_KEY, collection_item);
+                if (kind == "list_item") {
+                    const std::string parent = node.path.name.substr(0, open);
+                    const Collection& collection = env.hierarchy.get_collection(parent);
+                    write_string(group, ATTR_COORDINATES, collection_item);
                     write_scalar<uint64_t>(
-                        group, ATTR_INDEX, H5T_NATIVE_UINT64,
-                        std::stoull(node.path.name.substr(open + 1, node.path.name.size() - open - 2))
+                        group, ATTR_INDEX, H5T_NATIVE_UINT64, collection_item_order(collection, collection_item)
                     );
+                }
                 write_string(group, ATTR_PATH, node.path.name);
                 write_string(group, ATTR_NODE_TYPE, node_type_name(node.dtype));
                 write_string(group, ATTR_LINK_SOURCE, node.link_source);
@@ -1258,20 +1360,21 @@ namespace snt::dip::hdf5 {
                             const std::string item_kind = read_string(item, ATTR_KIND);
                             if (kind == "map" && item_kind == "map_item")
                                 items.push_back(read_string(item, ATTR_KEY));
-                            else if (kind == "list" && item_kind == "list_item")
+                            else if (kind == "list" && item_kind == "list_item") {
+                                const auto coordinates = read_string(item, ATTR_COORDINATES);
                                 items.push_back(
-                                    std::to_string(read_scalar<uint64_t>(item, ATTR_INDEX, H5T_NATIVE_UINT64))
+                                    coordinates.empty()
+                                        ? std::to_string(read_scalar<uint64_t>(item, ATTR_INDEX, H5T_NATIVE_UINT64))
+                                        : coordinates
                                 );
+                            }
                         }
-                        if (kind == "list")
-                            std::sort(items.begin(), items.end(), [](const auto& a, const auto& b) {
-                                return std::stoull(a) < std::stoull(b);
-                            });
                         env.hierarchy.set_collection(
                             path,
                             kind == "map" ? Path::Kind::Map : Path::Kind::List,
                             read_strings(child, ATTR_SCHEMAS),
-                            items
+                            items,
+                            read_collection_dimensions(child)
                         );
                     }
                     if (!path.empty() && (kind == "group" || kind == "item" || kind == "map_item" ||
@@ -1768,41 +1871,41 @@ namespace snt::dip::hdf5 {
     } // namespace
 
     namespace {
-    void write_resolved_contents(hid_t output, const Environment& env, const OutputPlan* output_plan) {
-        for (const auto& node : env.nodes.get_nodes()) {
-            if (node && uses_reserved_path(node->path.name))
-                throw dip::IOException(
-                    "Reserved DIPH5 path",
-                    "The DIPL path `" + node->path.name + "` conflicts with a reserved DIPH5 manifest.",
-                    "Rename the top-level `_DIPL_Sources` or `_DIPL_Trace` group before saving this environment.",
-                    __FILE__,
-                    __LINE__
-                );
+        void write_resolved_contents(hid_t output, const Environment& env, const OutputPlan* output_plan) {
+            for (const auto& node : env.nodes.get_nodes()) {
+                if (node && uses_reserved_path(node->path.name))
+                    throw dip::IOException(
+                        "Reserved DIPH5 path",
+                        "The DIPL path `" + node->path.name + "` conflicts with a reserved DIPH5 manifest.",
+                        "Rename the top-level `_DIPL_Sources` or `_DIPL_Trace` group before saving this environment.",
+                        __FILE__,
+                        __LINE__
+                    );
+            }
+            for (const auto& node : env.nodes.get_nodes()) {
+                if (node && has_descendant(env, node->path.name) && uses_value_payload_child(env, node->path.name))
+                    throw dip::IOException(
+                        "Reserved DIPH5 child path",
+                        "The DIPL path `" + node->path.name + "." + std::string(VALUE_PAYLOAD) +
+                            "` conflicts with the DIPH5 value-group payload.",
+                        "Rename the direct child before saving this environment.",
+                        __FILE__,
+                        __LINE__
+                    );
+            }
+            write_trace_manifest(output, env);
+            write_unit_manifest(output, env);
+            write_dependency_graph(output, Inspector{env}.graph());
+            if (output_plan)
+                write_output_plan(output, *output_plan);
+            write_hierarchy_metadata(output, env);
+            for (const auto& node : env.nodes.get_nodes())
+                if (node)
+                    write_node(output, env, *node);
+            write_hierarchy_structure(output, env);
+            check(H5Fflush(output, H5F_SCOPE_GLOBAL), "Unable to flush the HDF5 file");
         }
-        for (const auto& node : env.nodes.get_nodes()) {
-            if (node && has_descendant(env, node->path.name) && uses_value_payload_child(env, node->path.name))
-                throw dip::IOException(
-                    "Reserved DIPH5 child path",
-                    "The DIPL path `" + node->path.name + "." + std::string(VALUE_PAYLOAD) +
-                        "` conflicts with the DIPH5 value-group payload.",
-                    "Rename the direct child before saving this environment.",
-                    __FILE__,
-                    __LINE__
-                );
-        }
-        write_trace_manifest(output, env);
-        write_unit_manifest(output, env);
-        write_dependency_graph(output, Inspector{env}.graph());
-        if (output_plan)
-            write_output_plan(output, *output_plan);
-        write_hierarchy_metadata(output, env);
-        for (const auto& node : env.nodes.get_nodes())
-            if (node)
-                write_node(output, env, *node);
-        write_hierarchy_structure(output, env);
-        check(H5Fflush(output, H5F_SCOPE_GLOBAL), "Unable to flush the HDF5 file");
-    }
-    }
+    } // namespace
 
     void save_staged(const Environment& env, const std::filesystem::path& file, const OutputPlan* output_plan) {
         H5Eset_auto2(H5E_DEFAULT, nullptr, nullptr);
@@ -2146,10 +2249,11 @@ namespace snt::dip::hdf5 {
             read_unit_manifest(env, staging);
             read_dependency_graph(env, staging);
             read_group(env, staging, true);
+            env.hierarchy.finalize_collections();
             read_output_plan(env, staging);
             validate_source_references(env, names);
         }
-    }
+    } // namespace
     void load(Environment& env, const std::filesystem::path& file) {
         H5Eset_auto2(H5E_DEFAULT, nullptr, nullptr);
         Id input(H5Fopen(path_to_utf8(file).c_str(), H5F_ACC_RDONLY, H5P_DEFAULT), H5Fclose,
@@ -2159,6 +2263,5 @@ namespace snt::dip::hdf5 {
             throw Error("Unsupported DIPH5 archive: only version 3 is supported");
         load_archive(env, input, file);
     }
-
 
 } // namespace snt::dip::hdf5
