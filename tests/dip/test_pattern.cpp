@@ -752,10 +752,11 @@ TEST(Pattern, CompoundPayloadComparisonUsesMemberNamesInsideArrays) {
     values.name = "records";
     values.dtype = "array";
     values.layout = array;
-    values.complex_values = std::vector<p::ComplexValue>{p::ComplexValue::Sequence{
+    // Wrap the array explicitly: Sequence aliases the outer vector type.
+    values.complex_values = std::vector<p::ComplexValue>{p::ComplexValue(p::ComplexValue::Sequence{
         p::ComplexValue::Sequence{p::Value(std::int64_t(1)), p::Value(std::int64_t(2))},
         p::ComplexValue::Sequence{p::Value(std::int64_t(3)), p::Value(std::int64_t(4))}
-    }};
+    })};
     p::Pattern expected;
     expected.format = "hdf5";
     expected.options.include_dataset_values = true;
@@ -764,6 +765,7 @@ TEST(Pattern, CompoundPayloadComparisonUsesMemberNamesInsideArrays) {
     auto& field = actual.root.datasets.front();
     field.layout->element = std::make_shared<p::Datatype>(*array.element);
     std::swap(field.layout->element->members[0], field.layout->element->members[1]);
+    ASSERT_EQ(field.complex_values->size(), 1u);
     auto& records = std::get<p::ComplexValue::Sequence>(field.complex_values->front().data);
     for (auto& value : records) {
         auto& members = std::get<p::ComplexValue::Sequence>(value.data);
