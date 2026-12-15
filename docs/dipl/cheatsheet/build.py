@@ -33,8 +33,13 @@ def _page_count(pdf: Path) -> int:
     return int(result.stdout.strip())
 
 
-def _pdf_text(pdf: Path) -> str:
-    return _run(["gs", "-q", "-sDEVICE=txtwrite", "-o", "-", str(pdf)], capture_output=True).stdout
+def _pdf_text(pdf: Path, first_page: int | None = None, last_page: int | None = None) -> str:
+    args = ["gs", "-q", "-sDEVICE=txtwrite"]
+    if first_page is not None:
+        args.append(f"-dFirstPage={first_page}")
+    if last_page is not None:
+        args.append(f"-dLastPage={last_page}")
+    return _run([*args, "-o", "-", str(pdf)], capture_output=True, encoding="utf-8").stdout
 
 
 def _check_a4(pdf: Path, pages: int) -> None:

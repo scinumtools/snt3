@@ -3,11 +3,29 @@
 from __future__ import annotations
 
 import argparse
-import subprocess
 from pathlib import Path
 
-from build import _page_count
+from build import _page_count, _pdf_text
 from versions import ROOT, resolve
+
+
+def _check_appendix(spec: Path, flyer: Path) -> str:
+    pages = _page_count(flyer)
+    last = _page_count(spec)
+    if pages < 1 or last < pages:
+        raise RuntimeError("The specification does not contain the complete cheat-sheet appendix")
+    appendix = []
+    for page in range(1, pages + 1):
+        spec_page = last - pages + page
+        expected = _pdf_text(flyer, page, page)
+        actual = _pdf_text(spec, spec_page, spec_page)
+        if "".join(expected.split()) != "".join(actual.split()):
+            raise RuntimeError(f"The specification cheat-sheet appendix page {page} is missing or stale")
+        appendix.append(actual)
+    text = "\n".join(appendix)
+    if "DIPL" not in text or "PUEL" not in text or "quickreference" not in "".join(text.lower().split()):
+        raise RuntimeError("The specification does not end with the cheat-sheet appendix")
+    return text
 
 
 def check(html_dir: Path) -> None:
@@ -30,13 +48,7 @@ def check(html_dir: Path) -> None:
     html = index.read_text(encoding="utf-8")
     if "../dipl-cheatsheet.pdf" not in html or "../_static/dipl-specification.pdf" not in html:
         raise RuntimeError("The DIPL page is missing a reference download link")
-    last = _page_count(spec)
-    text = subprocess.run([
-        "gs", "-q", "-dFirstPage=" + str(last), "-dLastPage=" + str(last),
-        "-sDEVICE=txtwrite", "-o", "-", str(spec),
-    ], cwd=ROOT, check=True, capture_output=True, text=True).stdout
-    if "DIPL" not in text or "PUEL" not in text or "quickreference" not in "".join(text.lower().split()):
-        raise RuntimeError("The specification does not end with the cheat-sheet appendix")
+    text = _check_appendix(spec, flyer)
     for name, version in resolve(require_commit=False).items():
         if version not in text:
             raise RuntimeError(f"The specification appendix is missing {name.upper()} {version}")
