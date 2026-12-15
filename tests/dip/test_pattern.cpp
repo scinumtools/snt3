@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -323,7 +324,7 @@ TEST(Pattern, NestedRecordsFixedArraysAndVlenTypesRetainTheirOwnShapes) {
     EXPECT_THROW(payload.execute(), std::runtime_error);
 }
 
-TEST(Pattern, CompoundAttributesDeclareMetadataOnlyValues) {
+TEST(Pattern, CompoundAttributesIncludePayloadByDefault) {
     Work work;
     {
         auto file = create(work.file);
@@ -337,15 +338,157 @@ TEST(Pattern, CompoundAttributesDeclareMetadataOnlyValues) {
         );
     }
     const auto default_result = p::Extractor(work.file).execute();
-    EXPECT_NE(default_result.to_dipl().find("complex_values str = \"metadata-only\""), std::string::npos);
+    EXPECT_NE(default_result.to_dipl().find("complex_values str = \"payload\""), std::string::npos);
     EXPECT_FALSE(default_result.root.attributes.front().values.has_value());
+    ASSERT_TRUE(default_result.root.attributes.front().complex_values.has_value());
+    EXPECT_EQ(default_result.root.attributes.front().complex_values->size(), 1u);
     EXPECT_TRUE(p::compare(p::Pattern::from_dipl(default_result.to_dipl()), default_result).matches());
     p::Options options;
     options.include_attribute_values = false;
     p::Extractor command(work.file);
     command.argument_options(options);
     const auto actual = command.execute();
+    EXPECT_NE(actual.to_dipl().find("complex_values str = \"metadata-only\""), std::string::npos);
+    EXPECT_FALSE(actual.root.attributes.front().complex_values.has_value());
     EXPECT_TRUE(p::compare(p::Pattern::from_dipl(actual.to_dipl()), actual).matches());
+}
+
+TEST(Pattern, CompoundAndFixedArrayPayloadsRoundTrip) {
+    Work work;
+    {
+        struct Inner {
+            std::int16_t flag;
+        };
+        struct Record {
+            std::int32_t code;
+            Inner inner;
+            Inner pair[2];
+            float weights[6];
+        };
+        auto file = create(work.file);
+        Id inner(H5Tcreate(H5T_COMPOUND, sizeof(Inner)), H5Tclose, "Cannot create nested type");
+        check(H5Tinsert(inner, "flag", offsetof(Inner, flag), H5T_NATIVE_INT16), "Cannot insert nested member");
+        const hsize_t weights_extents[] = {2, 3};
+        Id weights(H5Tarray_create2(H5T_NATIVE_FLOAT, 2, weights_extents), H5Tclose, "Cannot create weights type");
+        const hsize_t pair_extent = 2;
+        Id pair_type(H5Tarray_create2(inner, 1, &pair_extent), H5Tclose, "Cannot create nested-record array type");
+        Id type(H5Tcreate(H5T_COMPOUND, sizeof(Record)), H5Tclose, "Cannot create record type");
+        check(H5Tinsert(type, "code", offsetof(Record, code), H5T_NATIVE_INT32), "Cannot insert code member");
+        check(H5Tinsert(type, "inner", offsetof(Record, inner), inner), "Cannot insert nested member");
+        check(H5Tinsert(type, "pair", offsetof(Record, pair), pair_type), "Cannot insert nested-record array member");
+        check(H5Tinsert(type, "weights", offsetof(Record, weights), weights), "Cannot insert weights member");
+        auto records = dataset(file, "records", type, {2, 2});
+        const Record record_values[4] = {
+            {1, {7}, {{11}, {12}}, {1, 2, 3, 4, 5, 6}},
+            {2, {8}, {{13}, {14}}, {6, 5, 4, 3, 2, 1}},
+            {3, {9}, {{15}, {16}}, {2, 4, 6, 8, 10, 12}},
+            {4, {10}, {{17}, {18}}, {-1, -2, -3, -4, -5, -6}},
+        };
+        check(H5Dwrite(records, type, H5S_ALL, H5S_ALL, H5P_DEFAULT, record_values), "Cannot write records");
+
+        const hsize_t pixel_extents[] = {2, 3};
+        Id pixel_type(H5Tarray_create2(H5T_NATIVE_INT16, 2, pixel_extents), H5Tclose, "Cannot create pixel type");
+        auto pixels = dataset(file, "pixels", pixel_type, {2});
+        const std::int16_t pixel_values[2][2][3] = {
+            {{1, 2, 3}, {4, 5, 6}},
+            {{7, 8, 9}, {10, 11, 12}},
+        };
+        check(H5Dwrite(pixels, pixel_type, H5S_ALL, H5S_ALL, H5P_DEFAULT, pixel_values), "Cannot write pixels");
+    }
+
+    p::Options options;
+    options.include_dataset_values = true;
+    p::Extractor command(work.file);
+    command.argument_options(options);
+    const auto actual = command.execute();
+    const auto source = actual.to_dipl();
+    EXPECT_NE(source.find("schema_version uint64 = 3"), std::string::npos);
+    EXPECT_NE(source.find("complex_values str = \"payload\""), std::string::npos);
+    EXPECT_NE(source.find("__values list[2,2]"), std::string::npos);
+    EXPECT_NE(source.find("__values list[2]"), std::string::npos);
+    EXPECT_NE(source.find("pair list[2]"), std::string::npos);
+    EXPECT_NE(source.find("flag int16 = 11"), std::string::npos);
+    EXPECT_NE(source.find("weights float32[2,3] = [[1, 2, 3], [4, 5, 6]]"), std::string::npos);
+    EXPECT_NE(source.find("__value int16[2,3] = [[1, 2, 3], [4, 5, 6]]"), std::string::npos);
+
+    const auto expected = p::Pattern::from_dipl(source);
+    EXPECT_TRUE(p::compare(expected, actual).matches());
+    snt::dip::DIP document;
+    document.add_string(source);
+    EXPECT_NO_THROW(document.parse());
+
+    const auto pattern_file = work.directory / "payload.dip";
+    {
+        std::ofstream out(pattern_file, std::ios::binary);
+        out << source;
+    }
+    EXPECT_TRUE(p::Checker(work.file, pattern_file).execute().matches());
+
+    auto changed_source = source;
+    const std::string original = "weights float32[2,3] = [[1, 2, 3], [4, 5, 6]]";
+    const auto position = changed_source.find(original);
+    ASSERT_NE(position, std::string::npos);
+    changed_source.replace(position, original.size(), "weights float32[2,3] = [[1, 2, 3], [4, 5, 7]]");
+    {
+        std::ofstream out(pattern_file, std::ios::binary);
+        out << changed_source;
+    }
+    const auto report = p::Checker(work.file, pattern_file).execute();
+    ASSERT_FALSE(report.differences.empty());
+    EXPECT_EQ(report.differences.front().category, "value");
+}
+
+TEST(Pattern, VariableLengthAttributesStayMetadataOnly) {
+    Work work;
+    {
+        auto file = create(work.file);
+        Id type(H5Tvlen_create(H5T_NATIVE_INT32), H5Tclose, "Cannot create vlen attribute type");
+        Id space(H5Screate(H5S_SCALAR), H5Sclose, "Cannot create scalar");
+        Id attribute(
+            H5Acreate2(file, "ragged", type, space, H5P_DEFAULT, H5P_DEFAULT), H5Aclose, "Cannot create vlen attribute"
+        );
+        std::int32_t values[] = {1, 2, 3};
+        hvl_t item{3, values};
+        check(H5Awrite(attribute, type, &item), "Cannot write vlen attribute");
+    }
+    const auto actual = p::Extractor(work.file).execute();
+    ASSERT_EQ(actual.root.attributes.size(), 1u);
+    const auto& attribute = actual.root.attributes.front();
+    EXPECT_EQ(attribute.dtype, "vlen");
+    EXPECT_FALSE(attribute.complex_values.has_value());
+    EXPECT_NE(actual.to_dipl().find("complex_values str = \"metadata-only\""), std::string::npos);
+    EXPECT_TRUE(p::compare(p::Pattern::from_dipl(actual.to_dipl()), actual).matches());
+}
+
+TEST(Pattern, CompoundVariableStringsAreDecodedAndReclaimed) {
+    Work work;
+    {
+        struct Labeled {
+            std::int32_t code;
+            char* label;
+        };
+        auto file = create(work.file);
+        Id text(H5Tcopy(H5T_C_S1), H5Tclose, "Cannot create variable string type");
+        check(H5Tset_size(text, H5T_VARIABLE), "Cannot make string variable-length");
+        check(H5Tset_cset(text, H5T_CSET_UTF8), "Cannot set UTF-8 string encoding");
+        Id type(H5Tcreate(H5T_COMPOUND, sizeof(Labeled)), H5Tclose, "Cannot create labeled type");
+        check(H5Tinsert(type, "code", offsetof(Labeled, code), H5T_NATIVE_INT32), "Cannot insert code member");
+        check(H5Tinsert(type, "label", offsetof(Labeled, label), text), "Cannot insert string member");
+        auto records = dataset(file, "labels", type, {2});
+        char alpha[] = "alpha";
+        char beta[] = "βeta";
+        const Labeled values[2] = {{1, alpha}, {2, beta}};
+        check(H5Dwrite(records, type, H5S_ALL, H5S_ALL, H5P_DEFAULT, values), "Cannot write labeled records");
+    }
+    p::Options options;
+    options.include_dataset_values = true;
+    p::Extractor command(work.file);
+    command.argument_options(options);
+    const auto actual = command.execute();
+    const auto source = actual.to_dipl();
+    EXPECT_NE(source.find("label str = \"alpha\""), std::string::npos);
+    EXPECT_NE(source.find("label str = \"βeta\""), std::string::npos);
+    EXPECT_TRUE(p::compare(p::Pattern::from_dipl(source), actual).matches());
 }
 
 TEST(Pattern, RecordPrototypesRejectInvalidAndRecursiveLayouts) {
@@ -590,4 +733,47 @@ TEST(Pattern, ValidationTruncationIsNeverAMatch) {
     EXPECT_TRUE(result.truncated);
     EXPECT_EQ(result.differences.size(), 1);
     EXPECT_THROW(p::compare(expected, actual, 0), std::invalid_argument);
+}
+
+TEST(Pattern, CompoundPayloadComparisonUsesMemberNamesInsideArrays) {
+    p::Datatype x;
+    x.kind = "int32";
+    x.name = "x";
+    p::Datatype y = x;
+    y.name = "y";
+    p::Datatype record;
+    record.kind = "compound";
+    record.members = {x, y};
+    p::Datatype array;
+    array.kind = "array";
+    array.shape = {2};
+    array.element = std::make_shared<p::Datatype>(record);
+    p::Dataset values;
+    values.name = "records";
+    values.dtype = "array";
+    values.layout = array;
+    values.complex_values = std::vector<p::ComplexValue>{p::ComplexValue::Sequence{
+        p::ComplexValue::Sequence{p::Value(std::int64_t(1)), p::Value(std::int64_t(2))},
+        p::ComplexValue::Sequence{p::Value(std::int64_t(3)), p::Value(std::int64_t(4))}
+    }};
+    p::Pattern expected;
+    expected.format = "hdf5";
+    expected.options.include_dataset_values = true;
+    expected.root.datasets.push_back(values);
+    auto actual = expected;
+    auto& field = actual.root.datasets.front();
+    field.layout->element = std::make_shared<p::Datatype>(*array.element);
+    std::swap(field.layout->element->members[0], field.layout->element->members[1]);
+    auto& records = std::get<p::ComplexValue::Sequence>(field.complex_values->front().data);
+    for (auto& value : records) {
+        auto& members = std::get<p::ComplexValue::Sequence>(value.data);
+        std::swap(members[0], members[1]);
+    }
+    EXPECT_TRUE(p::compare(expected, actual).matches());
+    EXPECT_TRUE(p::compare(p::Pattern::from_dipl(expected.to_dipl()), actual).matches());
+    auto& changed = std::get<p::ComplexValue::Sequence>(records.front().data);
+    changed[0] = p::Value(std::int64_t(5));
+    const auto report = p::compare(expected, actual);
+    ASSERT_EQ(report.differences.size(), 1u);
+    EXPECT_EQ(report.differences[0].category, "value");
 }

@@ -13,9 +13,9 @@
 namespace snt::dip::pattern {
     /** Bounded extraction of a file's logical structure and optional payloads. */
     struct Options {
-        bool include_dataset_values = false; ///< Primitive datasets; complex payload requests raise an error.
+        bool include_dataset_values = false; ///< Primitive, compound and fixed-array datasets; numeric vlen raises.
         bool include_attributes = true;
-        bool include_attribute_values = true; ///< Primitive attributes; complex attributes retain type metadata only.
+        bool include_attribute_values = true; ///< Primitive and compound attributes; numeric vlen stays metadata-only.
         bool include_dimensions = true;
         bool include_unlimited_dimensions = false;
         std::size_t max_dataset_values = 100000;
@@ -26,6 +26,22 @@ namespace snt::dip::pattern {
     };
 
     using Value = std::variant<bool, std::int64_t, std::uint64_t, float, double, std::string>;
+
+    /**
+     * Recursively typed payload used by compound records and fixed-array
+     * datatypes. A scalar holds one primitive Value. A sequence holds either
+     * compound members (in layout order) or fixed-array elements (row-major),
+     * depending on the field's Datatype layout.
+     */
+    struct ComplexValue {
+        using Sequence = std::vector<ComplexValue>;
+        std::variant<Value, Sequence> data;
+        ComplexValue() = default;
+        ComplexValue(Value value) : data(std::move(value)) {}
+        ComplexValue(Sequence value) : data(std::move(value)) {}
+        bool operator==(const ComplexValue& other) const { return data == other.data; }
+        bool operator!=(const ComplexValue& other) const { return !(*this == other); }
+    };
 
     /** Logical type metadata; byte order, padding and record offsets are excluded. */
     struct Datatype {
@@ -52,6 +68,7 @@ namespace snt::dip::pattern {
         std::string dtype;
         std::vector<std::uint64_t> shape; ///< Empty means scalar; zero extents are retained.
         std::optional<std::vector<Value>> values;
+        std::optional<std::vector<ComplexValue>> complex_values; ///< Payload for a compound/array layout.
         Flags flags;
         std::optional<Datatype> layout; ///< Compound, vlen and fixed-array type metadata.
     };
@@ -83,7 +100,7 @@ namespace snt::dip::pattern {
         Options options;
         Group root;
         std::string to_dipl() const;
-        /** Parse profiles 1 and 2 with native DIPL declarations and literal nodes. */
+        /** Parse profiles 1, 2 and 3 with native DIPL declarations and literal nodes. */
         static Pattern from_dipl(const std::string& source);
     };
 

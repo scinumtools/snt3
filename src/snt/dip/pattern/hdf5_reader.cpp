@@ -168,7 +168,16 @@ namespace snt::dip::pattern {
         struct Reclaim {
             hid_t type, space;
             void* buffer;
-            ~Reclaim() { H5Dvlen_reclaim(type, space, H5P_DEFAULT, buffer); }
+            Reclaim(hid_t type, hid_t space, void* buffer) : type(type), space(space), buffer(buffer) {}
+            Reclaim(const Reclaim&) = delete;
+            Reclaim& operator=(const Reclaim&) = delete;
+            Reclaim(Reclaim&& other) noexcept : type(other.type), space(other.space), buffer(other.buffer) {
+                other.buffer = nullptr;
+            }
+            ~Reclaim() {
+                if (buffer)
+                    H5Dvlen_reclaim(type, space, H5P_DEFAULT, buffer);
+            }
         };
 
         std::vector<Value> values(
@@ -249,6 +258,202 @@ namespace snt::dip::pattern {
             return numbers<std::int64_t>(object, attribute, H5T_NATIVE_INT64, count, budget);
         }
 
+        bool unsupported_vlen(hid_t type, Budget& budget, std::size_t depth = 0) {
+            if (depth > budget.options.max_depth || depth > 64)
+                throw std::runtime_error("Datatype nesting exceeds max_depth");
+            const auto kind = H5Tget_class(type);
+            if (kind == H5T_VLEN)
+                return H5Tis_variable_str(type) <= 0;
+            if (kind == H5T_ARRAY) {
+                Id element(H5Tget_super(type), H5Tclose, "Cannot inspect fixed-array element type");
+                return unsupported_vlen(element, budget, depth + 1);
+            }
+            if (kind == H5T_COMPOUND) {
+                const auto members = H5Tget_nmembers(type);
+                if (members <= 0)
+                    throw std::runtime_error("Invalid compound datatype");
+                for (unsigned i = 0; i < static_cast<unsigned>(members); ++i) {
+                    Id member(H5Tget_member_type(type, i), H5Tclose, "Cannot inspect compound member type");
+                    if (unsupported_vlen(member, budget, depth + 1))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        bool needs_reclaim(hid_t type, Budget& budget, std::size_t depth = 0) {
+            if (depth > budget.options.max_depth || depth > 64)
+                throw std::runtime_error("Datatype nesting exceeds max_depth");
+            const auto kind = H5Tget_class(type);
+            if (kind == H5T_VLEN)
+                return true;
+            if (kind == H5T_STRING)
+                return H5Tis_variable_str(type) > 0;
+            if (kind == H5T_ARRAY) {
+                Id element(H5Tget_super(type), H5Tclose, "Cannot inspect fixed-array element type");
+                return needs_reclaim(element, budget, depth + 1);
+            }
+            if (kind == H5T_COMPOUND) {
+                const auto members = H5Tget_nmembers(type);
+                if (members <= 0)
+                    throw std::runtime_error("Invalid compound datatype");
+                for (unsigned i = 0; i < static_cast<unsigned>(members); ++i) {
+                    Id member(H5Tget_member_type(type, i), H5Tclose, "Cannot inspect compound member type");
+                    if (needs_reclaim(member, budget, depth + 1))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        std::size_t product(const std::vector<std::uint64_t>& dimensions, Budget& budget) {
+            if (std::find(dimensions.begin(), dimensions.end(), 0) != dimensions.end())
+                return 0;
+            std::size_t result = 1;
+            for (const auto extent : dimensions) {
+                if (extent > (std::numeric_limits<std::size_t>::max)() / result)
+                    throw std::runtime_error("Payload shape exceeds this platform's size limit");
+                result *= static_cast<std::size_t>(extent);
+            }
+            budget.allocation(result, sizeof(ComplexValue));
+            return result;
+        }
+
+        ComplexValue decode_complex(
+            const unsigned char* base, hid_t type, const Datatype& layout, Budget& budget, std::size_t depth
+        ) {
+            if (depth > budget.options.max_depth || depth > 64)
+                throw std::runtime_error("Payload nesting exceeds max_depth");
+            if (layout.kind == "str") {
+                const auto width = H5Tget_size(type);
+                if (!width)
+                    throw std::runtime_error("Invalid string datatype width");
+                std::string text;
+                if (H5Tis_variable_str(type) > 0) {
+                    const auto value = *reinterpret_cast<char* const*>(base);
+                    text = value ? value : "";
+                } else {
+                    text.assign(reinterpret_cast<const char*>(base), width);
+                    if (H5Tget_strpad(type) == H5T_STR_SPACEPAD) {
+                        while (!text.empty() && text.back() == ' ')
+                            text.pop_back();
+                    } else {
+                        const auto end = text.find('\0');
+                        if (end != std::string::npos)
+                            text.resize(end);
+                    }
+                }
+                budget.add(text.size());
+                if (!valid_utf8(text))
+                    throw std::runtime_error("String payload is not UTF-8");
+                return Value(std::move(text));
+            }
+            if (layout.kind == "bool") {
+                unsigned char value = 0;
+                std::memcpy(&value, base, std::min<std::size_t>(H5Tget_size(type), sizeof(value)));
+                return Value(value != 0);
+            }
+            if (layout.kind == "float32") {
+                float value = 0;
+                std::memcpy(&value, base, sizeof(value));
+                return Value(value);
+            }
+            if (layout.kind == "float64") {
+                double value = 0;
+                std::memcpy(&value, base, sizeof(value));
+                return Value(value);
+            }
+            if (layout.kind.rfind("uint", 0) == 0 || layout.kind.rfind("int", 0) == 0) {
+                const auto width = H5Tget_size(type);
+                if (!width || width > sizeof(std::uint64_t))
+                    throw std::runtime_error("Unsupported integer payload width");
+                std::uint64_t value = 0;
+                std::memcpy(&value, base, width);
+                if (layout.kind.rfind("uint", 0) == 0)
+                    return Value(value);
+                if (width < sizeof(std::uint64_t) && (value & (std::uint64_t{1} << (width * 8 - 1))))
+                    value |= ~((std::uint64_t{1} << (width * 8)) - 1);
+                return Value(static_cast<std::int64_t>(value));
+            }
+            if (layout.kind == "compound") {
+                if (H5Tget_nmembers(type) != static_cast<int>(layout.members.size()))
+                    throw std::runtime_error("Compound payload member count differs from its layout");
+                ComplexValue::Sequence result;
+                result.reserve(layout.members.size());
+                for (std::size_t i = 0; i < layout.members.size(); ++i) {
+                    Id member(
+                        H5Tget_member_type(type, static_cast<unsigned>(i)), H5Tclose, "Cannot read compound member type"
+                    );
+                    const auto offset = H5Tget_member_offset(type, static_cast<unsigned>(i));
+                    if (offset > H5Tget_size(type) || H5Tget_size(member) > H5Tget_size(type) - offset)
+                        throw std::runtime_error("Compound payload member offset is out of range");
+                    result.push_back(decode_complex(base + offset, member, layout.members[i], budget, depth + 1));
+                }
+                return ComplexValue(std::move(result));
+            }
+            if (layout.kind == "array") {
+                if (!layout.element)
+                    throw std::runtime_error("Fixed-array payload is missing its element type");
+                const auto rank = H5Tget_array_ndims(type);
+                if (rank <= 0 || static_cast<std::size_t>(rank) != layout.shape.size())
+                    throw std::runtime_error("Fixed-array payload rank differs from its layout");
+                std::vector<hsize_t> dimensions(static_cast<std::size_t>(rank));
+                if (H5Tget_array_dims2(type, dimensions.data()) < 0)
+                    throw std::runtime_error("Cannot read fixed-array payload shape");
+                for (std::size_t i = 0; i < layout.shape.size(); ++i)
+                    if (dimensions[i] != layout.shape[i])
+                        throw std::runtime_error("Fixed-array payload shape differs from its layout");
+                const auto count = product(layout.shape, budget);
+                Id element(H5Tget_super(type), H5Tclose, "Cannot read fixed-array element type");
+                const auto width = H5Tget_size(element);
+                if (!width)
+                    throw std::runtime_error("Invalid fixed-array element width");
+                ComplexValue::Sequence result;
+                result.reserve(count);
+                for (std::size_t i = 0; i < count; ++i)
+                    result.push_back(decode_complex(base + i * width, element, *layout.element, budget, depth + 1));
+                return ComplexValue(std::move(result));
+            }
+            if (layout.kind == "vlen")
+                throw std::runtime_error(
+                    "Variable-length datatype payload extraction is not supported; "
+                    "omit --include-values for metadata-only extraction"
+                );
+            throw std::runtime_error("Unsupported complex payload datatype: " + layout.kind);
+        }
+
+        std::vector<ComplexValue> complex_values(
+            hid_t object,
+            bool attribute,
+            hid_t type,
+            hid_t space,
+            const Datatype& layout,
+            std::size_t count,
+            Budget& budget
+        ) {
+            if (unsupported_vlen(type, budget))
+                throw std::runtime_error(
+                    "Variable-length datatype payload extraction is not supported; "
+                    "omit --include-values for metadata-only extraction"
+                );
+            Id memory(H5Tget_native_type(type, H5T_DIR_ASCEND), H5Tclose, "Cannot create native payload datatype");
+            const auto width = H5Tget_size(memory);
+            if (!width)
+                throw std::runtime_error("Invalid payload datatype width");
+            budget.allocation(count, width);
+            std::vector<unsigned char> buffer(count * width);
+            const auto reclaim = needs_reclaim(memory, budget);
+            std::unique_ptr<Reclaim> cleanup;
+            if (reclaim)
+                cleanup = std::make_unique<Reclaim>(memory, space, buffer.data());
+            read(object, attribute, memory, buffer.data());
+            std::vector<ComplexValue> result;
+            result.reserve(count);
+            for (std::size_t i = 0; i < count; ++i)
+                result.push_back(decode_complex(buffer.data() + i * width, memory, layout, budget, 0));
+            return result;
+        }
+
         Field field(hid_t object, bool attribute, const std::string& name, const Options& options, Budget& budget) {
             Id space(attribute ? H5Aget_space(object) : H5Dget_space(object), H5Sclose, "Cannot open dataspace");
             Id type(attribute ? H5Aget_type(object) : H5Dget_type(object), H5Tclose, "Cannot open datatype");
@@ -262,18 +467,18 @@ namespace snt::dip::pattern {
             } else
                 result.dtype = dtype(type);
             if (attribute ? options.include_attribute_values : options.include_dataset_values) {
-                if (result.layout) {
-                    if (attribute)
-                        return result;
-                    throw std::runtime_error(
-                        "Compound/array dataset payload extraction is not supported; "
-                        "omit --include-values for metadata-only extraction"
-                    );
-                }
                 const auto count =
                     elements(result.shape, attribute ? options.max_attribute_values : options.max_dataset_values);
-                if (count)
-                    result.values = values(object, attribute, type, space, result.dtype, count, budget);
+                if (count) {
+                    if (result.layout) {
+                        // Attributes are included by default, so unsupported variable-length
+                        // attributes keep their type metadata without making extraction fail.
+                        if (!attribute || !unsupported_vlen(type, budget))
+                            result.complex_values =
+                                complex_values(object, attribute, type, space, *result.layout, count, budget);
+                    } else
+                        result.values = values(object, attribute, type, space, result.dtype, count, budget);
+                }
             }
             return result;
         }

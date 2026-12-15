@@ -99,3 +99,31 @@ def test_compound_layout_is_inspectable_and_editable(tmp_path, run_h5py):
     assert not report.matches() and report.differences[0].path == "records.__members.gain"
     ragged.layout.element.kind = "float64"
     assert not pattern.compare(expected, actual).matches()
+
+
+def test_compound_dataset_payload_is_inspectable(tmp_path, run_h5py):
+    path = tmp_path / "compound payload μ.h5"
+    run_h5py(
+        """
+        with h5py.File(sys.argv[1], "w") as f:
+            record = np.dtype([("gain", "i2"), ("weights", "f4", (2, 3))])
+            data = np.zeros(2, dtype=record)
+            data["gain"] = [3, 4]
+            data["weights"] = [[[1, 2, 3], [4, 5, 6]], [[7, 8, 9], [10, 11, 12]]]
+            f.create_dataset("table", data=data)
+        """,
+        path,
+    )
+    options = pattern.Options()
+    options.include_dataset_values = True
+    command = pattern.Extractor(path)
+    command.argument_options(options)
+    actual = command.execute()
+    table = actual.root.datasets[0]
+    assert table.complex_values == [
+        {"gain": 3, "weights": [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]},
+        {"gain": 4, "weights": [[7.0, 8.0, 9.0], [10.0, 11.0, 12.0]]},
+    ]
+    expected = pattern.Pattern.from_dipl(actual.to_dipl())
+    assert expected.root.datasets[0].complex_values == table.complex_values
+    assert pattern.compare(expected, actual).matches()

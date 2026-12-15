@@ -8,11 +8,55 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace py = pybind11;
 namespace snt::bind::python {
     namespace {
+        py::object python_value(const dip::pattern::Value& value) {
+            return std::visit([](const auto& item) -> py::object { return py::cast(item); }, value);
+        }
+
+        py::object python_complex(const dip::pattern::ComplexValue& value, const dip::pattern::Datatype& type);
+
+        py::object python_nested(
+            const dip::pattern::ComplexValue::Sequence& values,
+            const dip::pattern::Datatype& type,
+            const std::vector<std::uint64_t>& shape,
+            std::size_t axis,
+            std::size_t& index
+        ) {
+            if (axis == shape.size())
+                return python_complex(values.at(index++), type);
+            py::list result;
+            for (std::uint64_t i = 0; i < shape[axis]; ++i)
+                result.append(python_nested(values, type, shape, axis + 1, index));
+            return result;
+        }
+
+        py::object python_complex(const dip::pattern::ComplexValue& value, const dip::pattern::Datatype& type) {
+            if (type.kind == "compound") {
+                const auto& items = std::get<dip::pattern::ComplexValue::Sequence>(value.data);
+                if (items.size() != type.members.size())
+                    throw std::invalid_argument("Compound payload member count differs from its layout");
+                py::dict result;
+                for (std::size_t i = 0; i < type.members.size(); ++i)
+                    result[py::str(type.members[i].name)] = python_complex(items[i], type.members[i]);
+                return result;
+            }
+            if (type.kind == "array") {
+                if (!type.element)
+                    throw std::invalid_argument("Fixed-array payload is missing its element type");
+                const auto& items = std::get<dip::pattern::ComplexValue::Sequence>(value.data);
+                std::size_t index = 0;
+                return python_nested(items, *type.element, type.shape, 0, index);
+            }
+            if (type.kind == "vlen")
+                throw std::invalid_argument("Variable-length payloads are not represented in pattern profile 3");
+            return python_value(std::get<dip::pattern::Value>(value.data));
+        }
+
         class PythonPatternReader : public dip::pattern::Reader {
           public:
             using Reader::Reader;
@@ -92,7 +136,16 @@ namespace snt::bind::python {
                     }
                     field.values = std::move(values);
                 }
-            );
+            )
+            .def_property_readonly("complex_values", [](const p::Field& field) -> py::object {
+                if (!field.complex_values)
+                    return py::none();
+                if (!field.layout)
+                    throw std::invalid_argument("Complex values require a datatype layout");
+                const auto shape = field.shape.empty() ? std::vector<std::uint64_t>{1} : field.shape;
+                std::size_t index = 0;
+                return python_nested(*field.complex_values, *field.layout, shape, 0, index);
+            });
         py::class_<p::Dataset, p::Field>(m, "Dataset")
             .def(py::init<>())
             .def_readwrite("attributes", &p::Dataset::attributes)

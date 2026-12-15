@@ -63,22 +63,51 @@ def test_compound_and_vlen_patterns_check_member_types(cli, tmp_path):
     extracted = cli("dip", "pattern", "extract", path, "--output", contract)
     assert extracted.returncode == 0, extracted.stderr
     source = contract.read_text(encoding="utf-8")
-    assert 'schema_version uint64 = 2' in source
-    assert 'complex_values str = "metadata-only"' in source
+    assert 'schema_version uint64 = 3' in source
+    assert 'complex_values str = "payload"' in source
     assert source.count("$schema ") == 1  # Dataset and fill attribute reuse the same record schema.
     assert "__shape uint64[2] = [5, 18]" in source
     assert "__array_shape uint64[2] = [2, 3]" in source
+    assert "__values list[1]" in source
     assert cli("dip", "validate", contract).returncode == 0
     checked = cli("dip", "pattern", "check", path, "--pattern", contract, "--json")
     assert checked.returncode == 0, checked.stderr
     assert json.loads(checked.stdout)["matches"]
-    contract.write_text(source.replace("gain int16 = none", "gain int32 = none"), encoding="utf-8")
+    contract.write_text(
+        source.replace("gain int16 = none", "gain int32 = none").replace("gain int16 = 0", "gain int32 = 0"),
+        encoding="utf-8",
+    )
     changed = cli("dip", "pattern", "check", path, "--pattern", contract, "--json")
     assert changed.returncode == 1, changed.stderr
     paths = {item["path"] for item in json.loads(changed.stdout)["differences"]}
     assert paths == {"table.__members.gain", "table.__attrs._FillValue.__members.gain"}
     payload = cli("dip", "pattern", "extract", path, "--include-values")
-    assert payload.returncode == 2 and b"payload extraction is not supported" in payload.stderr
+    assert payload.returncode == 2 and b"Variable-length datatype payload extraction is not supported" in payload.stderr
+
+
+def test_compound_dataset_payload_round_trips(cli, tmp_path):
+    h5py = pytest.importorskip("h5py")
+    import numpy as np
+    path = tmp_path / "compound payload café.h5"
+    record = np.dtype([("gain", "i2"), ("weights", "f4", (2, 3))])
+    data = np.zeros(2, dtype=record)
+    data["gain"] = [3, 4]
+    data["weights"] = [[[1, 2, 3], [4, 5, 6]], [[7, 8, 9], [10, 11, 12]]]
+    with h5py.File(path, "w") as f:
+        f.create_dataset("table", data=data)
+    contract = tmp_path / "compound payload.dip"
+    extracted = cli("dip", "pattern", "extract", path, "--include-values", "--output", contract)
+    assert extracted.returncode == 0, extracted.stderr
+    source = contract.read_text(encoding="utf-8")
+    assert 'schema_version uint64 = 3' in source
+    assert 'complex_values str = "payload"' in source
+    assert "__values list[2]" in source
+    assert "gain int16 = 3" in source
+    assert "weights float32[2,3] = [[1, 2, 3], [4, 5, 6]]" in source
+    assert cli("dip", "validate", contract).returncode == 0
+    checked = cli("dip", "pattern", "check", path, "--pattern", contract, "--json")
+    assert checked.returncode == 0, checked.stderr
+    assert json.loads(checked.stdout)["matches"]
 
 
 def test_extract_exact_hdf5_pattern_and_binary_output(cli, scientific_files, tmp_path):

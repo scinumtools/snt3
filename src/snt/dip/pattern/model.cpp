@@ -208,7 +208,155 @@ namespace snt::dip::pattern {
             std::map<std::string, std::string> names;
             std::vector<std::string> definitions;
             bool extended = false;
+            bool has_payload = false;
             std::size_t nodes = 0;
+
+            static std::size_t elements(const std::vector<std::uint64_t>& shape) {
+                if (std::find(shape.begin(), shape.end(), 0) != shape.end())
+                    return 0;
+                std::size_t result = 1;
+                for (const auto extent : shape) {
+                    if (extent > (std::numeric_limits<std::size_t>::max)() / result)
+                        throw std::invalid_argument("Pattern payload shape exceeds this platform's size limit");
+                    result *= static_cast<std::size_t>(extent);
+                }
+                return result;
+            }
+
+            static std::string coordinates(const std::vector<std::uint64_t>& shape, std::size_t index) {
+                std::vector<std::uint64_t> values(shape.size());
+                for (std::size_t axis = shape.size(); axis-- > 0;) {
+                    values[axis] = static_cast<std::uint64_t>(index % shape[axis]);
+                    index /= static_cast<std::size_t>(shape[axis]);
+                }
+                std::ostringstream out;
+                for (std::size_t axis = 0; axis < values.size(); ++axis) {
+                    if (axis)
+                        out << ',';
+                    out << values[axis];
+                }
+                return out.str();
+            }
+
+            static std::string list_shape(const std::vector<std::uint64_t>& shape) {
+                std::ostringstream out;
+                for (std::size_t axis = 0; axis < shape.size(); ++axis) {
+                    if (axis)
+                        out << ',';
+                    out << shape[axis];
+                }
+                return out.str();
+            }
+
+            static const ComplexValue::Sequence& sequence(const ComplexValue& value) {
+                const auto* result = std::get_if<ComplexValue::Sequence>(&value.data);
+                if (!result)
+                    throw std::invalid_argument("Pattern complex payload is missing a sequence");
+                return *result;
+            }
+
+            static const Value& scalar(const ComplexValue& value) {
+                const auto* result = std::get_if<Value>(&value.data);
+                if (!result)
+                    throw std::invalid_argument("Pattern complex payload is missing a scalar");
+                return *result;
+            }
+
+            static std::vector<Value> scalars(const ComplexValue::Sequence& values) {
+                std::vector<Value> result;
+                result.reserve(values.size());
+                for (const auto& value : values)
+                    result.push_back(scalar(value));
+                return result;
+            }
+
+            void compound_body(
+                std::ostream& out, const Datatype& type, const ComplexValue& value, const std::string& indent
+            ) const {
+                const auto& values = sequence(value);
+                if (values.size() != type.members.size())
+                    throw std::invalid_argument("Compound payload member count differs from its layout");
+                for (std::size_t i = 0; i < type.members.size(); ++i)
+                    typed_value(out, type.members[i], values[i], name(type.members[i].name), indent);
+            }
+
+            void collection(
+                std::ostream& out,
+                const Datatype& type,
+                const ComplexValue::Sequence& values,
+                const std::string& key,
+                const std::string& indent
+            ) const {
+                if (!type.element || type.shape.empty())
+                    throw std::invalid_argument("Invalid fixed-array payload layout");
+                const auto count = elements(type.shape);
+                if (values.size() != count)
+                    throw std::invalid_argument("Fixed-array payload count differs from its layout");
+                if (!count)
+                    return;
+                out << indent << key << " list[" << list_shape(type.shape) << "]\n";
+                for (std::size_t i = 0; i < count; ++i) {
+                    out << indent << key << '[' << coordinates(type.shape, i) << "]\n";
+                    if (type.element->kind == "compound")
+                        compound_body(out, *type.element, values[i], indent + "  ");
+                    else
+                        typed_value(out, *type.element, values[i], "__value", indent + "  ");
+                }
+            }
+
+            void typed_value(
+                std::ostream& out,
+                const Datatype& type,
+                const ComplexValue& value,
+                const std::string& key,
+                const std::string& indent
+            ) const {
+                if (type.kind == "compound") {
+                    out << indent << key << '\n';
+                    compound_body(out, type, value, indent + "  ");
+                    return;
+                }
+                if (type.kind == "array") {
+                    if (!type.element)
+                        throw std::invalid_argument("Fixed-array payload is missing its element type");
+                    if (type.element->kind == "compound" || type.element->kind == "array" ||
+                        type.element->kind == "vlen")
+                        collection(out, type, sequence(value), key, indent);
+                    else {
+                        Field item;
+                        item.dtype = type.element->kind;
+                        item.shape = type.shape;
+                        item.values = scalars(sequence(value));
+                        field(out, item, key, indent);
+                    }
+                    return;
+                }
+                if (type.kind == "vlen")
+                    throw std::invalid_argument("Variable-length payloads cannot be rendered in pattern profile 3");
+                Field item;
+                item.dtype = type.kind;
+                item.values = std::vector<Value>{scalar(value)};
+                field(out, item, key, indent);
+            }
+
+            void payload(std::ostream& out, const Field& value, const std::string& indent) const {
+                if (!value.layout || !value.complex_values)
+                    return;
+                const auto shape = value.shape.empty() ? std::vector<std::uint64_t>{1} : value.shape;
+                const auto count = elements(shape);
+                if (!count)
+                    return;
+                if (value.complex_values->size() != count)
+                    throw std::invalid_argument("Pattern complex payload count does not match its shape");
+                out << indent << "__values list[" << list_shape(shape) << "]\n";
+                for (std::size_t i = 0; i < count; ++i) {
+                    out << indent << "__values[" << coordinates(shape, i) << "]\n";
+                    if (value.layout->kind == "compound")
+                        compound_body(out, *value.layout, (*value.complex_values)[i], indent + "  ");
+                    else
+                        typed_value(out, *value.layout, (*value.complex_values)[i], "__value", indent + "  ");
+                }
+            }
 
             void prototype(
                 std::ostream& out, const Datatype& type, const std::string& key, const std::string& indent
@@ -279,8 +427,15 @@ namespace snt::dip::pattern {
                 if (value.dtype != value.layout->kind ||
                     (value.dtype != "compound" && value.dtype != "vlen" && value.dtype != "array"))
                     throw std::invalid_argument("Pattern dtype and layout disagree");
+                if (value.values && value.complex_values)
+                    throw std::invalid_argument("Pattern fields cannot contain primitive and complex payloads");
                 if (value.values)
                     throw std::invalid_argument("Compound/array payload values are not supported by pattern profile 2");
+                if (value.complex_values) {
+                    if (value.layout->kind != "compound" && value.layout->kind != "array")
+                        throw std::invalid_argument("Only compound and fixed-array payloads can be stored in patterns");
+                    has_payload = true;
+                }
                 collect(*value.layout, 0);
             }
             void collect(const Group& value, std::size_t depth = 0) {
@@ -304,6 +459,7 @@ namespace snt::dip::pattern {
                 out << indent << key << '\n';
                 descriptor(out, *value.layout, indent + "  ");
                 shape_value(out, value.shape, "__shape", indent + "  ");
+                payload(out, value, indent + "  ");
                 const auto controls = matching_flags(value.flags);
                 if (!controls.empty()) {
                     out << indent << "  __flags\n";
@@ -377,8 +533,10 @@ namespace snt::dip::pattern {
             << quote(core::generic_path_to_utf8(source)) << "\n\n";
         for (const auto& definition : schemas.definitions)
             out << definition;
-        out << "__data_pattern\n  schema_version uint64 = " << (schemas.extended ? 2 : 1);
-        if (schemas.extended)
+        out << "__data_pattern\n  schema_version uint64 = " << (schemas.has_payload ? 3 : schemas.extended ? 2 : 1);
+        if (schemas.has_payload)
+            out << "\n  complex_values str = \"payload\"";
+        else if (schemas.extended)
             out << "\n  complex_values str = \"metadata-only\"";
         out << "\n  format str = " << quote(format)
             << "\n  include_dataset_values bool = " << (options.include_dataset_values ? "true" : "false")

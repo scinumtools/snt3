@@ -808,7 +808,7 @@
       "id": "DIP-13",
       "label": "Extract and validate scientific file patterns",
       "doc": "patterns",
-      "description": "Turn the groups, datasets or variables, datatypes, shapes, attributes, and dimensions of HDF5 or NetCDF-4 files into an editable DIPL data-pattern contract. Validate later files against that contract without opening them in an application-specific reader.",
+      "description": "Turn the groups, datasets or variables, datatypes, shapes, attributes, dimensions, and optional compound or fixed-array payloads of HDF5 or NetCDF-4 files into an editable DIPL data-pattern contract. Validate later files against that contract without opening them in an application-specific reader.",
       "examples": [
         {
           "interface": "cpp",

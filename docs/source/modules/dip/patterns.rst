@@ -32,16 +32,17 @@ identification evidence; it does not reinterpret arbitrary HDF5 files as NetCDF.
 a new UTF-8 file and refuses to replace an existing destination. Omit it to
 write DIPL to stdout.
 
-Dataset values are omitted by default. Attributes and their primitive values are included.
+Dataset values are omitted by default. Attributes and their scalar and compound values are included.
 ``--no-attributes`` omits attributes entirely; ``--no-attribute-values`` retains
 their types and shapes. ``--no-dimensions`` omits NetCDF dimension definitions
 and links. ``--unlimited-dimensions`` includes growable-dimension flags.
 
 ``--max-values``, ``--max-attribute-values``, ``--max-objects``, ``--max-depth``,
 and ``--max-bytes`` constrain extraction. Exceeding a limit raises an error
-rather than publishing a truncated pattern. Variable-length attributes require
-HDF5-managed allocations before their string lengths can be checked; the byte
-limit is not a process-wide memory limit.
+rather than publishing a truncated pattern. Variable-length strings and
+attributes require HDF5-managed allocations before their lengths can be
+checked; the byte limit is not a process-wide memory limit. Numeric
+variable-length payloads remain metadata-only.
 
 .. _dip-patterns-profile:
 
@@ -87,13 +88,15 @@ Representation mapping
    * - Dimension-only HDF5 scale in NetCDF
      - Dimension definition only
      - Hidden backend scale dataset is omitted.
-   * - Compound dataset/attribute (profile 2)
+   * - Compound dataset/attribute (profiles 2 and 3)
      - ``__kind = "compound"``, ``__members : snt_record_1``, ``__shape``
      - Reusable schema describes one record; shape describes the dataspace.
-   * - Fixed-array datatype (profile 2)
+       Profile 3 adds a ``__values`` list for inline record payloads.
+   * - Fixed-array datatype (profiles 2 and 3)
      - ``__kind = "array"``, ``__element``, ``__array_shape``
      - Element type and fixed inner extents, independent of dataspace shape.
-   * - Variable-length array datatype (profile 2)
+       Profile 3 can store primitive or nested fixed-array payloads inline.
+   * - Variable-length array datatype (profiles 2 and 3)
      - ``__kind = "vlen"`` and ``__element``
      - Element type only; individual lengths and payloads are unconstrained.
    * - Committed/named datatype
@@ -108,7 +111,8 @@ Representation mapping
 
 Entries such as ``__kind = "compound"`` abbreviate typed declarations:
 the actual field is ``__kind str = "compound"``. These conventions describe
-the pattern profile, rather than a general HDF5-to-DIPL payload conversion.
+the pattern profile; profile 3 additionally maps supported dataset payloads into
+dense DIPL list collections.
 
 .. _dip-patterns-primitive-layout:
 
@@ -157,9 +161,10 @@ Compound records and array types
 --------------------------------
 
 Patterns containing compound records, variable-length arrays, or HDF5 fixed-array
-datatypes use profile version 2. Primitive-only patterns keep the established
-version-1 representation, and both versions remain readable. Record layouts
-use ordinary DIPL schemas, reused wherever the same layout occurs:
+datatypes use profile version 2 for metadata-only extraction or profile version 3
+when payloads are stored inline. Primitive-only patterns keep the established
+version-1 representation, and all profiles remain readable. Record layouts use
+ordinary DIPL schemas, reused wherever the same layout occurs:
 
 .. code-block:: dipl
 
@@ -179,10 +184,36 @@ use ordinary DIPL schemas, reused wherever the same layout occurs:
 
 This describes a 5 by 18 array of records without creating 90 record instances.
 The schema describes one element; ``__shape`` describes its dataset or attribute
-dataspace. These are pattern descriptors, not assignable DIPL compound variables.
-Schemas in this profile contain type prototypes with ``none`` payloads; schema
-applications are supported on ``__members`` only, and are expanded once for
-type inspection rather than for every data element.
+dataspace. Schemas in this profile contain type prototypes with ``none`` payloads;
+schema applications describe record members and payload collections, and are
+expanded once for type inspection rather than for every data element.
+
+When compound or fixed-array values are present, profile version 3 stores them in
+a dense ``__values`` list collection whose dimensions match ``__shape``. A scalar
+dataspace uses a one-element list. List items use the same row-major coordinates
+as arrays, and compound items repeat the members declared by the record schema:
+
+.. code-block:: dipl
+
+   __data_pattern
+     schema_version uint64 = 3
+     complex_values str = "payload"
+     # The other standard header fields follow here.
+
+   binning_table
+     __kind str = "compound"
+     __members : snt_record_1
+     __shape uint64[2] = [5, 18]
+     __values list[5,18]
+     __values[0,0]
+       gain int16 = 7
+       size int16 = 12
+     # Remaining coordinates follow in row-major order.
+
+Primitive fixed-array payloads use a nested array literal, for example
+``weights float32[2,3] = [[1, 2, 3], [4, 5, 6]]``. Arrays of records and nested
+arrays use nested list collections. Every coordinate shall be present exactly
+once, mirroring the dense list rules described in the DIPL node syntax.
 
 Nested compound members are supported. A ``vlen`` descriptor has an
 ``__element`` type prototype; an ``array`` descriptor additionally has an
@@ -197,17 +228,23 @@ independent of the enclosing dataset's ``__shape``. For example:
      __shape uint64[3] = [1, 3736, 448]
 
 The checker compares compound member names and types recursively, fixed-array
-extents, and variable-length element types. Byte order, member order, padding,
-offsets, and committed-type identity are excluded from this logical comparison.
+extents, variable-length element types, and inline profile-3 payloads. Byte
+order, member order, padding, offsets, and committed-type identity are excluded
+from this logical comparison.
 Dimension links and enabled attributes are checked as usual. Descriptor matching
 controls use a nested ``__flags`` group because the descriptor itself is a group.
 
 Version 2 explicitly declares ``complex_values str = "metadata-only"``.
-Compound/array payloads, including compound ``_FillValue`` attribute values,
-are omitted and unconstrained. Primitive attribute values are still included.
-``--include-values`` raises an error when a complex dataset is encountered;
-record and variable-length payload extraction is not implemented. Inspecting
-types does not read or allocate the dataset payload.
+Compound/array payloads are omitted and unconstrained. Version 3 declares
+``complex_values str = "payload"`` and requires the inline values described
+above. ``--no-attribute-values`` keeps complex attributes at the version-2
+metadata-only representation. ``--include-values`` extracts compound and
+fixed-array datasets. Numeric variable-length datatypes, including variable-length
+members inside a compound, raise an error for datasets because per-element
+lengths are not represented in profile 3; omit ``--include-values`` to inspect
+their types only. Variable-length attributes remain metadata-only because
+attributes are included automatically by default.
+Inspection without payloads does not read or allocate dataset values.
 
 .. _dip-patterns-validation:
 
@@ -310,7 +347,9 @@ Python
 Python exposes the same model, reader interface, options, and extractor.
 ``Field.layout`` is an optional ``Datatype`` with ``kind``, ``name``, ``members``,
 ``element``, and fixed-array ``shape``; the field's own ``shape`` remains its
-dataspace shape. Primitive fields have no layout descriptor.
+dataspace shape. Primitive fields have no layout descriptor. ``Field.values``
+holds scalar payloads, while ``Field.complex_values`` renders compound and
+fixed-array payloads as nested dictionaries and lists.
 Applications may subclass ``pattern.Reader`` for additional formats. The
 built-in readers always use the native implementation.
 

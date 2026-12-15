@@ -10,6 +10,7 @@
 #include <memory>
 #include <queue>
 #include <set>
+#include <snt/dip/lists/list_hierarchy.h>
 #include <snt/dip/pattern/pattern.h>
 #include <snt/val/values.h>
 #include <sstream>
@@ -39,7 +40,7 @@ namespace snt::dip::pattern {
             std::istringstream input(path);
             std::string part;
             while (std::getline(input, part, '.')) {
-                if (part.empty() || part.find_first_of("[]") != std::string::npos)
+                if (part.empty())
                     throw std::invalid_argument("Pattern paths must use named dotted components");
                 result.push_back(part);
                 if (result.size() > 256)
@@ -115,8 +116,10 @@ namespace snt::dip::pattern {
                     throw std::invalid_argument("Duplicate pattern declaration: " + declaration->path.name);
                 parent->declaration = declaration;
                 if (declaration->dtype == NodeDtype::Group && !declaration->value_raw.empty()) {
-                    if (split(declaration->path.name).back() != "__members")
-                        throw std::invalid_argument("Pattern schemas apply to __members only");
+                    const bool collection =
+                        declaration->dtype_raw[1] == KEYWORD_LIST || declaration->dtype_raw[1] == KEYWORD_MAP;
+                    if (split(declaration->path.name).back() != "__members" && !collection)
+                        throw std::invalid_argument("Pattern schemas apply to __members and payload collections only");
                     for (const auto& schema : declaration->value_raw)
                         if (!document.schemas.count(schema))
                             throw std::invalid_argument("Pattern schema must be declared before use: " + schema);
@@ -231,6 +234,166 @@ namespace snt::dip::pattern {
             return result;
         }
 
+        std::size_t shape_elements(const std::vector<std::uint64_t>& shape) {
+            if (std::find(shape.begin(), shape.end(), 0) != shape.end())
+                return 0;
+            std::size_t result = 1;
+            for (const auto extent : shape) {
+                if (extent > (std::numeric_limits<std::size_t>::max)() / result)
+                    throw std::invalid_argument("Pattern payload shape exceeds this platform's size limit");
+                result *= static_cast<std::size_t>(extent);
+            }
+            return result;
+        }
+
+        std::vector<std::uint64_t> declared_shape(const Node& node) {
+            if (!node.declaration || node.declaration->dtype != NodeDtype::Group ||
+                node.declaration->dtype_raw[1] != KEYWORD_LIST)
+                throw std::invalid_argument("Pattern payload values require an explicit list collection");
+            std::vector<std::uint64_t> result;
+            for (const auto& dimension : node.declaration->dimension) {
+                if (dimension.dmin != dimension.dmax)
+                    throw std::invalid_argument("Pattern payload list shapes require exact extents");
+                result.push_back(dimension.dmin);
+            }
+            return result;
+        }
+
+        std::size_t coordinate_index(
+            const std::string& selector, const std::vector<std::uint64_t>& shape, const std::string& key
+        ) {
+            std::vector<size_t> coordinates;
+            const auto status = Collection::parse_coordinates(selector, coordinates);
+            if (status != Collection::CoordinateStatus::Ok)
+                throw std::invalid_argument("Invalid or overflowing pattern payload coordinate: " + key);
+            if (coordinates.size() != shape.size())
+                throw std::invalid_argument("Pattern payload coordinate rank differs from its list shape: " + key);
+            std::size_t index = 0;
+            for (std::size_t axis = 0; axis < shape.size(); ++axis) {
+                if (coordinates[axis] >= shape[axis])
+                    throw std::invalid_argument("Pattern payload coordinate is outside its list shape: " + key);
+                index = index * static_cast<std::size_t>(shape[axis]) + static_cast<std::size_t>(coordinates[axis]);
+            }
+            return index;
+        }
+
+        ComplexValue parse_complex(const Node& node, const Datatype& type, std::size_t depth);
+        ComplexValue parse_typed(const Node& parent, const std::string& key, const Datatype& type, std::size_t depth);
+
+        ComplexValue primitive_value(const Node& node, const Datatype& type, const std::string& key) {
+            const auto value = field(node, key, true);
+            if (value.dtype != type.kind || !value.shape.empty() || !value.values || value.values->size() != 1)
+                throw std::invalid_argument("Pattern payload does not match its " + type.kind + " member: " + key);
+            return (*value.values)[0];
+        }
+
+        ComplexValue primitive_array(const Node& node, const Datatype& type, const std::string& key) {
+            if (!type.element)
+                throw std::invalid_argument("Fixed-array payload is missing its element type: " + key);
+            const auto value = field(node, key, true);
+            const auto count = shape_elements(type.shape);
+            if (value.dtype != type.element->kind || value.shape != type.shape ||
+                (count && (!value.values || value.values->size() != count)))
+                throw std::invalid_argument("Pattern payload does not match its fixed-array member: " + key);
+            ComplexValue::Sequence result;
+            result.reserve(count);
+            if (value.values)
+                for (const auto& item : *value.values)
+                    result.emplace_back(item);
+            return result;
+        }
+
+        ComplexValue::Sequence parse_list(
+            const Node& parent,
+            const std::string& key,
+            const Datatype& element,
+            const std::vector<std::uint64_t>& shape,
+            std::size_t depth
+        ) {
+            if (depth > 64)
+                throw std::invalid_argument("Pattern payload nesting exceeds 64 levels");
+            const auto declaration = parent.children.find(key);
+            if (declaration == parent.children.end())
+                throw std::invalid_argument("Pattern payload list is missing: " + key);
+            if (declared_shape(declaration->second) != shape)
+                throw std::invalid_argument("Pattern payload list shape differs from its field: " + key);
+            const auto count = shape_elements(shape);
+            if (!count)
+                return {};
+            const std::string prefix = key + '[';
+            std::vector<const Node*> items(count, nullptr);
+            for (const auto& child : parent.children) {
+                if (child.first.rfind(prefix, 0) != 0)
+                    continue;
+                const auto open = child.first.find('[', key.size());
+                const auto close = child.first.rfind(']');
+                if (open != key.size() || close != child.first.size() - 1 ||
+                    child.first.find('[', open + 1) != std::string::npos)
+                    throw std::invalid_argument("Invalid pattern payload list item: " + child.first);
+                const auto index = coordinate_index(child.first.substr(open + 1, close - open - 1), shape, child.first);
+                if (items[index])
+                    throw std::invalid_argument("Duplicate pattern payload list item: " + child.first);
+                items[index] = &child.second;
+            }
+            ComplexValue::Sequence result;
+            result.reserve(count);
+            for (std::size_t index = 0; index < count; ++index) {
+                if (!items[index])
+                    throw std::invalid_argument("Pattern payload list is missing a coordinate: " + key);
+                if (element.kind == "compound")
+                    result.push_back(parse_complex(*items[index], element, depth + 1));
+                else
+                    result.push_back(parse_typed(*items[index], "__value", element, depth + 1));
+            }
+            return result;
+        }
+
+        ComplexValue parse_typed(const Node& parent, const std::string& key, const Datatype& type, std::size_t depth) {
+            if (depth > 64)
+                throw std::invalid_argument("Pattern payload nesting exceeds 64 levels");
+            const auto found = parent.children.find(key);
+            if (found == parent.children.end())
+                throw std::invalid_argument("Pattern payload is missing member: " + key);
+            const auto& node = found->second;
+            if (type.kind == "compound")
+                return parse_complex(node, type, depth + 1);
+            if (type.kind == "array") {
+                if (!type.element)
+                    throw std::invalid_argument("Fixed-array payload is missing its element type: " + key);
+                if (type.element->kind == "compound" || type.element->kind == "array" || type.element->kind == "vlen")
+                    return parse_list(parent, key, *type.element, type.shape, depth + 1);
+                return primitive_array(node, type, key);
+            }
+            if (type.kind == "vlen")
+                throw std::invalid_argument("Variable-length payloads are not supported in pattern profile 3");
+            return primitive_value(node, type, key);
+        }
+
+        ComplexValue parse_complex(const Node& node, const Datatype& type, std::size_t depth) {
+            if (depth > 64)
+                throw std::invalid_argument("Pattern payload nesting exceeds 64 levels");
+            if (type.kind == "compound") {
+                std::map<std::string, std::string> members;
+                for (const auto& child : node.children)
+                    if (!members.emplace(decode(child.first), child.first).second)
+                        throw std::invalid_argument("Duplicate compound payload member: " + child.first);
+                ComplexValue::Sequence result;
+                result.reserve(type.members.size());
+                for (const auto& member : type.members) {
+                    const auto found = members.find(member.name);
+                    if (found == members.end())
+                        throw std::invalid_argument("Pattern compound payload is missing member: " + member.name);
+                    result.push_back(parse_typed(node, found->second, member, depth + 1));
+                }
+                return result;
+            }
+            if (type.kind == "vlen")
+                throw std::invalid_argument("Variable-length payloads are not supported in pattern profile 3");
+            if (type.kind == "array")
+                throw std::invalid_argument("Fixed-array payloads require a named list member");
+            return primitive_value(node, type, "__value");
+        }
+
         Datatype datatype(const Node& node, Document& document, std::size_t depth, bool outer = false) {
             if (document.version < 2)
                 throw std::invalid_argument("Compound/array descriptors require pattern schema_version 2");
@@ -307,7 +470,7 @@ namespace snt::dip::pattern {
             } else
                 throw std::invalid_argument("Unknown descriptor kind: " + result.kind);
             for (const auto& child : node.children)
-                if (!allowed.count(child.first))
+                if (!allowed.count(child.first) && !(outer && child.first.rfind("__values", 0) == 0))
                     throw std::invalid_argument("Unknown datatype descriptor child: " + child.first);
             return result;
         }
@@ -323,6 +486,20 @@ namespace snt::dip::pattern {
             if (shape == node.children.end())
                 throw std::invalid_argument("Dataset/attribute descriptors require __shape");
             result.shape = extents(shape->second, "__shape", true);
+            const auto payload = node.children.find("__values");
+            const bool payload_items = std::any_of(node.children.begin(), node.children.end(), [](const auto& child) {
+                return child.first.rfind("__values[", 0) == 0;
+            });
+            if (payload != node.children.end() || payload_items) {
+                if (!values)
+                    throw std::invalid_argument("Pattern value category is disabled in its header: " + name);
+                if (payload == node.children.end())
+                    throw std::invalid_argument(
+                        "Pattern complex payload requires a __values list declaration: " + name
+                    );
+                const auto payload_shape = result.shape.empty() ? std::vector<std::uint64_t>{1} : result.shape;
+                result.complex_values = parse_list(node, "__values", *result.layout, payload_shape, 0);
+            }
             return result;
         }
 
@@ -468,7 +645,8 @@ namespace snt::dip::pattern {
                 } else if (
                     result.layout &&
                     (child.first == "__kind" || child.first == "__shape" || child.first == "__members" ||
-                     child.first == "__array_shape" || child.first == "__element" || child.first == "__flags")
+                     child.first == "__array_shape" || child.first == "__element" || child.first == "__flags" ||
+                     child.first == "__values" || child.first.rfind("__values[", 0) == 0)
                 ) {
                     continue;
                 } else
@@ -529,13 +707,15 @@ namespace snt::dip::pattern {
             return result;
         };
         document.version = scalar<std::uint64_t>(take("schema_version"), "schema_version", "uint64");
-        if (document.version != 1 && document.version != 2)
-            throw std::invalid_argument("Unsupported data pattern schema_version; expected 1 or 2");
+        if (document.version != 1 && document.version != 2 && document.version != 3)
+            throw std::invalid_argument("Unsupported data pattern schema_version; expected 1, 2 or 3");
         if (document.version == 1 && !document.schemas.empty())
             throw std::invalid_argument("Record schemas require pattern schema_version 2");
         if (document.version == 2 &&
             scalar<std::string>(take("complex_values"), "complex_values", "str") != "metadata-only")
             throw std::invalid_argument("Pattern profile 2 supports metadata-only complex values");
+        if (document.version == 3 && scalar<std::string>(take("complex_values"), "complex_values", "str") != "payload")
+            throw std::invalid_argument("Pattern profile 3 requires inline complex payloads");
         Pattern result;
         result.format = scalar<std::string>(take("format"), "format", "str");
         if (result.format.empty())

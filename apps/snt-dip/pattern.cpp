@@ -35,7 +35,7 @@ int module_dip_pattern(int argc, char* argv[]) {
         page.options =
             R"(--format FORMAT           Select a reader; auto detects HDF5 or NetCDF-4. netcdf is an alias for netcdf4.
 --output FILE             Write a new UTF-8 DIPL file; otherwise use stdout.
---include-values          Include primitive dataset values (off by default).
+--include-values          Include primitive, compound and fixed-array dataset values.
 --no-attributes           Omit native attributes.
 --no-attribute-values     Retain attribute types/shapes while omitting their values.
 --no-dimensions           Omit NetCDF named dimensions and axis links.
@@ -51,9 +51,10 @@ int module_dip_pattern(int argc, char* argv[]) {
 -h, --help                Show this help.)";
         page.examples = "snt dip pattern extract results.h5 --output results.dip\n"
                         "snt dip pattern extract observations.nc --format netcdf --include-values";
-        page.notes = "Uses the existing HDF5 library for both readers. Classic NetCDF is unsupported.\n"
-                     "Compound records and fixed/variable-length array types support metadata-only patterns.\n"
-                     "The output follows H5Jive's DIPL data-pattern profile, including __attrs and __dims.";
+        page.notes =
+            "Uses the existing HDF5 library for both readers. Classic NetCDF is unsupported.\n"
+            "Compound and fixed-array payloads use profile 3; numeric variable-length payloads are metadata-only.\n"
+            "The output follows H5Jive's DIPL data-pattern profile, including __attrs and __dims.";
         std::cout << snt::cli::render_help(page);
         return 0;
     }

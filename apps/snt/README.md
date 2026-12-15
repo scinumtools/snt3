@@ -62,9 +62,11 @@ snt dip pattern check results.h5 --pattern results.dip --json
 ```
 
 Primitive patterns retain H5Jive's version-1 layout, including exact types/shapes,
-`__attrs`, NetCDF `__dims`, and `= none` for omitted dataset values. Compound,
-variable-length and fixed-array types use version-2 metadata-only descriptors
-with reusable record schemas. Both profile versions are supported by the checker.
+`__attrs`, NetCDF `__dims`, and `= none` for omitted dataset values. Compound
+and fixed-array types use reusable record schemas; metadata-only plans use
+profile 2, while inline compound/fixed-array payloads use profile 3's dense
+`__values list[...]` collections. Numeric variable-length payloads remain
+metadata-only. All profile versions are supported by the checker.
 
 The optional [MCP adapter](../snt-mcp/README.md) exposes DIPL inspection,
 override previews, exports, reports, and PUQ operations to AI clients through

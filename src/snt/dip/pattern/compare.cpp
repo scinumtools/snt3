@@ -47,6 +47,47 @@ namespace snt::dip::pattern {
                 return floating(*value, std::get<double>(right));
             return left == right;
         }
+        bool equal(
+            const ComplexValue& left,
+            const Datatype& left_type,
+            const ComplexValue& right,
+            const Datatype& right_type,
+            std::size_t depth = 0
+        ) {
+            if (depth > 64)
+                throw std::invalid_argument("Pattern payload comparison nesting exceeds 64 levels");
+            if (left.data.index() != right.data.index())
+                return false;
+            if (const auto value = std::get_if<Value>(&left.data))
+                return equal(*value, std::get<Value>(right.data));
+            if (left_type.kind != right_type.kind)
+                return false;
+            const auto& before = std::get<ComplexValue::Sequence>(left.data);
+            const auto& after = std::get<ComplexValue::Sequence>(right.data);
+            if (before.size() != after.size())
+                return false;
+            if (left_type.kind == "compound") {
+                if (before.size() != left_type.members.size() || after.size() != right_type.members.size())
+                    throw std::invalid_argument("Compound payload member count differs from its layout");
+                const auto members = named(right_type.members);
+                for (std::size_t i = 0; i < before.size(); ++i) {
+                    const auto found = members.find(left_type.members[i].name);
+                    if (found == members.end())
+                        return false;
+                    const auto index = static_cast<std::size_t>(found->second - right_type.members.data());
+                    if (!equal(before[i], left_type.members[i], after[index], *found->second, depth + 1))
+                        return false;
+                }
+                return true;
+            }
+            if (left_type.kind != "array" || !left_type.element || !right_type.element ||
+                left_type.shape != right_type.shape)
+                return false;
+            for (std::size_t i = 0; i < before.size(); ++i)
+                if (!equal(before[i], *left_type.element, after[i], *right_type.element, depth + 1))
+                    return false;
+            return true;
+        }
         struct Comparison {
             const Options& options;
             std::size_t limit;
@@ -106,7 +147,30 @@ namespace snt::dip::pattern {
                     difference(location, "datatype", "compound/array datatype layout differs from the pattern");
                 if (expected.shape != actual.shape)
                     difference(location, "shape", "shape differs from the pattern");
-                if (!values_enabled || expected.flags.ignore_value || !expected.values)
+                if (!values_enabled || expected.flags.ignore_value)
+                    return;
+                if (expected.complex_values) {
+                    if (!actual.complex_values || !actual.layout || !expected.layout) {
+                        difference(location, "value", "expected complex value is missing from the extracted file");
+                        return;
+                    }
+                    if (expected.complex_values->size() != actual.complex_values->size()) {
+                        difference(location, "value", "complex value length differs from the pattern");
+                        return;
+                    }
+                    for (std::size_t i = 0; i < expected.complex_values->size(); ++i)
+                        if (!equal(
+                                (*expected.complex_values)[i],
+                                *expected.layout,
+                                (*actual.complex_values)[i],
+                                *actual.layout
+                            )) {
+                            difference(location, "value", "complex value differs at element " + std::to_string(i));
+                            break;
+                        }
+                    return;
+                }
+                if (!expected.values)
                     return;
                 if (!actual.values) {
                     difference(location, "value", "expected value is missing from the extracted file");
