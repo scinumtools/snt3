@@ -9,6 +9,7 @@
 #include "source_graph_view.h"
 #include "setup_view.h"
 #include "viewer_model.h"
+#include "value_edit_view.h"
 
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -131,6 +132,7 @@ namespace snt::view {
 
         void draw_view(
             ViewerModel& model,
+            BrowserViewState& browser_state,
             InspectorCache& inspector_cache,
             DataViewState& data_state,
             GraphViewState& graph_state,
@@ -141,6 +143,7 @@ namespace snt::view {
             ConvertDialogState& convert_state,
             ExportDialogState& export_state,
             SetupViewState& setup_state,
+            ValueEditState& value_edit,
             NotificationCenter& notifications
         ) {
             auto& source = navigation.source;
@@ -152,6 +155,10 @@ namespace snt::view {
             auto& save_as_name = save_as.name;
             auto& save_as_error = save_as.error;
             const auto reload = [&] {
+                if (value_edit.active) {
+                    notifications.notify("Close the value editor before reloading.", NoticeLevel::Warning);
+                    return;
+                }
                 if (source.dirty()) {
                     source_error = "Save or discard the edited document before reloading.";
                     return;
@@ -406,7 +413,7 @@ namespace snt::view {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
                 ImGui::BeginChild("Browser", ImVec2(0.0f, 0.0f));
-                draw_browser(model);
+                draw_browser(model, browser_state);
                 ImGui::EndChild();
                 ImGui::TableSetColumnIndex(1);
                 ImGui::BeginChild("Inspector", ImVec2(0.0f, 0.0f));
@@ -458,7 +465,9 @@ namespace snt::view {
                             nullptr,
                             selection_changed && !select_source_tab ? ImGuiTabItemFlags_SetSelected : 0
                         )) {
-                        draw_inspector(model, inspector_cache, navigation, notifications);
+                        const bool setup_dirty = setup_state.revision == model.revision() &&
+                                                 (!setup_state.answers.empty() || !setup_state.choices.empty());
+                        draw_inspector(model, inspector_cache, navigation, value_edit, setup_dirty, notifications);
                         ImGui::EndTabItem();
                     }
                     const bool selected_source =
@@ -494,6 +503,7 @@ namespace snt::view {
                 ImGui::EndTable();
             }
             ImGui::End();
+            draw_value_edit_dialog(model, value_edit, navigation, notifications);
             notifications.observe("reload-error", model.error(), model.stale() ? NoticeLevel::Warning : NoticeLevel::Error);
         }
 
@@ -552,6 +562,7 @@ namespace snt::view {
         style.FontSizeBase = 16.0f;
         io.Fonts->AddFontDefaultVector();
         trace_startup("font loaded");
+        BrowserViewState browser_state;
         InspectorCache inspector_cache;
         DataViewState data_state;
         GraphViewState graph_state;
@@ -562,6 +573,7 @@ namespace snt::view {
         ConvertDialogState convert_state;
         ExportDialogState export_state;
         SetupViewState setup_state;
+        ValueEditState value_edit;
         NotificationCenter notifications;
         bool first_frame = true;
         while (!glfwWindowShouldClose(window)) {
@@ -572,6 +584,7 @@ namespace snt::view {
             ImGui::NewFrame();
             draw_view(
                 model,
+                browser_state,
                 inspector_cache,
                 data_state,
                 graph_state,
@@ -582,6 +595,7 @@ namespace snt::view {
                 convert_state,
                 export_state,
                 setup_state,
+                value_edit,
                 notifications
             );
             notifications.draw();

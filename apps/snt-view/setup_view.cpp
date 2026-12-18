@@ -215,6 +215,14 @@ namespace snt::view {
             }
         }
         ImGui::SameLine();
+        if (ImGui::Button("Reset answers")) {
+            state.answers.clear();
+            state.text.clear();
+            state.choices.clear();
+            state.error_path.clear();
+            state.scroll_to_error = false;
+        }
+        ImGui::SameLine();
         if (ImGui::Button("Remove override")) {
             if (model.remove_setup_override(state.output_name))
                 notifications.notify("Guided setup override removed and project reloaded.");

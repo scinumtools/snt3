@@ -1,7 +1,9 @@
 #include "inspector_view.h"
+#include "../../src/snt/core/path.h"
 
 #include "browser_view.h"
 #include "notifications.h"
+#include "value_edit_view.h"
 #include "source_view.h"
 
 #include <algorithm>
@@ -33,35 +35,6 @@ namespace snt::view {
                 data->Buf = text->data();
             }
             return 0;
-        }
-
-        std::string preview_report(const dip::PreviewResult& result) {
-            std::string report;
-            if (!result.candidate_valid) {
-                report = "Candidate has errors.";
-                for (const auto& diagnostic : result.candidate_diagnostics) {
-                    report += "\n";
-                    if (diagnostic.location) {
-                        if (diagnostic.location->line)
-                            report += "Line " + std::to_string(diagnostic.location->line);
-                        else if (!diagnostic.location->source.empty())
-                            report += diagnostic.location->source;
-                        if (diagnostic.location->column)
-                            report += ":" + std::to_string(*diagnostic.location->column);
-                        if (diagnostic.location->line || !diagnostic.location->source.empty())
-                            report += ": ";
-                    }
-                    report += diagnostic.code + ": " + diagnostic.message;
-                    if (!diagnostic.details.empty())
-                        report += "\n" + diagnostic.details;
-                    if (!diagnostic.suggestion.empty())
-                        report += "\nSuggestion: " + diagnostic.suggestion;
-                }
-                return report;
-            }
-            report = "Candidate parses and evaluates successfully.";
-            report += "\n" + dip::render_comparison(result.comparison);
-            return report;
         }
 
         struct SourceSearchState {
@@ -186,12 +159,12 @@ namespace snt::view {
         bool same_file(const std::string& lhs, const std::string& rhs) {
             const auto normalized = [](const std::string& value) {
                 std::error_code error;
-                const auto canonical = std::filesystem::weakly_canonical(value, error);
+                const auto canonical = std::filesystem::weakly_canonical(core::path_from_utf8(value), error);
                 if (!error)
                     return canonical;
                 error.clear();
-                const auto absolute = std::filesystem::absolute(value, error);
-                return error ? std::filesystem::path(value).lexically_normal() : absolute.lexically_normal();
+                const auto absolute = std::filesystem::absolute(core::path_from_utf8(value), error);
+                return error ? core::path_from_utf8(value).lexically_normal() : absolute.lexically_normal();
             };
             return normalized(lhs) == normalized(rhs);
         }
@@ -296,7 +269,7 @@ namespace snt::view {
             if (object->role == ObjectRole::CodeSource) {
                 const auto* entry = object->manifest_index
                     ? &model.environment().project_entries().at(*object->manifest_index) : nullptr;
-                const std::string resolved_path = entry ? entry->resolved_path : model.artifact().string();
+                const std::string resolved_path = entry ? entry->resolved_path : core::path_to_utf8(model.artifact());
                 cache.fields.emplace_back(
                     "Kind",
                     entry && entry->kind == dip::ProjectEntry::Kind::Override ? "Override source file"
@@ -305,7 +278,7 @@ namespace snt::view {
                 cache.fields.emplace_back(
                     "Source",
                     resolved_path.empty()
-                        ? model.display_file_path(model.artifact().string()) + ":" + std::to_string(entry->line)
+                        ? model.display_file_path(core::path_to_utf8(model.artifact())) + ":" + std::to_string(entry->line)
                         : model.display_file_path(resolved_path)
                 );
                 if (!resolved_path.empty()) {
@@ -337,7 +310,7 @@ namespace snt::view {
             }
             if (object->role == ObjectRole::DIPfileSource) {
                 cache.fields.emplace_back("Kind", "DIPfile manifest source");
-                cache.fields.emplace_back("Source", model.display_file_path(model.artifact().string()));
+                cache.fields.emplace_back("Source", model.display_file_path(core::path_to_utf8(model.artifact())));
                 return;
             }
             if (object->role == ObjectRole::BlockSource) {
@@ -349,7 +322,7 @@ namespace snt::view {
                 if (!cache.source_targets.empty()) {
                     const auto& target = cache.source_targets.front();
                     cache.fields.emplace_back(
-                        "Declared", model.display_file_path(target.file.string()) + ":" + std::to_string(target.line)
+                        "Declared", model.display_file_path(core::path_to_utf8(target.file)) + ":" + std::to_string(target.line)
                     );
                 }
                 const std::string prefix = object->node_path + ".";
@@ -464,6 +437,35 @@ namespace snt::view {
 
     } // namespace
 
+    std::string preview_report(const dip::PreviewResult& result) {
+        std::string report;
+        if (!result.candidate_valid) {
+            report = "Candidate has errors.";
+            for (const auto& diagnostic : result.candidate_diagnostics) {
+                report += "\n";
+                if (diagnostic.location) {
+                    if (diagnostic.location->line)
+                        report += "Line " + std::to_string(diagnostic.location->line);
+                    else if (!diagnostic.location->source.empty())
+                        report += diagnostic.location->source;
+                    if (diagnostic.location->column)
+                        report += ":" + std::to_string(*diagnostic.location->column);
+                    if (diagnostic.location->line || !diagnostic.location->source.empty())
+                        report += ": ";
+                }
+                report += diagnostic.code + ": " + diagnostic.message;
+                if (!diagnostic.details.empty())
+                    report += "\n" + diagnostic.details;
+                if (!diagnostic.suggestion.empty())
+                    report += "\nSuggestion: " + diagnostic.suggestion;
+            }
+            return report;
+        }
+        report = "Candidate parses and evaluates successfully.";
+        report += "\n" + dip::render_comparison(result.comparison);
+        return report;
+    }
+
     void draw_source_view(
         ViewerModel& model,
         SourceNavigationState& navigation,
@@ -481,7 +483,7 @@ namespace snt::view {
             search = SourceSearchState{};
             search.owner = model.selection();
         }
-        ImGui::TextUnformatted(model.display_file_path(source.file().string()).c_str());
+        ImGui::TextUnformatted(model.display_file_path(core::path_to_utf8(source.file())).c_str());
         ImGui::SameLine();
         const auto edit_path = model.editable_document_path(source.file());
         ImGui::TextDisabled(":%zu  %s", source.source_line(),
@@ -891,6 +893,8 @@ namespace snt::view {
         ViewerModel& model,
         InspectorCache& cache,
         SourceNavigationState& navigation,
+        ValueEditState& value_edit,
+        bool setup_dirty,
         NotificationCenter& notifications
     ) {
         auto& source = navigation.source;
@@ -942,7 +946,7 @@ namespace snt::view {
             const auto& file = model.project_files()[*object->project_file_index];
             ImGui::Text("File: %s", file.path.c_str());
             if (!file.links.empty())
-                labeled_text("Location", file.links.front().file.string());
+                labeled_text("Location", core::path_to_utf8(file.links.front().file));
             draw_file_metadata(file);
             ImGui::SeparatorText("Sources");
             draw_file_sources(file);
@@ -970,7 +974,7 @@ namespace snt::view {
                     const bool clicked = ImGui::Button(label.c_str());
                     ImGui::EndDisabled();
                     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
-                        const std::string location = model.display_file_path(target.file.string());
+                        const std::string location = model.display_file_path(core::path_to_utf8(target.file));
                         ImGui::SetTooltip("%s:%zu%s", location.c_str(), target.line, available ? "" : " (unavailable)");
                     }
                     if (clicked) {
@@ -979,6 +983,7 @@ namespace snt::view {
                 }
             }
         }
+        draw_value_edit_action(model, value_edit, source.dirty(), setup_dirty);
         const auto graph_browser_path = [&](const std::string& graph_path) {
             if (graph_path.size() > 1 && graph_path.front() == '?') {
                 const std::string resolved_path = graph_path.substr(1);

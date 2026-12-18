@@ -105,7 +105,7 @@
           "interface": "viewer",
           "language": "bash",
           "note": "The Viewer opens files rather than inline text, so this tab uses the bundled ParameterViewer DIPfile.",
-          "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Resolved nodes show the evaluated project values"
+          "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Parameters tab shows the evaluated project values"
         },
         {
           "interface": "rest",
@@ -178,7 +178,7 @@
           "interface": "viewer",
           "language": "bash",
           "note": "The Viewer opens a file-backed project, so this tab uses the bundled ParameterViewer DIPfile; overrides are entered in the viewer.",
-          "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Overridden nodes lists the effective override and original declaration"
+          "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Parameters tab groups overridden values with their effective override and original declaration"
         },
         {
           "interface": "rest",
@@ -314,7 +314,7 @@
           "interface": "viewer",
           "language": "bash",
           "note": "The Viewer opens an existing project; it shows schema applications but not the complete native override contract.",
-          "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Schemas branch shows definitions and applied schema IDs; the full contract is not exposed"
+          "code": "snt view examples/dip/ParameterViewer/DIPfile\n# Output: Schemas tab shows definitions and applied schema IDs; the full contract is not exposed"
         },
         {
           "interface": "mcp",
@@ -1107,7 +1107,7 @@
         "rust": "yes",
         "web": "partial",
         "cli": "no",
-        "viewer": "no",
+        "viewer": "yes",
         "rest": "no",
         "mcp": "no",
         "cmake": "no"
@@ -1142,6 +1142,12 @@
           "language": "javascript",
           "note": "The browser edits a private virtual file containing the same source. saveValue updates that copy; the host application persists the returned text.",
           "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst session = dipl.editSession(\"steps int = 100\\n\");\ntry {\n    const [target] = session.valueEditTargets(\"steps\");\n    const candidate = session.previewValue(target.id, \"200\");\n    console.log(candidate.candidateValid); // Output: true\n    if (candidate.candidateValid) session.saveValue(target.id, \"200\");\n    console.log(session.documentText(\"parameters.dip\")); // Output: steps int = 200\n} finally {\n    session.dispose();\n}"
+        },
+        {
+          "interface": "viewer",
+          "language": "text",
+          "note": "The Viewer edits live sources. This workflow assumes parameters.dip contains exactly steps int = 100.",
+          "code": "Open parameters.dip in snt view.\nOpen Parameters, select steps, then Inspector -> Edit value...\nChange Value to 200 and choose Preview.\n// Output: valid candidate; steps changes from 100 to 200\nChoose Save.\n// Output: steps int = 200; the selected parameter remains visible"
         }
       ]
     }

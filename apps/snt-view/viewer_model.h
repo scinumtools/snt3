@@ -197,6 +197,22 @@ namespace snt::view {
          * Validate block text using its recorded array or table format.
          */
         dip::PreviewResult preview_block(const std::string& path, const std::string& text) const;
+        /** Explain why assignment editing is unavailable for the current artifact, or return empty. */
+        std::string value_edit_unavailable_reason() const;
+        /** Query core assignment targets for a resolved or named-source browser value. */
+        std::vector<dip::ValueEditTarget> value_edit_targets(const ObjectInfo& object);
+        /** Preview one complete source value through the core editor. */
+        dip::PreviewResult preview_value(
+            std::uint64_t target,
+            const std::string& value,
+            dip::ValueEditPolicy policy = dip::ValueEditPolicy::LiteralOnly
+        ) const;
+        /** Atomically save a validated source value, then refresh the evaluated views. */
+        bool save_value(
+            std::uint64_t target,
+            const std::string& value,
+            dip::ValueEditPolicy policy = dip::ValueEditPolicy::LiteralOnly
+        );
         /**
          * Save an editable document and refresh the evaluated environment when possible.
          */

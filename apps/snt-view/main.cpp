@@ -1,8 +1,9 @@
 #include "application.h"
 #include "viewer_model.h"
 #include "../snt/help.h"
+#include "../../src/snt/core/path.h"
 
-#include <filesystem>
+#include <exception>
 #include <iostream>
 #include <string_view>
 
@@ -17,7 +18,7 @@ Usage:
 Description:
   Open the graphical DIP parameter browser and editor. Browse evaluated values,
   sources, dependencies, and provenance. DIPfile projects and standalone DIPL
-  files support source editing. Projects also support guided setup, Save As,
+  files support source and individual value editing. Projects also support guided setup, Save As,
   and DIPH5 export. A standalone source can be converted into a project from
   the File menu.
 
@@ -48,7 +49,7 @@ int module_view(int argc, char* argv[]) {
         return 2;
     }
     try {
-        snt::view::ViewerModel model{std::filesystem::path(argv[1])};
+        snt::view::ViewerModel model{snt::core::path_from_utf8(argv[1])};
         return snt::view::run_application(model);
     } catch (const std::exception& error) {
         std::cerr << "snt view: " << error.what() << '\n';

@@ -73,17 +73,26 @@ enabled.
 Browse a project
 ----------------
 
-The browser separates **Overridden nodes**, **Resolved nodes**, schemas, custom
-units, **Local sources**, **Block value sources**, **Named sources**, and
-**Raw named sources**. A live ``DIPfile`` also has a top
-branch, grouping its registered inputs by type with their order preserved
-within each group. Use
-**Search browser** to filter nodes and sections, including schema names,
-source names, units, project files, and DIPfile entries,
-or the adjacent controls to expand and collapse its branches. Double-click a
-tree node to expand or collapse it, or single-click to select it. Select a
-parameter to inspect its value, units, metadata, source locations, and
-dependencies. Arrays and tables expose a **Data** tab with bounded pages;
+The browser switches between **Files**, **Project**, **Parameters**, **Schemas**,
+**Units**, and **Sources** tabs. Only tabs available for the opened artifact are shown.
+**Files** contains the physical file hierarchy; **Project** contains the
+DIPfile registrations.
+**Parameters** groups resolved values, overrides, and named-source parameters.
+**Schemas** and **Units** show their definitions; **Sources** groups local,
+named, raw, and block sources. The former top-level sections are panel
+contents rather than branches in one combined tree. Tabs wrap onto additional
+rows when the browser panel is narrow, keeping every tab visible.
+
+Each tab remembers its selected item, search, expanded branches, and scroll
+position. **Search this tab** filters the active panel, including nested
+parameter names, source names, or file paths. The adjacent controls
+expand or collapse that panel's branches. Source links, schema links, and
+Back/Forward navigation automatically reveal the target tab and open its
+ancestor branches. A filter that would hide the navigation target is cleared.
+
+Double-click a tree node to expand or collapse it, or single-click to select
+it. Select a parameter to inspect its value, units, metadata, source locations,
+and dependencies. Arrays and tables expose a **Data** tab with bounded pages;
 arrays of higher rank allow choosing two displayed axes and fixed indices for
 the others. Use the ``<`` and ``>`` buttons beside a fixed index to step through
 that dimension. Data columns initially fit the visible values up to a readable
@@ -159,6 +168,43 @@ answer, edit the generated override source in the viewer.
 **Remove override** deletes the guided setup override file and unregisters it
 from the ``DIPfile``. Other project overrides remain active. The button is
 disabled until a guided setup override has been committed.
+
+Edit one parameter value
+------------------------
+
+For live ``DIPfile`` projects and standalone ``.dip`` or ``.dipl`` files,
+open **Parameters**, select a resolved, overridden, or named-source value,
+and choose **Edit value...** in the **Inspector** tab.
+The dialog uses the native :ref:`assignment editor <dip-value-editing>`.
+
+If the parameter has one retained assignment, its exact source value is
+prefilled. When there are several assignments, choose the declaration,
+modification, or override by its source filename and line number. Editing a
+declaration does not bypass an active override; the preview shows the actual
+effect on the evaluated configuration. Unavailable assignments display the
+reason returned by the core editor.
+
+Enter one complete DIPL value, including units and string quotes. Arrays and
+multiline strings are supported; arrays are edited as complete values.
+Enable **Replace expression** explicitly to replace a reference, function
+call, or expression. The default protects both the original and new value
+from expression replacement.
+
+Choose **Preview** to validate the candidate and inspect dependent-value
+changes or diagnostics. **Save** is enabled only for the successfully
+previewed draft; changing the assignment, text, or expression policy requires
+a new preview. Saving validates again in the core, atomically updates the
+selected assignment, and refreshes the model, Inspector, Data, and Graph views.
+The selected parameter and browser search are preserved. **Cancel** discards
+the draft.
+
+Save or discard source edits and commit or **Reset answers** in guided setup
+before opening the value editor. Reset clears pending setup answers without
+changing project files. A failed save, including an external input-file
+change, keeps the value draft and displays the error. A reload invalidates old
+assignment selections; close and reopen the dialog to select current targets.
+Individual value editing is unavailable for DIPH5 archives; use their existing
+source editor instead.
 
 Open source and reload
 ----------------------

@@ -1,4 +1,5 @@
 #include "viewer_model.h"
+#include "../../src/snt/core/path.h"
 
 #include <algorithm>
 #include <cctype>
@@ -156,7 +157,8 @@ namespace snt::view {
     } // namespace
 
     ViewerModel::ViewerModel(std::filesystem::path artifact)
-        : input_path_(artifact.string()), artifact_(std::filesystem::absolute(std::move(artifact)).lexically_normal()) {
+        : input_path_(core::path_to_utf8(artifact)),
+          artifact_(std::filesystem::absolute(std::move(artifact)).lexically_normal()) {
         environment_ = load_environment(artifact_);
         const auto kind = dip::detect_artifact(artifact_);
         if (kind == dip::ArtifactKind::Project)
@@ -171,11 +173,11 @@ namespace snt::view {
     std::string ViewerModel::display_file_path(const std::string& path) const {
         if (path.empty())
             return {};
-        const std::filesystem::path file(path);
+        const auto file = core::path_from_utf8(path);
         if (!file.is_absolute())
-            return file.generic_string();
+            return core::generic_path_to_utf8(file);
         const auto relative = file.lexically_relative(artifact_.parent_path());
-        return relative.empty() ? file.filename().generic_string() : relative.generic_string();
+        return relative.empty() ? core::generic_path_to_utf8(file.filename()) : core::generic_path_to_utf8(relative);
     }
 
     void ViewerModel::rebuild_objects() {
@@ -184,7 +186,7 @@ namespace snt::view {
         project_files_.clear();
         objects_.emplace(
             "",
-            ObjectInfo{"", artifact_.filename().string(), "", {}, false, dip::Path::Kind::None, ObjectRole::Artifact}
+            ObjectInfo{"", core::path_to_utf8(artifact_.filename()), "", {}, false, dip::Path::Kind::None, ObjectRole::Artifact}
         );
         objects_.emplace(
             "@project",
@@ -199,7 +201,7 @@ namespace snt::view {
                 ObjectInfo{"@local", "Local sources", "", {}, false, dip::Path::Kind::None, ObjectRole::LocalSources}
             );
             objects_.at("").children.push_back("@local");
-            ObjectInfo source{"@code?0", artifact_.filename().string(), "@local", {}, false,
+            ObjectInfo source{"@code?0", core::path_to_utf8(artifact_.filename()), "@local", {}, false,
                               dip::Path::Kind::None, ObjectRole::CodeSource};
             source.source_kind = "code";
             objects_.emplace("@code?0", std::move(source));
@@ -212,7 +214,7 @@ namespace snt::view {
             for (const auto& source : archive_edit_session_->documents()) {
                 const auto id = "@archive?" + source.name;
                 ObjectInfo object{id, source.path.empty() ? source.name :
-                                      std::filesystem::path(source.path).filename().string(),
+                                      core::path_to_utf8(core::path_from_utf8(source.path).filename()),
                                   "@local", {}, false, dip::Path::Kind::None, ObjectRole::CodeSource};
                 object.source_name = source.name;
                 object.source_kind = source.kind == dip::ArchivedDocumentKind::Override ? "override" : "code";
@@ -580,7 +582,7 @@ namespace snt::view {
             const auto root = artifact_.parent_path();
             for (const auto& bundled : edit_session_->bundle().files) {
                 ProjectFile file{bundled.path, {}};
-                const auto physical = (root / bundled.path).lexically_normal();
+                const auto physical = (root / core::path_from_utf8(bundled.path)).lexically_normal();
                 std::set<std::string> linked_objects;
                 const auto add_link = [&](SourceTarget target) {
                     const auto browser_path = source_object_path(target);
@@ -592,7 +594,7 @@ namespace snt::view {
                     if (!source.named_source || source.embedded || source.path.empty())
                         continue;
                     std::error_code error;
-                    if (std::filesystem::weakly_canonical(source.path, error) !=
+                    if (std::filesystem::weakly_canonical(core::path_from_utf8(source.path), error) !=
                         std::filesystem::weakly_canonical(physical, error))
                         continue;
                     const auto format = source.table_text ? SourceFormat::Table
@@ -620,7 +622,7 @@ namespace snt::view {
             });
         }
         if (artifact_kind == dip::ArtifactKind::DIPL) {
-            const auto file = artifact_.filename().string();
+            const auto file = core::path_to_utf8(artifact_.filename());
             ProjectFile entry{file, {{file, artifact_, 1, {}}}};
             read_file_metadata(entry, artifact_);
             project_files_.push_back(std::move(entry));
@@ -630,21 +632,21 @@ namespace snt::view {
                                                    ObjectRole::ProjectFiles});
             for (std::size_t file_index = 0; file_index < project_files_.size(); ++file_index) {
                 const auto& file = project_files_[file_index];
-                const std::filesystem::path path(file.path);
+                const auto path = core::path_from_utf8(file.path);
                 std::string parent = "@files";
                 std::filesystem::path directory;
                 for (const auto& part : path.parent_path()) {
                     directory /= part;
-                    const std::string id = "@folder?" + directory.generic_string();
+                    const std::string id = "@folder?" + core::generic_path_to_utf8(directory);
                     if (objects_.find(id) == objects_.end()) {
-                        objects_.emplace(id, ObjectInfo{id, part.string(), parent, {}, false,
+                        objects_.emplace(id, ObjectInfo{id, core::path_to_utf8(part), parent, {}, false,
                                                        dip::Path::Kind::None, ObjectRole::ProjectFolder});
                         objects_.at(parent).children.push_back(id);
                     }
                     parent = id;
                 }
                 const std::string id = "@project-file?" + file.path;
-                ObjectInfo item{id, path.filename().string(), parent, {}, false, dip::Path::Kind::None,
+                ObjectInfo item{id, core::path_to_utf8(path.filename()), parent, {}, false, dip::Path::Kind::None,
                                 ObjectRole::ProjectFile};
                 item.project_file_index = file_index;
                 if (file.links.size() == 1)
@@ -687,11 +689,11 @@ namespace snt::view {
                 file = artifact_.parent_path() / file;
             std::error_code error;
             const auto canonical = std::filesystem::weakly_canonical(file, error);
-            return (error ? file.lexically_normal() : canonical).generic_string();
+            return core::generic_path_to_utf8(error ? file.lexically_normal() : canonical);
         };
         std::unordered_map<std::string, std::string> file_objects;
         for (const auto& file : project_files_)
-            file_objects.emplace(normalized_file(file.path), "@project-file?" + file.path);
+            file_objects.emplace(normalized_file(core::path_from_utf8(file.path)), "@project-file?" + file.path);
 
         std::unordered_map<std::string, std::string> source_objects;
         for (const auto& [name, source] : environment_.sources.entries()) {
@@ -702,7 +704,7 @@ namespace snt::view {
         for (const auto& info : environment_.get_source_manifest()) {
             if (source_objects.find(info.name) != source_objects.end() || info.path.empty())
                 continue;
-            std::filesystem::path file(info.path);
+            auto file = core::path_from_utf8(info.path);
             if (file.is_relative())
                 file = artifact_.parent_path() / file;
             const std::string path = source_object_path({info.name, file, 1, {}});
@@ -975,7 +977,8 @@ namespace snt::view {
             if (!document)
                 return {};
             name = document->name;
-            const auto file = artifact_.parent_path() / (artifact_.filename().string() + ".source-" + name);
+            const auto file = artifact_.parent_path() /
+                              core::path_from_utf8(core::path_to_utf8(artifact_.filename()) + ".source-" + name);
             const auto format = document->kind == dip::ArchivedDocumentKind::Table ? SourceFormat::Table
                               : document->kind == dip::ArchivedDocumentKind::Plain ? SourceFormat::Plain
                                                                                    : SourceFormat::DIPL;
@@ -990,7 +993,7 @@ namespace snt::view {
         if (object.role == ObjectRole::CodeSource && dip::detect_artifact(artifact_) == dip::ArtifactKind::DIPL)
             return {{"Source", artifact_, 1, {}}};
         if (object.role == ObjectRole::CodeSource && !object.manifest_index && !object.node_path.empty())
-            return {{"Source", artifact_.parent_path() / object.node_path, 1, {}}};
+            return {{"Source", artifact_.parent_path() / core::path_from_utf8(object.node_path), 1, {}}};
         if (object.role == ObjectRole::Artifact || object.role == ObjectRole::Project ||
             object.role == ObjectRole::DIPfile)
             return {{"Source", artifact_, 1, {}}};
@@ -998,7 +1001,7 @@ namespace snt::view {
             const auto& entry = environment_.project_entries().at(*object.manifest_index);
             return {
                 {"Source",
-                 entry.resolved_path.empty() ? artifact_ : std::filesystem::path(entry.resolved_path),
+                 entry.resolved_path.empty() ? artifact_ : core::path_from_utf8(entry.resolved_path),
                  entry.resolved_path.empty() ? entry.line : 1,
                  {}}
             };
@@ -1006,10 +1009,10 @@ namespace snt::view {
         if (object.role == ObjectRole::BlockSource) {
             const auto& input = view.block_inputs().at(object.node_path);
             const auto& source = environment_.sources.at(input.source_name);
-            std::filesystem::path file = source.path;
+            auto file = core::path_from_utf8(source.path);
             std::size_t line = input.source_line;
             if (source.embedded) {
-                file = environment_.sources.at(source.parent.name).path;
+                file = core::path_from_utf8(environment_.sources.at(source.parent.name).path);
                 line = source.parent.line_number;
             }
             if (file.is_relative())
@@ -1045,7 +1048,7 @@ namespace snt::view {
         for (const auto& location : view.source_locations(entity)) {
             if (!location.source_text_available || location.source.path.empty())
                 continue;
-            std::filesystem::path file(location.source.path);
+            auto file = core::path_from_utf8(location.source.path);
             if (file.is_relative())
                 file = std::filesystem::absolute(file);
             if (format == SourceFormat::DIPL && file.filename() != "DIPfile" && file.extension() != ".dip" &&
@@ -1115,12 +1118,13 @@ namespace snt::view {
             if (entry.role != ObjectRole::CodeSource || !entry.manifest_index)
                 {
                     if (entry.role == ObjectRole::CodeSource && !entry.node_path.empty() &&
-                        normalized(artifact_.parent_path() / entry.node_path) == target_file)
+                        normalized(artifact_.parent_path() / core::path_from_utf8(entry.node_path)) == target_file)
                         return path;
                     continue;
                 }
             const auto& project_entry = environment_.project_entries().at(*entry.manifest_index);
-            if (!project_entry.resolved_path.empty() && normalized(project_entry.resolved_path) == target_file)
+            if (!project_entry.resolved_path.empty() &&
+                normalized(core::path_from_utf8(project_entry.resolved_path)) == target_file)
                 return path;
         }
         return {};
@@ -1143,8 +1147,8 @@ namespace snt::view {
 
     std::optional<std::string> ViewerModel::editable_document_path(const std::filesystem::path& file) const {
         if (archive_edit_session_) {
-            const auto prefix = artifact_.filename().string() + ".source-";
-            const auto filename = file.filename().string();
+            const auto prefix = core::path_to_utf8(artifact_.filename()) + ".source-";
+            const auto filename = core::path_to_utf8(file.filename());
             if (file.parent_path() == artifact_.parent_path() && filename.rfind(prefix, 0) == 0) {
                 const auto name = filename.substr(prefix.size());
                 if (archive_edit_session_->document(name))
@@ -1159,7 +1163,7 @@ namespace snt::view {
             const auto relative = resolved.lexically_relative(root);
             if (relative.empty() || relative.is_absolute() || *relative.begin() == "..")
                 return std::nullopt;
-            const std::string path = relative.generic_string();
+            const std::string path = core::generic_path_to_utf8(relative);
             return edit_session_->contains_document(path) ? std::optional<std::string>(path) : std::nullopt;
         } catch (const std::filesystem::filesystem_error&) {
             return std::nullopt;
@@ -1186,6 +1190,49 @@ namespace snt::view {
         if (!edit_session_)
             throw std::logic_error("No editable project session is active.");
         return edit_session_->preview_block(path, text);
+    }
+
+    std::string ViewerModel::value_edit_unavailable_reason() const {
+        if (stale_)
+            return "Reload the project successfully before editing a value.";
+        if (archive_edit_session_)
+            return "Individual value editing requires a live DIPL file or DIPfile project. "
+                   "Archived sources can be edited in Source.";
+        if (!edit_session_)
+            return "No live source editing session is available.";
+        return {};
+    }
+
+    std::vector<dip::ValueEditTarget> ViewerModel::value_edit_targets(const ObjectInfo& object) {
+        const auto reason = value_edit_unavailable_reason();
+        if (!reason.empty())
+            throw std::logic_error(reason);
+        const std::string path = object.source_name.empty() ? object.node_path
+                                                           : object.source_name + "?" + object.node_path;
+        return edit_session_->value_edit_targets(path);
+    }
+
+    dip::PreviewResult ViewerModel::preview_value(
+        std::uint64_t target, const std::string& value, dip::ValueEditPolicy policy
+    ) const {
+        const auto reason = value_edit_unavailable_reason();
+        if (!reason.empty())
+            throw std::logic_error(reason);
+        return edit_session_->preview_value(target, value, policy);
+    }
+
+    bool ViewerModel::save_value(std::uint64_t target, const std::string& value, dip::ValueEditPolicy policy) {
+        error_ = value_edit_unavailable_reason();
+        if (!error_.empty())
+            return false;
+        try {
+            edit_session_->save_value(target, value, policy);
+            reload(); // A successful write remains successful if the subsequent reload fails.
+            return true;
+        } catch (const std::exception& error) {
+            error_ = error.what();
+            return false;
+        }
     }
 
     bool ViewerModel::save_document(const std::string& path, const std::string& text) {
@@ -1240,11 +1287,11 @@ namespace snt::view {
             edit_session_->create_code_source(filename);
             if (!reload())
                 return false;
-            const auto target = artifact_.parent_path() / filename;
+            const auto target = artifact_.parent_path() / core::path_from_utf8(filename);
             const auto& entries = environment_.project_entries();
             for (std::size_t index = 0; index < entries.size(); ++index) {
                 if (entries[index].kind == dip::ProjectEntry::Kind::Code &&
-                    std::filesystem::path(entries[index].resolved_path) == target) {
+                    core::path_from_utf8(entries[index].resolved_path) == target) {
                     select("@code?" + std::to_string(index));
                     break;
                 }
@@ -1281,7 +1328,7 @@ namespace snt::view {
         try {
             const auto manifest = dip::create_project_from_source(artifact_);
             artifact_ = manifest;
-            input_path_ = manifest.string();
+            input_path_ = core::path_to_utf8(manifest);
             return reload();
         } catch (const std::exception& error) {
             error_ = error.what();
@@ -1305,7 +1352,7 @@ namespace snt::view {
             return false;
         }
         try {
-            const std::filesystem::path output(output_name);
+            const auto output = core::path_from_utf8(output_name);
             if (output_name.empty() || output.filename() != output || output == "." || output == ".." ||
                 output.extension() != ".dip") {
                 setup_error_path_ = "@setup-file";
@@ -1337,10 +1384,10 @@ namespace snt::view {
                 for (std::size_t index = 0; index < entries.size(); ++index) {
                     const auto& entry = entries[index];
                     if (entry.kind == dip::ProjectEntry::Kind::Override && !entry.resolved_path.empty() &&
-                        std::filesystem::path(entry.value).filename() == output_name)
+                        core::path_from_utf8(entry.value).filename() == core::path_from_utf8(output_name))
                         return delete_override_source(index);
                 }
-                error_ = "No registered override named `" + output_name + "` is present in " + artifact_.string() + ".";
+                error_ = "No registered override named `" + output_name + "` is present in " + core::path_to_utf8(artifact_) + ".";
                 return false;
             }
             dip::SetupSession candidate(artifact_);
@@ -1384,8 +1431,8 @@ namespace snt::view {
                 error_ = "Cannot create the copy until the candidate project evaluates successfully. Check and fix its errors first.";
                 return false;
             }
-            artifact_ = std::filesystem::absolute(destination_directory / edit_session_->bundle().entry);
-            input_path_ = artifact_.string();
+            artifact_ = std::filesystem::absolute(destination_directory / core::path_from_utf8(edit_session_->bundle().entry));
+            input_path_ = core::path_to_utf8(artifact_);
             if (!reload())
                 return false;
             return true;
@@ -1416,7 +1463,7 @@ namespace snt::view {
             if (!std::filesystem::is_directory(destination.parent_path()))
                 throw std::invalid_argument("Choose an existing destination directory.");
             if (std::filesystem::symlink_status(destination).type() != std::filesystem::file_type::not_found)
-                throw std::runtime_error("Refusing to replace existing file: " + destination.string());
+                throw std::runtime_error("Refusing to replace existing file: " + core::path_to_utf8(destination));
             environment_.save(destination);
             error_.clear();
             return true;

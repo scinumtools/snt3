@@ -1,4 +1,5 @@
 #include "source_graph_view.h"
+#include "../../src/snt/core/path.h"
 
 #include "inspector_view.h"
 
@@ -43,7 +44,7 @@ namespace snt::view {
                 ImGui::BeginTooltip();
                 ImGui::TextUnformatted(display_label(model, object).c_str());
                 if (target) {
-                    const auto file = model.display_file_path(target->file.string());
+                    const auto file = model.display_file_path(core::path_to_utf8(target->file));
                     ImGui::Text("Open %s:%zu", file.c_str(), target->line);
                 }
                 ImGui::EndTooltip();

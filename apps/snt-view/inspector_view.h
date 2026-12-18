@@ -16,6 +16,7 @@
 namespace snt::view {
 
     class NotificationCenter;
+    struct ValueEditState;
 
     /** Source buffer and navigation requests shared by the browser, inspector, and editor. */
     struct SourceNavigationState {
@@ -52,8 +53,12 @@ namespace snt::view {
         ViewerModel& model,
         InspectorCache& cache,
         SourceNavigationState& navigation,
+        ValueEditState& value_edit,
+        bool setup_dirty,
         NotificationCenter& notifications
     );
+    /** Present the core diagnostics and comparison consistently in source and value editors. */
+    std::string preview_report(const dip::PreviewResult& result);
     /** Draw the loaded source buffer and honor a pending scroll-to-target request. */
     void draw_source_view(
         ViewerModel& model,

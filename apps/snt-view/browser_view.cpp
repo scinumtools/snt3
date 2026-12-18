@@ -1,6 +1,7 @@
 #include "browser_view.h"
 
 #include <algorithm>
+#include <cstring>
 #include <imgui.h>
 #include <string>
 #include <unordered_set>
@@ -285,13 +286,6 @@ namespace snt::view {
             }
         }
 
-        struct TreeExpansionState {
-            std::unordered_set<std::string> pending;
-            bool open = true;
-            bool suppress_selection_open = false;
-            std::string selection_at_collapse;
-        };
-
         void mark_tree_nodes(
             const ViewerModel& model, const ObjectInfo& object, std::unordered_set<std::string>& paths
         ) {
@@ -344,36 +338,12 @@ namespace snt::view {
             return clicked;
         }
 
-        int root_section_group(ObjectRole role) {
-            if (role == ObjectRole::ProjectFiles || role == ObjectRole::DIPfile)
-                return 0;
-            if (role == ObjectRole::Overrides)
-                return 1;
-            if (role == ObjectRole::Project || role == ObjectRole::NamedSourceNodes)
-                return 2;
-            if (role == ObjectRole::Schemas)
-                return 3;
-            if (role == ObjectRole::Units)
-                return 4;
-            if (role == ObjectRole::LocalSources || role == ObjectRole::Sources || role == ObjectRole::BlockSources ||
-                role == ObjectRole::RawSources)
-                return 5;
-            return 6;
-        }
-
         void draw_tree(ViewerModel& model, const ObjectInfo& object, const std::string& query,
                        TreeExpansionState& expansion) {
-            std::optional<int> previous_root_group;
             for (const auto& path : object.children) {
                 const auto* item = model.object(path);
                 if (!item || !model.matches_search(item->path, query))
                     continue;
-                if (object.path.empty()) {
-                    const int group = root_section_group(item->role);
-                    if (previous_root_group && *previous_root_group != group)
-                        ImGui::Separator();
-                    previous_root_group = group;
-                }
                 ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick |
                                            ImGuiTreeNodeFlags_SpanAvailWidth;
                 if (item->children.empty())
@@ -444,37 +414,100 @@ namespace snt::view {
         draw_kind_icon(object, position, size);
     }
 
-    void draw_browser(ViewerModel& model) {
-        static char search[256] = {};
-        static TreeExpansionState expansion;
-        if (expansion.suppress_selection_open && model.selection() != expansion.selection_at_collapse)
-            expansion.suppress_selection_open = false;
-        ImGui::TextUnformatted("Browser");
-        const float button_size = ImGui::GetFrameHeight();
-        const float spacing = ImGui::GetStyle().ItemSpacing.x;
-        ImGui::SetNextItemWidth(std::max(1.0f, ImGui::GetContentRegionAvail().x - 4.0f * (button_size + spacing)));
-        if (ImGui::InputTextWithHint("##search", "Search browser", search, sizeof(search)))
-            model.set_search(search);
-        ImGui::SameLine();
-        if (draw_history_button("##history_back", false, model.can_back()))
-            model.back();
-        ImGui::SameLine();
-        if (draw_history_button("##history_forward", true, model.can_forward()))
-            model.forward();
-        ImGui::SameLine();
-        const bool expand_all = draw_expansion_button("##expand_all", true);
-        ImGui::SameLine();
-        const bool collapse_all = draw_expansion_button("##collapse_all", false);
-        if (const auto* root = model.object("")) {
+    void draw_browser(ViewerModel& model, BrowserViewState& state) {
+        state.follow_selection(model);
+        const auto tabs = browser_tabs(model);
+        const auto& style = ImGui::GetStyle();
+        const float available = (std::max)(1.0f, ImGui::GetContentRegionAvail().x);
+        float row_width = 0.0f;
+        ImGui::PushID("Browser tabs");
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, style.TabRounding);
+        for (const auto& tab : tabs) {
+            const float width = (std::min)(available, ImGui::CalcTextSize(tab.label.c_str()).x + 2.0f * style.FramePadding.x);
+            if (row_width > 0.0f && row_width + style.ItemSpacing.x + width <= available) {
+                ImGui::SameLine();
+                row_width += style.ItemSpacing.x;
+            } else {
+                row_width = 0.0f;
+            }
+            const bool selected = state.active_tab == tab.label;
+            ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(selected ? ImGuiCol_TabActive : ImGuiCol_Tab));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImGui::GetStyleColorVec4(ImGuiCol_TabHovered));
+            ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImGui::GetStyleColorVec4(ImGuiCol_TabActive));
+            if (ImGui::Button(tab.label.c_str(), ImVec2(width, 0.0f)))
+                state.activate(model, tab.label);
+            ImGui::PopStyleColor(3);
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s", tab.label.c_str());
+            row_width += width;
+        }
+        ImGui::PopStyleVar();
+        ImGui::PopID();
+        ImGui::Separator();
+        for (const auto& tab : tabs) {
+            if (tab.label != state.active_tab)
+                continue;
+            auto& panel = state.tabs[tab.label];
+            auto& expansion = panel.expansion;
+            if (expansion.suppress_selection_open && model.selection() != expansion.selection_at_collapse)
+                expansion.suppress_selection_open = false;
+            ImGui::PushID(tab.label.c_str());
+            const float button_size = ImGui::GetFrameHeight();
+            const float spacing = ImGui::GetStyle().ItemSpacing.x;
+            ImGui::SetNextItemWidth((std::max)(1.0f, ImGui::GetContentRegionAvail().x - 4.0f * (button_size + spacing)));
+            panel.search.reserve((std::max<std::size_t>)(panel.search.capacity(), 256));
+            const auto resize_search = [](ImGuiInputTextCallbackData* data) {
+                if (data->EventFlag == ImGuiInputTextFlags_CallbackResize) {
+                    auto* text = static_cast<std::string*>(data->UserData);
+                    text->resize(static_cast<std::size_t>(data->BufTextLen));
+                    data->Buf = text->data();
+                }
+                return 0;
+            };
+            if (ImGui::InputTextWithHint("##search", "Search this tab", panel.search.data(), panel.search.capacity() + 1,
+                                         ImGuiInputTextFlags_CallbackResize, resize_search, &panel.search)) {
+                panel.search.resize(std::strlen(panel.search.c_str()));
+                model.set_search(panel.search);
+            }
+            ImGui::SameLine();
+            if (draw_history_button("##history_back", false, model.can_back()))
+                model.back();
+            ImGui::SameLine();
+            if (draw_history_button("##history_forward", true, model.can_forward()))
+                model.forward();
+            ImGui::SameLine();
+            const bool expand_all = draw_expansion_button("##expand_all", true);
+            ImGui::SameLine();
+            const bool collapse_all = draw_expansion_button("##collapse_all", false);
             if (expand_all || collapse_all) {
                 expansion.pending.clear();
-                mark_tree_nodes(model, *root, expansion.pending);
+                for (const auto& section : tab.sections)
+                    mark_tree_nodes(model, *model.object(section), expansion.pending);
                 expansion.open = expand_all;
                 expansion.suppress_selection_open = collapse_all;
                 expansion.selection_at_collapse = model.selection();
             }
-            draw_tree(model, *root, model.search(), expansion);
+            ImGui::BeginChild("Browser tree", ImVec2(0.0f, 0.0f));
+            bool matches = false;
+            for (const auto& section_path : tab.sections) {
+                const auto* section = model.object(section_path);
+                if (!section || !model.matches_search(section_path, panel.search))
+                    continue;
+                if (tab.sections.size() > 1) {
+                    ImGui::Separator();
+                    if (ImGui::Selectable(section->label.c_str(), model.selection() == section_path))
+                        model.select(section_path);
+                }
+                for (const auto& child : section->children)
+                    matches = matches || model.matches_search(child, panel.search);
+                draw_tree(model, *section, panel.search, expansion);
+            }
+            if (!matches)
+                ImGui::TextDisabled("%s", panel.search.empty() ? "No items in this tab." : "No matches in this tab.");
+            ImGui::EndChild();
+            ImGui::PopID();
         }
+        state.follow_selection(model);
     }
 
 } // namespace snt::view

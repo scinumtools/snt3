@@ -115,8 +115,10 @@ Assignment-level operations are available through :doc:`Python <interfaces/pytho
 edit live files. JavaScript uses a private virtual filesystem and returns
 updated text or a project bundle for the host application to persist. These
 bindings expose assignment operations and document reads; other native
-``EditSession`` operations remain C++ APIs. The CLI, archived-source session,
-and Viewer do not yet expose assignment-level operations.
+``EditSession`` operations remain C++ APIs. The :doc:`Parameter Viewer
+<../../integrations/viewer>` exposes the same assignment workflow through
+**Edit value...** in the Inspector. The CLI and archived-source session do not
+yet expose assignment-level operations.
 
 Archived source editing
 -----------------------

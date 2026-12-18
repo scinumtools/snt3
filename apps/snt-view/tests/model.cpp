@@ -1,4 +1,5 @@
 #include "data_page.h"
+#include "browser_state.h"
 #include "source_view.h"
 #include "viewer_model.h"
 
@@ -37,7 +38,10 @@ namespace {
     }
 } // namespace
 
+void test_value_editing();
+
 int main() {
+    test_value_editing();
     const auto suffix = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     const auto path = std::filesystem::temp_directory_path() / ("snt-view-model-" + suffix + ".dip");
     const auto snapshot_path = std::filesystem::temp_directory_path() / ("snt-view-model-" + suffix + ".diph5");
@@ -319,6 +323,80 @@ int main() {
             "Browser sections are not in the expected order"
         );
         const auto& entries = project.environment().project_entries();
+        const auto browser_tabs = snt::view::browser_tabs(project);
+        check(browser_tabs.size() == 6 && browser_tabs[0].label == "Files" && browser_tabs[1].label == "Project" &&
+                  browser_tabs[2].label == "Parameters" && browser_tabs[3].label == "Schemas" &&
+                  browser_tabs[4].label == "Units" && browser_tabs[5].label == "Sources",
+              "Browser tabs should group the main sections without changing the model hierarchy");
+        for (const auto& section : project.object("")->children) {
+            std::size_t count = 0;
+            for (const auto& tab : browser_tabs)
+                count += static_cast<std::size_t>(std::count(tab.sections.begin(), tab.sections.end(), section));
+            check(count == 1, "Every browser section must belong to exactly one tab");
+        }
+        check(snt::view::browser_tab_for(project, "@project-file?schemas/probe.dip") == "Files" &&
+                  snt::view::browser_tab_for(project, "@dipfile?Schemas") == "Project" &&
+                  snt::view::browser_tab_for(project, "@schema?probe") == "Schemas" &&
+                  snt::view::browser_tab_for(project, "@unit?sample_tick") == "Units" &&
+                  snt::view::browser_tab_for(project, "@block?experiment.sample_grid") == "Sources" &&
+                  snt::view::browser_tab_for(project, "experiment.duration") == "Parameters" &&
+                  snt::view::browser_tab_for(project, project.named_source_node_path("reference", "lab_name")) == "Parameters",
+              "Nested file, schema, unit, source and named-value links must resolve to their tabs");
+        snt::view::BrowserViewState browser_state;
+        check(project.select("experiment.duration"), "Cannot select a parameter for tab navigation");
+        project.set_search("duration");
+        browser_state.follow_selection(project);
+        check(browser_state.active_tab == "Parameters" && browser_state.tabs["Parameters"].search == "duration",
+              "Tab initialization must retain the selected parameter and its search");
+        browser_state.tabs["Parameters"].expansion.suppress_selection_open = true;
+        browser_state.activate(project, "Schemas");
+        check(browser_state.active_tab == "Schemas" && project.selection() == "@schemas" && project.search().empty(),
+              "Switching tabs must select that tab's remembered object or section");
+        check(project.select("@schema?probe"), "Cannot select a schema for tab navigation");
+        project.set_search("probe");
+        browser_state.follow_selection(project);
+        browser_state.activate(project, "Parameters");
+        check(project.selection() == "experiment.duration" && project.search() == "duration" &&
+                  browser_state.tabs["Parameters"].expansion.suppress_selection_open,
+              "Returning to a tab must restore its selection, search and expansion state");
+        check(project.back(), "Cross-tab selection should participate in navigation history");
+        browser_state.follow_selection(project);
+        check(browser_state.active_tab == "Schemas" && project.selection() == "@schema?probe" &&
+                  project.search() == "probe", "Back navigation must reveal its target tab and restore its search");
+        check(project.forward(), "Forward navigation should remain available after following a tab");
+        browser_state.follow_selection(project);
+        check(browser_state.active_tab == "Parameters" && project.selection() == "experiment.duration",
+              "Forward navigation must return to the parameter's tab");
+        check(project.select("@project-file?schemas/probe.dip"), "Cannot select a source file for tab navigation");
+        browser_state.follow_selection(project);
+        check(browser_state.active_tab == "Files", "Opening source must reveal its files tab");
+        project.set_search("probe.dip");
+        browser_state.follow_selection(project);
+        browser_state.activate(project, "Project");
+        check(project.selection() == "@dipfile" && project.search().empty(),
+              "Project must open its registrations independently of the physical file tree");
+        check(project.select("@dipfile?Schemas"), "Cannot select a project registration category");
+        project.set_search("Schemas");
+        browser_state.follow_selection(project);
+        browser_state.activate(project, "Files");
+        check(project.selection() == "@project-file?schemas/probe.dip" && project.search() == "probe.dip",
+              "Files must retain its selection and search separately from Project");
+        browser_state.activate(project, "Project");
+        check(project.selection() == "@dipfile?Schemas" && project.search() == "Schemas",
+              "Project must retain its registration selection and search separately from Files");
+        browser_state.activate(project, "Schemas");
+        project.set_search("no matching schema");
+        browser_state.follow_selection(project);
+        check(project.select("experiment.duration"), "Cannot follow a schema reader to its parameter");
+        browser_state.follow_selection(project);
+        check(project.select("@schema?probe"), "Cannot follow a parameter to its schema");
+        browser_state.follow_selection(project);
+        check(browser_state.active_tab == "Schemas" && project.search().empty(),
+              "Cross-tab links must clear a filter that would hide the selected object");
+        browser_state.activate(project, "Unavailable");
+        check(browser_state.active_tab == "Schemas", "Unavailable tabs must not affect navigation");
+        check(project.select(""), "Cannot restore the initial browser selection");
+        project.set_search("");
         const auto* files_section = project.object("@files");
         const auto* source_folder = project.object("@folder?sources");
         const auto* schema_folder = project.object("@folder?schemas");
