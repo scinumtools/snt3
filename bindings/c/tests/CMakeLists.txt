@@ -2,6 +2,7 @@ set(EXEC_NAME gtest-cabi)
 
 add_executable(${EXEC_NAME}
     test_dip.cpp
+    test_edit_session.cpp
     test_puq.cpp
     test_pattern.cpp
 )

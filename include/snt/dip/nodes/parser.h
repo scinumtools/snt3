@@ -4,12 +4,17 @@
 #include "node.h"
 
 #include <array>
+#include <cstddef>
+#include <optional>
+#include <vector>
 
 namespace snt::dip {
 
     class Parser : public Node {
       private:
         void strip(const std::string& text);
+        std::optional<std::size_t> assignment_begin_;
+        std::size_t consumed_ = 0;
         // static constexpr std::array<std::string, 3> ESCAPE_SYMBOLS = {"\\\"", "\\'", "\\n"};
 
       public:
@@ -17,7 +22,8 @@ namespace snt::dip {
         std::string comment; ///< parsed comment
         std::array<std::string, 3> formatting;
         Parser(const Line& l) : Node(l), code(l.code) {};
-        static void encode_escape_symbols(std::string& str);
+        /** Optionally carry original byte ranges through escape encoding. */
+        static void encode_escape_symbols(std::string& str, std::vector<SourceRange>* ranges = nullptr);
         static void decode_escape_symbols(std::string& str);
         bool do_continue();
         bool kwd_case();

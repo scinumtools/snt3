@@ -1,8 +1,10 @@
 #ifndef DIP_SETTINGS_H
 #define DIP_SETTINGS_H
 
+#include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <snt/core/settings.h>
 #include <sstream>
 #include <string>
@@ -118,9 +120,17 @@ namespace snt::dip {
         size_t line_number = 0;
     };
 
+    /** Half-open byte range in the original UTF-8 source, before preprocessing. */
+    struct SourceRange {
+        std::size_t begin = 0;
+        std::size_t end = 0;
+    };
+
     struct Line {
         std::string code;
         Source source;
+        std::optional<SourceRange> source_range; ///< Physical line bytes, excluding its line ending.
+        std::optional<SourceRange> value_range;  ///< Complete assignment RHS, including units, excluding comments.
         std::string to_string() {
             std::ostringstream oss;
             oss << "[" << source.name << ":" << source.line_number << "] " << code;

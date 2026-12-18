@@ -51,26 +51,25 @@ pub fn compare_diph5(before: impl AsRef<Path>, after: impl AsRef<Path>) -> Resul
     }
     let raw =
         Owned(NonNull::new(raw).ok_or_else(|| Error("C ABI returned a null comparison".into()))?);
+    unsafe { read_comparison(raw.0.as_ptr()) }
+}
+
+/// Copy a borrowed native comparison while its owner is alive.
+pub(crate) unsafe fn read_comparison(raw: *const ffi::snt_dip_comparison) -> Result<Comparison> {
     let (mut added, mut removed, mut changed) = (0, 0, 0);
     let mut error = ffi::snt_dip_error::default();
     check(
         unsafe {
-            ffi::snt_dip_comparison_summary(
-                raw.0.as_ptr(),
-                &mut added,
-                &mut removed,
-                &mut changed,
-                &mut error,
-            )
+            ffi::snt_dip_comparison_summary(raw, &mut added, &mut removed, &mut changed, &mut error)
         },
         error,
     )?;
     let mut differences = Vec::new();
-    for index in 0..unsafe { ffi::snt_dip_comparison_count(raw.0.as_ptr()) } {
+    for index in 0..unsafe { ffi::snt_dip_comparison_count(raw) } {
         let mut entry = ffi::snt_dip_difference::default();
         let mut error = ffi::snt_dip_error::default();
         check(
-            unsafe { ffi::snt_dip_comparison_get(raw.0.as_ptr(), index, &mut entry, &mut error) },
+            unsafe { ffi::snt_dip_comparison_get(raw, index, &mut entry, &mut error) },
             error,
         )?;
         let field = |pointer: *const c_char| -> String {

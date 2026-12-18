@@ -1,15 +1,37 @@
 #ifndef SNT_DIP_EDIT_SESSION_H
 #define SNT_DIP_EDIT_SESSION_H
 
+#include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <snt/dip/environment.h>
+#include <snt/dip/inspect/inspection.h>
 #include <snt/dip/preview.h>
 #include <snt/dip/project_bundle.h>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace snt::dip {
+
+    /** LiteralOnly protects both the existing RHS and its replacement. */
+    enum class ValueEditPolicy { LiteralOnly, ReplaceExpression };
+
+    /** One source assignment, selected explicitly rather than by path precedence.
+     * IDs belong to the issuing session revision; display fields are not edit authority.
+     */
+    struct ValueEditTarget {
+        std::uint64_t id = 0;
+        std::string path;
+        InspectedSourceLocation location;
+        std::string document; ///< Bundled project-relative document, when available.
+        SourceRange range;
+        std::string value_text; ///< Original RHS, including units and string delimiters.
+        bool literal = false;
+        std::string unavailable_reason;
+        bool editable() const { return unavailable_reason.empty(); }
+    };
 
     /**
      * A source editing session for a file-backed DIP project or standalone DIPL file.
@@ -33,6 +55,26 @@ namespace snt::dip {
         /** Return the current session text for a bundled document. */
         const std::string& document_text(const std::string& path) const;
 
+        /** List the applied override, modifications, and declaration for a path.
+         * Named-source paths use source?path. Uneditable locations carry a reason.
+         * Repeated queries reuse IDs until any successful session mutation.
+         */
+        std::vector<ValueEditTarget> value_edit_targets(const std::string& path);
+
+        /** Replace exactly one complete RHS in memory and validate the resulting project.
+         * Errors, including stale targets and policy violations, are returned as diagnostics.
+         */
+        PreviewResult preview_value(
+            std::uint64_t target, const std::string& value, ValueEditPolicy policy = ValueEditPolicy::LiteralOnly
+        ) const;
+
+        /** Validate and atomically save one RHS. Failure leaves the source unchanged.
+         * All bundled files must still match the session. Successful saves invalidate all target IDs.
+         */
+        void save_value(
+            std::uint64_t target, const std::string& value, ValueEditPolicy policy = ValueEditPolicy::LiteralOnly
+        );
+
         /**
          * Evaluate a candidate replacement for an existing project-relative
          * document, returning baseline/candidate diagnostics and a comparison.
@@ -46,7 +88,8 @@ namespace snt::dip {
         /**
          * Write a document back only if its on-disk contents still match the
          * version loaded by this session. The path must be an existing bundled
-         * document. After a successful write, the session's baseline is updated.
+         * document. Invalid drafts may be saved; the comparison baseline is
+         * updated only when evaluation succeeds. Use save_value() for strict edits.
          */
         void save_document(const std::string& path, const std::string& text);
 
@@ -75,6 +118,11 @@ namespace snt::dip {
         );
 
       private:
+        std::pair<std::string, std::string> document_for_value(
+            std::uint64_t target, const std::string& value, ValueEditPolicy policy
+        ) const;
+        void check_bundle_unchanged() const;
+        void commit_document(const std::string& path, const std::string& text, std::optional<Environment> candidate);
         void create_source(const std::string& filename, const std::optional<std::string>& name);
         std::pair<std::string, std::string> document_for_block(const std::string& path,
                                                                const std::string& text) const;
@@ -83,6 +131,7 @@ namespace snt::dip {
         bool standalone_ = false;
         bool allow_unset_setup_values_ = false;
         Environment baseline_;
+        std::map<std::uint64_t, ValueEditTarget> value_targets_;
     };
 
 } // namespace snt::dip

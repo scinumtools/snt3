@@ -1,4 +1,5 @@
 #include "snt/c/dip.h"
+#include "comparison_internal.h"
 
 #include <cstring>
 #include <memory>
@@ -6,11 +7,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-
-struct snt_dip_comparison {
-    snt::dip::ComparisonResult result;
-    std::vector<std::string> field_names;
-};
 
 namespace {
     thread_local std::string comparison_error;
@@ -50,18 +46,7 @@ extern "C" int snt_dip_compare_files(
         options.scope =
             scope == SNT_DIP_COMPARE_FULL ? snt::dip::ComparisonScope::Full : snt::dip::ComparisonScope::Effective;
         options.max_array_examples = max_array_examples;
-        auto owned = std::make_unique<snt_dip_comparison>();
-        owned->result = snt::dip::compare_diph5(before, after, options);
-        owned->field_names.reserve(owned->result.differences.size());
-        for (const auto& difference : owned->result.differences) {
-            std::string names;
-            for (const auto& field : difference.fields) {
-                if (!names.empty())
-                    names += ',';
-                names += field;
-            }
-            owned->field_names.push_back(std::move(names));
-        }
+        auto owned = std::make_unique<snt_dip_comparison>(snt::dip::compare_diph5(before, after, options));
         *result = owned.release();
         ok(error);
         return 0;

@@ -50,6 +50,9 @@ Common workflows
    * - Task
      - Call chain
      - Result
+   * - Change one source assignment
+     - ``EditSession::new``; ``value_edit_targets``; ``preview_value``; ``save_value``
+     - Owned records and validated source file edit
    * - Create an empty project
      - ``DIP::new()``
      - ``Result<DIP>``
@@ -168,14 +171,49 @@ linter; use ``snt dip validate`` and ``snt dip lint`` when those results are
 needed. See the :doc:`DIPL developer tools <../../../integrations/devtools>`
 page for the CLI workflow.
 
+Assignment editing
+~~~~~~~~~~~~~~~~~~
+
+The ``dip::EditSession`` wrapper calls the native source editor through the
+C ABI. The :ref:`native assignment editing rules <dip-value-editing>` apply.
+For a file containing exactly ``steps int = 100``:
+
+.. code-block:: rust
+
+   use scinumtools3::dip::EditSession;
+
+   fn main() -> scinumtools3::Result<()> {
+       let mut session = EditSession::new("parameters.dip")?;
+       let targets = session.value_edit_targets("steps")?;
+       assert_eq!(targets.len(), 1);
+       let candidate = session.preview_value(targets[0].id, "200")?;
+       println!("{}", candidate.candidate_valid); // Output: true
+       if candidate.candidate_valid {
+           session.save_value(targets[0].id, "200")?;
+       }
+       Ok(())
+   }
+
+Queries return owned target records; previews return owned diagnostics and
+comparisons. ``Drop`` releases native handles. A failed candidate is
+``Ok(PreviewResult { candidate_valid: false, .. })``; construction, ABI
+argument errors, and failed saves return ``Err``. Use
+``preview_value_with_policy`` or ``save_value_with_policy`` with
+``ValueEditPolicy::ReplaceExpression`` to replace expressions. Successful
+saves invalidate every target ID, so query again before the next edit.
+
 Current limitations and differences
 -----------------------------------
 
 Compared with the canonical C++ implementation:
 
 - The safe crate wraps a subset of the C ABI. It has no native Inspector or
-  semantic preview API, adapters, editing sessions, guided setup, or experiment
-  lifecycle.
+  override preview API, adapters, archived-source editing, guided setup, or
+  experiment lifecycle. ``EditSession`` covers assignment editing and document
+  reads; general document saves and project restructuring are not exposed.
+- Edit target source identity exposes ``source_name`` and ``source_path``
+  rather than the complete native source fingerprint. Assignment previews
+  have no accepted override targets, so ``PreviewResult`` omits that field.
 - ``Environment::generate`` and the report methods call the native generators.
   Report calls require a native build with ``ENABLE_SNT_REPORT``; bundled Rust
   builds disable report support and return the native disabled error.
@@ -278,3 +316,32 @@ Formatting
 
 - ``format_dip_source(source, options)`` formats text with ``FormatOptions``.
 - ``format_dip_file(path)`` uses the nearest DIPfile's format settings.
+
+Assignment editor
+~~~~~~~~~~~~~~~~~
+
+All names are under ``scinumtools3::dip``:
+
+- ``EditSession::new(artifact) -> Result<EditSession>`` and
+  ``EditSession::with_options(artifact, allow_unset_setup_values)``.
+- ``contains_document(path) -> Result<bool>`` and ``document_text(path) -> Result<String>``.
+- ``value_edit_targets(&mut self, path) -> Result<Vec<ValueEditTarget>>``.
+- ``preview_value(id, value) -> Result<PreviewResult>`` and
+  ``preview_value_with_policy(id, value, ValueEditPolicy)``.
+- ``save_value(&mut self, id, value) -> Result<()>`` and
+  ``save_value_with_policy(id, value, ValueEditPolicy)``.
+- ``ValueEditPolicy::LiteralOnly`` (default) and ``ReplaceExpression``.
+- ``ValueEditTarget`` fields ``id``, ``path``, ``document``, ``range``,
+  ``value_text``, ``literal``, ``unavailable_reason``, ``location``;
+  ``editable() -> bool``. ``SourceRange`` fields ``begin``, ``end``.
+- ``InspectedSourceLocation`` fields ``role``, ``source_name``, ``source_path``,
+  ``line``, ``logical_source_name``, ``logical_line``, ``modification_index``,
+  ``embedded_registration``, and ``source_text_available``.
+- ``SourceLocationRole`` variants ``Source``, ``Declaration``, ``Modification``,
+  ``Override``, ``Definition``, and ``Registration``.
+- ``PreviewResult`` fields ``baseline_valid``, ``candidate_valid``,
+  ``baseline_diagnostics``, ``candidate_diagnostics``, and ``comparison``.
+- ``Diagnostic`` fields ``severity``, ``code``, ``message``, ``details``,
+  ``suggestion``, ``node_path``, ``location``, ``origin``;
+  ``DiagnosticSeverity`` variants ``Info``, ``Warning``, ``Error``;
+  ``SourceLocation`` fields ``source`` and ``line``. Optional fields use ``Option``.

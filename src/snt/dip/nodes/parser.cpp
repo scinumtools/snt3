@@ -1,6 +1,7 @@
 #include "../helpers.h"
 #include "../parsers.h"
 
+#include <cctype>
 #include <iostream>
 #include <regex>
 #include <snt/dip/exceptions.h>
@@ -24,6 +25,7 @@ namespace snt::dip {
     // constexpr std::array<std::string, 2> Parser::ESCAPE_SYMBOLS = {"\\\"", "\\n"};
 
     void Parser::strip(const std::string& text) {
+        consumed_ += text.length();
         code = code.substr(text.length(), code.length());
     }
 
@@ -35,11 +37,16 @@ namespace snt::dip {
      * Escape symbol handling
      */
 
-    void Parser::encode_escape_symbols(std::string& str) {
+    void Parser::encode_escape_symbols(std::string& str, std::vector<SourceRange>* ranges) {
         std::string output;
         output.reserve(str.size());
+        std::vector<SourceRange> encoded_ranges;
+        if (ranges)
+            encoded_ranges.reserve(str.size());
         const std::string escaped = "\"n\\rt";
         for (size_t i = 0; i < str.size(); ++i) {
+            const auto first = i;
+            const auto output_begin = output.size();
             if (str.compare(i, 2, "Z@") == 0) {
                 output += "Z@5;";
                 ++i;
@@ -58,8 +65,16 @@ namespace snt::dip {
                     output += str[i];
             } else
                 output += str[i];
+            if (ranges)
+                encoded_ranges.insert(
+                    encoded_ranges.end(),
+                    output.size() - output_begin,
+                    SourceRange{ranges->at(first).begin, ranges->at(i).end}
+                );
         }
         str = std::move(output);
+        if (ranges)
+            *ranges = std::move(encoded_ranges);
     }
 
     void Parser::decode_escape_symbols(std::string& str) {
@@ -600,6 +615,7 @@ namespace snt::dip {
         while (pos < code.size() && code[pos] == ' ')
             ++pos;
         strip(std::string(code.substr(0, pos)));
+        assignment_begin_ = consumed_;
         return true;
     }
 
@@ -1086,6 +1102,17 @@ namespace snt::dip {
     }
 
     bool Parser::part_comment() {
+        if (assignment_begin_) {
+            const auto end = consumed_;
+            auto begin = *assignment_begin_;
+            while (begin < end && std::isspace(static_cast<unsigned char>(line.code[begin])))
+                ++begin;
+            auto trimmed_end = end;
+            while (trimmed_end > begin && std::isspace(static_cast<unsigned char>(line.code[trimmed_end - 1])))
+                --trimmed_end;
+            if (trimmed_end > begin)
+                line.value_range = SourceRange{begin, trimmed_end};
+        }
         size_t i = 0;
         // Skip leading spaces.
         while (i < code.size() && code[i] == ' ')

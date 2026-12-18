@@ -144,7 +144,7 @@ mkdir -p "$check"
     tar -xzf - < "$archive"
 )
 for required in SDK_MANIFEST.json include/snt/c/dip.h include/snt/c/puq.h \
-    include/snt/c/mat.h include/snt/c/pattern.h lib/cmake/snt/snt-config.cmake; do
+    include/snt/c/mat.h include/snt/c/pattern.h include/snt/c/edit_session.h lib/cmake/snt/snt-config.cmake; do
     test -f "$check/$package_name/$required" || {
         echo "SDK archive is missing $required" >&2
         exit 1

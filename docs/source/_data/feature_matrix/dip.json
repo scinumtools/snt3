@@ -1028,7 +1028,7 @@
       "label": "Preview and save source edits",
       "doc": "editing",
       "anchor": "dip-source-editing",
-      "description": "Edit live DIPL projects or sources embedded in DIPH5 archives, validate each candidate against the original project, review the resulting value changes, and save only after successful evaluation.",
+      "description": "Edit live DIPL projects or sources embedded in DIPH5 archives, preview diagnostics and resulting value changes, and save source documents with protection against external edits. Live document saves permit unfinished drafts; archived-source saves require successful evaluation.",
       "support": {
         "cpp": "yes",
         "python": "no",
@@ -1091,6 +1091,57 @@
           "language": "bash",
           "note": "The package command reads an on-disk DIPfile project and writes a portable bundle.",
           "code": "snt dip package --project DIPfile --output project.bundle.json\n# Output: no console output; writes a snt-dipl-project-bundle/1 artifact"
+        }
+      ]
+    },
+    {
+      "id": "DIP-20",
+      "label": "Replace an existing assignment value safely",
+      "doc": "editing",
+      "anchor": "dip-value-editing",
+      "description": "Select an existing declaration, modification, or override explicitly, replace only its complete value text, preview dependent changes, and save only a valid project. Parser byte ranges preserve surrounding source; expression replacement requires an explicit policy and stale edit targets are rejected.",
+      "support": {
+        "cpp": "yes",
+        "python": "yes",
+        "c": "yes",
+        "rust": "yes",
+        "web": "partial",
+        "cli": "no",
+        "viewer": "no",
+        "rest": "no",
+        "mcp": "no",
+        "cmake": "no"
+      },
+      "examples": [
+        {
+          "interface": "cpp",
+          "language": "cpp",
+          "note": "This file-backed example assumes parameters.dip contains exactly steps int = 100. The single returned target is its declaration.",
+          "code": "#include <iostream>\n#include <snt/dip/edit_session.h>\n\nint main() {\n    snt::dip::EditSession session(\"parameters.dip\");\n    const auto target = session.value_edit_targets(\"steps\").at(0);\n    const auto preview = session.preview_value(target.id, \"200\");\n    std::cout << preview.candidate_valid << \"\\n\";  // Output: 1\n    if (preview.candidate_valid)\n        session.save_value(target.id, \"200\");\n    return 0;\n}\n"
+        },
+        {
+          "interface": "python",
+          "language": "python",
+          "note": "This file-backed example assumes parameters.dip contains exactly steps int = 100. Its only target is the declaration.",
+          "code": "from scinumtools3.dip import EditSession\n\nsession = EditSession(\"parameters.dip\")\ntarget, = session.value_edit_targets(\"steps\")\ncandidate = session.preview_value(target.id, \"200\")\nprint(candidate.candidate_valid)  # Output: True\nif candidate.candidate_valid:\n    session.save_value(target.id, \"200\")"
+        },
+        {
+          "interface": "c",
+          "language": "c",
+          "note": "This file-backed example assumes parameters.dip contains exactly steps int = 100. Its only target is the declaration.",
+          "code": "#include <snt/c/edit_session.h>\n#include <stdio.h>\n\nint main(void) {\n    snt_dip_error error = {0};\n    snt_dip_edit_session* session = NULL;\n    snt_dip_value_edit_targets* targets = NULL;\n    snt_dip_preview_result* preview = NULL;\n    snt_dip_value_edit_target target = {0};\n    int failed = snt_dip_edit_session_create(\"parameters.dip\", 0, &session, &error) ||\n        snt_dip_edit_session_value_edit_targets(session, \"steps\", &targets, &error);\n    if (!failed && snt_dip_value_edit_targets_count(targets) != 1) failed = 1;\n    if (!failed) failed = snt_dip_value_edit_targets_get(targets, 0, &target, &error) ||\n        snt_dip_edit_session_preview_value(session, target.id, \"200\", NULL, &preview, &error);\n    if (!failed) {\n        printf(\"%d\\n\", snt_dip_preview_result_candidate_valid(preview)); // Output: 1\n        if (snt_dip_preview_result_candidate_valid(preview))\n            failed = snt_dip_edit_session_save_value(session, target.id, \"200\", NULL, &error);\n    }\n    snt_dip_preview_result_free(preview);\n    snt_dip_value_edit_targets_free(targets);\n    snt_dip_edit_session_free(session);\n    return failed;\n}"
+        },
+        {
+          "interface": "rust",
+          "language": "rust",
+          "note": "This file-backed example assumes parameters.dip contains exactly steps int = 100. Its only target is the declaration.",
+          "code": "use scinumtools3::dip::EditSession;\n\nfn main() -> scinumtools3::Result<()> {\n    let mut session = EditSession::new(\"parameters.dip\")?;\n    let targets = session.value_edit_targets(\"steps\")?;\n    assert_eq!(targets.len(), 1);\n    let candidate = session.preview_value(targets[0].id, \"200\")?;\n    println!(\"{}\", candidate.candidate_valid); // Output: true\n    if candidate.candidate_valid {\n        session.save_value(targets[0].id, \"200\")?;\n    }\n    Ok(())\n}"
+        },
+        {
+          "interface": "web",
+          "language": "javascript",
+          "note": "The browser edits a private virtual file containing the same source. saveValue updates that copy; the host application persists the returned text.",
+          "code": "import { loadDIPL } from \"./bindings/web/index.mjs\";\n\nconst dipl = await loadDIPL();\nconst session = dipl.editSession(\"steps int = 100\\n\");\ntry {\n    const [target] = session.valueEditTargets(\"steps\");\n    const candidate = session.previewValue(target.id, \"200\");\n    console.log(candidate.candidateValid); // Output: true\n    if (candidate.candidateValid) session.saveValue(target.id, \"200\");\n    console.log(session.documentText(\"parameters.dip\")); // Output: steps int = 200\n} finally {\n    session.dispose();\n}"
         }
       ]
     }

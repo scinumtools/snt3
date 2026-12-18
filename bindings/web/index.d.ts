@@ -88,6 +88,58 @@ export interface ProjectBundle {
   entry: string;
   files: { path: string; text: string }[];
 }
+export const ValueEditPolicy: { readonly LiteralOnly: "LiteralOnly"; readonly ReplaceExpression: "ReplaceExpression" };
+export type ValueEditPolicy = "LiteralOnly" | "ReplaceExpression";
+export interface ValueEditTarget {
+  /** Decimal uint64 string: never convert to Number. */
+  id: string;
+  path: string;
+  document: string;
+  range: { begin: number; end: number };
+  valueText: string;
+  literal: boolean;
+  unavailableReason: string;
+  editable: boolean;
+  location: {
+    /** 0=source, 1=declaration, 2=modification, 3=override, 4=definition, 5=registration. */
+    role: number;
+    source: { name: string; path: string };
+    line: number;
+    logicalSourceName: string;
+    logicalLine: number;
+    modificationIndex: number;
+    embeddedRegistration: boolean;
+    sourceTextAvailable: boolean;
+  };
+}
+export interface EditDiagnostic extends Diagnostic {
+  /** 0=info, 1=warning, 2=error. */
+  severity: number;
+  origin: SourceLocation | null;
+}
+export interface EditPreviewResult {
+  baselineValid: boolean;
+  candidateValid: boolean;
+  baselineDiagnostics: EditDiagnostic[];
+  candidateDiagnostics: EditDiagnostic[];
+  comparison: {
+    added: number; removed: number; changed: number;
+    differences: { path: string; category: string; kind: number; fields: string[];
+      before: string; after: string; changedElements: number; exampleIndices: number[] }[];
+  };
+}
+export interface EditSessionOptions { allowUnsetSetupValues?: boolean }
+export class EditSession {
+  private constructor();
+  containsDocument(path: string): boolean;
+  documentText(path: string): string;
+  valueEditTargets(path: string): ValueEditTarget[];
+  previewValue(id: string, value: string, policy?: ValueEditPolicy): EditPreviewResult;
+  /** Save into the private virtual filesystem, then obtain source with exportBundle(). */
+  saveValue(id: string, value: string, policy?: ValueEditPolicy): void;
+  exportBundle(): ProjectBundle;
+  dispose(): void;
+}
 export class DIPLModel {
   paths(): string[];
   describe(path: string, maxValueElements?: number): Description;
@@ -102,6 +154,7 @@ export interface DIPLLoadOptions extends Record<string, unknown> {
   functions?: string[];
 }
 export function loadDIPL(options?: DIPLLoadOptions): Promise<{
+  editSession(input: string | ProjectBundle, options?: EditSessionOptions): EditSession;
   parse(source: string): DIPLModel;
   parseProject(project: ProjectInput): DIPLModel;
   parseBundle(bundle: ProjectBundle): DIPLModel;

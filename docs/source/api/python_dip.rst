@@ -42,6 +42,30 @@ the target.
 .. autoclass:: scinumtools3.dip.ValueNodeData
    :members:
 
+Assignment editing
+------------------
+
+See :ref:`dip-value-editing` and :doc:`the Python interface
+<../modules/dip/interfaces/python>` for the workflow.
+
+.. autoclass:: scinumtools3.dip.EditSession
+   :members:
+
+.. autoclass:: scinumtools3.dip.ValueEditTarget
+   :members:
+
+.. autoclass:: scinumtools3.dip.ValueEditPolicy
+   :members:
+
+.. autoclass:: scinumtools3.dip.SourceRange
+   :members:
+
+.. autoclass:: scinumtools3.dip.InspectedSourceLocation
+   :members:
+
+.. autoclass:: scinumtools3.dip.SourceLocationRole
+   :members:
+
 .. _python-dip-adapters:
 
 Application adapters

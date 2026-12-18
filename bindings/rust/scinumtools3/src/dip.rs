@@ -1,5 +1,9 @@
 //! DIPL parser, evaluated environment, cursors, and value nodes.
 pub mod pattern;
+pub use crate::edit_session::{
+    Diagnostic, DiagnosticSeverity, EditSession, InspectedSourceLocation, PreviewResult,
+    SourceLocation, SourceLocationRole, SourceRange, ValueEditPolicy, ValueEditTarget,
+};
 use crate::{
     shared::{check, path_text, text},
     Result,

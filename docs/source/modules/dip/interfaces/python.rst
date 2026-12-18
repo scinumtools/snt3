@@ -73,6 +73,9 @@ Common workflows
    * - Task
      - Call chain
      - Result
+   * - Change one source assignment
+     - ``EditSession``; ``value_edit_targets``; ``preview_value``; ``save_value``
+     - Validated source file edit
    * - Load one artifact
      - ``DIP.load(path)``
      - ``Environment``
@@ -147,14 +150,44 @@ results. The ``scinumtools3.dip.tools`` module mirrors these helpers, and
 File-aware formatting with the nearest DIPfile's schema-backed settings is not
 exposed; use ``snt dip format`` or the C++ API when that context is required.
 
+Assignment editing
+~~~~~~~~~~~~~~~~~~
+
+Use ``scinumtools3.dip.EditSession(artifact,
+allow_unset_setup_values=False)`` for a standalone source or DIPfile project.
+The :ref:`native assignment editing rules <dip-value-editing>` apply unchanged.
+For a file containing exactly ``steps int = 100``:
+
+.. code-block:: python
+
+   from scinumtools3.dip import EditSession
+
+   session = EditSession("parameters.dip")
+   target, = session.value_edit_targets("steps")
+   candidate = session.preview_value(target.id, "200")
+   print(candidate.candidate_valid)  # Output: True
+   if candidate.candidate_valid:
+       session.save_value(target.id, "200")
+
+``value_edit_targets`` returns owned ``ValueEditTarget`` records. Inspect
+``location.role``, ``document``, ``value_text``, and ``editable()`` to choose
+among declarations, modifications, and overrides. ``preview_value`` returns
+the existing ``PreviewResult`` with structured diagnostics and a comparison.
+``save_value`` returns ``None`` or raises an exception; it revalidates even if
+preview was skipped. All target IDs expire after a successful save.
+Use ``ValueEditPolicy.ReplaceExpression`` as the third argument to either
+method when replacing an expression or reference. Python owns the session
+and result objects; no manual cleanup is required.
+
 Current limitations and differences
 -----------------------------------
 
 Compared with the canonical C++ implementation:
 
 - Python wraps parsing, inspection, callbacks, adapters, persistence, and
-  reports, but does not wrap the C++ ``EditSession``, ``ArchiveEditSession``,
-  ``SetupSession``, or ``Experiment`` classes.
+  reports, and assignment editing. ``EditSession`` exposes assignment operations
+  and document reads; general document saves, project restructuring,
+  ``ArchiveEditSession``, ``SetupSession``, and ``Experiment`` are not wrapped.
 - Original block retention can be requested through ``DIP.load(...,
   retain_block_inputs=True)``. The Python ``parse()`` method only exposes the
   dependency-graph recording option.
@@ -310,3 +343,21 @@ Comparison, adapters, and command facade
 - ``DIPCompare(before, after)`` provides ``set_options(options)``,
   ``set_max_details(count)``, ``compare() -> ComparisonResult``, and
   ``execute() -> str``.
+
+Assignment editor
+~~~~~~~~~~~~~~~~~
+
+- ``EditSession(artifact, allow_unset_setup_values=False)``.
+- ``contains_document(path) -> bool`` and ``document_text(path) -> str``.
+- ``value_edit_targets(path) -> list[ValueEditTarget]``.
+- ``preview_value(target, value, policy=ValueEditPolicy.LiteralOnly) -> PreviewResult``.
+- ``save_value(target, value, policy=ValueEditPolicy.LiteralOnly) -> None``.
+- ``ValueEditPolicy.LiteralOnly`` and ``ValueEditPolicy.ReplaceExpression``.
+- ``ValueEditTarget`` read-only fields ``id``, ``path``, ``location``,
+  ``document``, ``range``, ``value_text``, ``literal``, ``unavailable_reason``;
+  ``editable() -> bool``. ``SourceRange`` exposes ``begin`` and ``end``.
+- ``InspectedSourceLocation`` fields ``role``, ``source`` (``SourceInfo``),
+  ``line``, ``logical_source_name``, ``logical_line``, ``modification_index``,
+  ``embedded_registration``, and ``source_text_available``.
+- ``SourceLocationRole`` values ``Source``, ``Declaration``, ``Modification``,
+  ``Override``, ``Definition``, and ``Registration``.

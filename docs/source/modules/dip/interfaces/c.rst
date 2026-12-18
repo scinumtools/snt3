@@ -61,6 +61,9 @@ Common workflows
    * - Task
      - Call chain
      - Result
+   * - Change one source assignment
+     - ``snt_dip_edit_session_create``; ``value_edit_targets``; ``preview_value``; ``save_value``
+     - Owned snapshots and validated source file edit
    * - Create and evaluate
      - ``snt_dip_parser_create``; ``add_*``; ``snt_dip_parser_parse``
      - Owned ``snt_dip*`` and success status
@@ -181,6 +184,35 @@ parser diagnostics through ``snt_dip_error``. It does not currently expose
 formatter, validator, or linter entry points. Use the CLI or the C++ tools for
 those operations.
 
+Assignment editing
+~~~~~~~~~~~~~~~~~~
+
+Include ``<snt/c/edit_session.h>`` and link ``snt-c``. The
+:ref:`native assignment editing rules <dip-value-editing>` apply unchanged.
+Open a source or DIPfile with ``snt_dip_edit_session_create``; query targets
+with ``snt_dip_edit_session_value_edit_targets`` and select a record using
+``snt_dip_value_edit_targets_get``. Pass its ``id`` to
+``snt_dip_edit_session_preview_value`` and ``snt_dip_edit_session_save_value``.
+A ``NULL`` policy selects ``SNT_DIP_EDIT_LITERAL_ONLY``. To replace an
+expression, pass the address of ``SNT_DIP_EDIT_REPLACE_EXPRESSION`` stored
+in a ``snt_dip_value_edit_policy`` variable.
+
+Preview returns zero for an invalid candidate when it successfully produced
+a preview. Inspect ``snt_dip_preview_result_candidate_valid`` and use the
+``diagnostic_count``/``diagnostic_get`` accessors for errors. The comparison
+returned by ``snt_dip_preview_result_comparison`` is borrowed from the preview;
+read it with the existing comparison accessors and never free it separately.
+
+The caller frees each session, target snapshot, and preview with the matching
+``*_free`` function. Target and diagnostic strings remain valid until their
+owning snapshot or preview is freed, even after the session is freed. IDs are
+valid only in the issuing session revision. Document text uses the standard
+buffer/required-size convention, with the size including the terminating NUL.
+All text and path arguments are NUL-terminated UTF-8. Source identity in target
+records exposes name/path rather than the complete native source fingerprint.
+Assignment previews have no accepted override targets, so that native field
+has no separate C accessor.
+
 Current limitations and differences
 -----------------------------------
 
@@ -188,8 +220,10 @@ Compared with the canonical C++ implementation:
 
 - The ABI exposes opaque parser and node handles, typed scalar/array getters,
   metadata, host callbacks, persistence, export, reports, and snapshot comparison. It does not
-  expose adapters, semantic descriptions/previews, or the
-  C++ editing, guided-setup, and experiment classes.
+  expose adapters, semantic descriptions/override previews, or the
+  archived-source editing, guided-setup, and experiment classes. The live
+  ``EditSession`` binding covers assignment editing and document reads; general
+  document saves and project restructuring are not exposed.
 - Dependency graphs can be recorded for persistence and reports, but the ABI
   has no graph-traversal interface.
 - Standalone formatter, validator, and linter entry points are absent; parsing
@@ -288,3 +322,41 @@ Pass ``SNT_DIP_COMPARE_EFFECTIVE`` or ``SNT_DIP_COMPARE_FULL`` to comparisons.
 Generated parameter lists use the ``SNT_DIP_EXPORT_*`` constants and reports
 use the ``SNT_DIP_REPORT_*`` constants; ``snt_dip_difference.kind`` is one of
 ``SNT_DIP_DIFFERENCE_ADDED``, ``REMOVED``, or ``CHANGED``.
+
+Assignment editor
+~~~~~~~~~~~~~~~~~
+
+Declared in ``<snt/c/edit_session.h>``:
+
+- ``snt_dip_edit_session_create(artifact, allow_unset_setup_values, &session, &error)``
+  and ``snt_dip_edit_session_free(session)``.
+- ``snt_dip_edit_session_contains_document(session, path, &found, &error)``.
+- ``snt_dip_edit_session_document_text(session, path, buffer, capacity, &required, &error)``.
+- ``snt_dip_edit_session_value_edit_targets(session, path, &targets, &error)``;
+  ``snt_dip_value_edit_targets_count(targets)``;
+  ``snt_dip_value_edit_targets_get(targets, index, &target, &error)``;
+  ``snt_dip_value_edit_targets_free(targets)``.
+- ``snt_dip_edit_session_preview_value(session, id, value, policy, &preview, &error)``.
+- ``snt_dip_edit_session_save_value(session, id, value, policy, &error)``.
+- ``snt_dip_preview_result_baseline_valid(preview)``,
+  ``snt_dip_preview_result_candidate_valid(preview)``.
+- ``snt_dip_preview_result_diagnostic_count(preview, baseline)`` and
+  ``snt_dip_preview_result_diagnostic_get(preview, baseline, index, &diagnostic, &error)``;
+  ``baseline=0`` selects candidate diagnostics.
+- ``snt_dip_preview_result_comparison(preview)`` returns a borrowed
+  ``const snt_dip_comparison*``; ``snt_dip_preview_result_free(preview)`` frees
+  the preview and its comparison.
+- ``snt_dip_value_edit_policy`` constants ``SNT_DIP_EDIT_LITERAL_ONLY`` and
+  ``SNT_DIP_EDIT_REPLACE_EXPRESSION``; a NULL policy pointer uses the former.
+- ``snt_dip_value_edit_target`` fields ``id``, ``path``, ``document``,
+  ``range_begin``, ``range_end``, ``value_text``, ``literal``,
+  ``unavailable_reason``, ``role``, ``source_name``, ``source_path``, ``line``,
+  ``logical_source_name``, ``logical_line``, ``modification_index``,
+  ``embedded_registration``, and ``source_text_available``.
+- ``snt_dip_source_location_role`` constants ``SNT_DIP_LOCATION_SOURCE``,
+  ``SNT_DIP_LOCATION_DECLARATION``, ``SNT_DIP_LOCATION_MODIFICATION``,
+  ``SNT_DIP_LOCATION_OVERRIDE``, ``SNT_DIP_LOCATION_DEFINITION``, and
+  ``SNT_DIP_LOCATION_REGISTRATION``.
+- ``snt_dip_edit_diagnostic`` fields ``severity``, ``code``, ``message``,
+  ``details``, ``suggestion``, ``node_path``, ``location_source``,
+  ``location_line``, ``origin_source``, and ``origin_line``.

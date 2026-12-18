@@ -1,4 +1,5 @@
 import { loadDIPL, loadMAT, loadPUQ } from "../index.mjs";
+import "./edit_session.mjs";
 
 const dipl = await loadDIPL();
 if (dipl.validate('water mat_substance("H2O")').valid)

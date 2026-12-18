@@ -1,6 +1,7 @@
 //! Safe native bindings organized as `puq`, `mat`, and `dip`, following C++.
 
 mod comparison;
+mod edit_session;
 mod format;
 mod functions;
 pub mod dip;

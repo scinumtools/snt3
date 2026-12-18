@@ -171,6 +171,29 @@ fn cached_sdk_with_only_pre_pattern_headers_is_rejected() {
 }
 
 #[test]
+fn editing_header_is_required_and_invalidates_sdk_cache() {
+    let mut f = Fixture::new();
+    f.populate();
+    fs::remove_file(f.prefix.join("include/snt/c/edit_session.h")).unwrap();
+    assert!(sdk::validate(&f.prefix, &f.options)
+        .unwrap_err()
+        .contains("edit_session.h"));
+    let cached = sdk::cache_key(&f.options).unwrap();
+    fs::create_dir_all(cached.parent().unwrap()).unwrap();
+    fs::rename(&f.prefix, &cached).unwrap();
+    f.options.offline = true;
+    assert!(sdk::obtain(&f.options)
+        .unwrap_err()
+        .contains("edit_session.h"));
+    fs::write(
+        f.options.headers.join("edit_session.h"),
+        b"// new editing ABI\n",
+    )
+    .unwrap();
+    assert_ne!(sdk::cache_key(&f.options).unwrap(), cached);
+}
+
+#[test]
 fn pattern_header_changes_invalidate_sdk_cache() {
     let mut f = Fixture::new();
     f.populate();

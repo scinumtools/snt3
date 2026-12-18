@@ -1,4 +1,6 @@
 #include "runtime.h"
+#include "../../src/snt/core/path.h"
+#include <snt/dip/edit_session.h>
 #include <snt/dip/exceptions.h>
 #include <snt/dip/inspect/diagnostic.h>
 
@@ -9,6 +11,7 @@
 #include <snt/core/exceptions.h>
 
 #include <algorithm>
+#include <stdexcept>
 
 namespace {
 using emscripten::val;
@@ -361,9 +364,125 @@ val validate_bundle(const val& bundle, const std::string& override_body, const v
         return validation_result({false, snt::dip::diagnostic_from_exception(error)});
     }
 }
+
+snt::dip::ValueEditPolicy edit_policy(const std::string& policy) {
+    if (policy == "LiteralOnly") return snt::dip::ValueEditPolicy::LiteralOnly;
+    if (policy == "ReplaceExpression") return snt::dip::ValueEditPolicy::ReplaceExpression;
+    throw std::invalid_argument("Unknown value edit policy");
+}
+
+std::uint64_t edit_id(const std::string& id) {
+    if (id.empty() || !std::all_of(id.begin(), id.end(), [](unsigned char ch) { return ch >= '0' && ch <= '9'; }))
+        throw std::invalid_argument("Invalid value edit target ID");
+    return std::stoull(id);
+}
+
+val edit_diagnostics(const std::vector<snt::core::Diagnostic>& diagnostics) {
+    val result = val::array();
+    for (const auto& d : diagnostics) {
+        val item = val::object();
+        item.set("severity", static_cast<int>(d.severity));
+        item.set("code", d.code);
+        item.set("message", d.message);
+        item.set("details", d.details);
+        item.set("suggestion", d.suggestion);
+        item.set("path", optional_string(d.node_path));
+        item.set("location", location(d.location));
+        item.set("origin", location(d.origin));
+        result.call<void>("push", item);
+    }
+    return result;
+}
+
+struct WebEditSession {
+    snt::dip::EditSession session;
+    WebEditSession(const std::string& path, bool allow_unset)
+        : session(snt::core::path_from_utf8(path), allow_unset) {}
+
+    val targets(const std::string& path) {
+        val result = val::array();
+        for (const auto& t : session.value_edit_targets(path)) {
+            val item = val::object();
+            // IDs must survive JavaScript's 53-bit Number precision limit.
+            item.set("id", std::to_string(t.id));
+            item.set("path", t.path);
+            item.set("document", t.document);
+            val range = val::object();
+            range.set("begin", t.range.begin);
+            range.set("end", t.range.end);
+            item.set("range", range);
+            item.set("valueText", t.value_text);
+            item.set("literal", t.literal);
+            item.set("unavailableReason", t.unavailable_reason);
+            item.set("editable", t.editable());
+            val source = val::object();
+            source.set("name", t.location.source.name);
+            source.set("path", t.location.source.path);
+            val loc = val::object();
+            loc.set("source", source);
+            loc.set("role", static_cast<int>(t.location.role));
+            loc.set("line", t.location.line);
+            loc.set("logicalSourceName", t.location.logical_source_name);
+            loc.set("logicalLine", t.location.logical_line);
+            loc.set("modificationIndex", t.location.modification_index);
+            loc.set("embeddedRegistration", t.location.embedded_registration);
+            loc.set("sourceTextAvailable", t.location.source_text_available);
+            item.set("location", loc);
+            result.call<void>("push", item);
+        }
+        return result;
+    }
+    val preview(const std::string& id, const std::string& value, const std::string& policy) const {
+        const auto preview = session.preview_value(edit_id(id), value, edit_policy(policy));
+        val result = val::object();
+        result.set("baselineValid", preview.baseline_valid);
+        result.set("candidateValid", preview.candidate_valid);
+        result.set("baselineDiagnostics", edit_diagnostics(preview.baseline_diagnostics));
+        result.set("candidateDiagnostics", edit_diagnostics(preview.candidate_diagnostics));
+        val comparison = val::object();
+        comparison.set("added", preview.comparison.added);
+        comparison.set("removed", preview.comparison.removed);
+        comparison.set("changed", preview.comparison.changed);
+        val differences = val::array();
+        for (const auto& d : preview.comparison.differences) {
+            val item = val::object();
+            item.set("path", d.path);
+            item.set("category", d.category);
+            item.set("kind", static_cast<int>(d.kind));
+            item.set("fields", strings(d.fields));
+            item.set("before", d.before);
+            item.set("after", d.after);
+            item.set("changedElements", d.changed_elements);
+            val indices = val::array();
+            for (const auto index : d.example_indices) indices.call<void>("push", index);
+            item.set("exampleIndices", indices);
+            differences.call<void>("push", item);
+        }
+        comparison.set("differences", differences);
+        result.set("comparison", comparison);
+        return result;
+    }
+    val save(const std::string& id, const std::string& value, const std::string& policy) {
+        try {
+            session.save_value(edit_id(id), value, edit_policy(policy));
+            return val::null();
+        } catch (const std::exception& error) {
+            return val(std::string(error.what()));
+        }
+    }
+    std::string document_text(const std::string& path) const { return session.document_text(path); }
+    bool contains_document(const std::string& path) const { return session.contains_document(path); }
+};
 } // namespace
 
 EMSCRIPTEN_BINDINGS(snt_dipl_web) {
+    emscripten::class_<WebEditSession>("NativeEditSession")
+        .constructor<std::string, bool>()
+        .function("valueEditTargets", &WebEditSession::targets)
+        .function("previewValue", &WebEditSession::preview)
+        .function("saveValue", &WebEditSession::save)
+        .function("documentText", &WebEditSession::document_text)
+        .function("containsDocument", &WebEditSession::contains_document);
     emscripten::class_<snt::web::Model>("NativeModel")
         .constructor<std::string, std::string>()
         .function("paths", &paths)

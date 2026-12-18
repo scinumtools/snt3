@@ -1,17 +1,19 @@
-#include <snt/dip/edit_session.h>
+#include "../helpers.h"
+#include "../input/utf8.h"
+#include "../parsers.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cerrno>
 #include <fstream>
-#include <snt/dip/comparison.h>
-#include <snt/dip/artifact.h>
-#include <snt/dip/dip.h>
-#include <snt/dip/inspect/diagnostic.h>
-#include "../helpers.h"
-#include "../parsers.h"
-#include <algorithm>
-#include <cctype>
 #include <queue>
+#include <snt/dip/artifact.h>
+#include <snt/dip/comparison.h>
+#include <snt/dip/dip.h>
+#include <snt/dip/edit_session.h>
+#include <snt/dip/inspect/diagnostic.h>
+#include <snt/dip/inspect/inspector.h>
 #include <stdexcept>
 #include <system_error>
 #ifdef _WIN32
@@ -29,6 +31,46 @@
 
 namespace snt::dip {
     namespace {
+
+        bool literal_value(const Node& node) {
+            switch (node.value_origin) {
+            case ValueOrigin::None:
+            case ValueOrigin::Keyword:
+            case ValueOrigin::Boolean:
+            case ValueOrigin::Number:
+            case ValueOrigin::String:
+            case ValueOrigin::Array:
+                return true;
+            case ValueOrigin::Concatenation:
+                return std::none_of(
+                    node.string_parts_formatted.begin(), node.string_parts_formatted.end(), [](bool formatted) {
+                        return formatted;
+                    }
+                );
+            default:
+                return false;
+            }
+        }
+
+        BaseNode::PointerType replacement_value(const std::string& value) {
+            if (!valid_utf8(value))
+                throw std::invalid_argument("Replacement must be valid UTF-8 source without embedded NUL bytes.");
+            const std::string prefix = "_edit = ";
+            const auto first = value.find_first_not_of(" \t\r\n");
+            const auto last = value.find_last_not_of(" \t\r\n");
+            if (first == std::string::npos)
+                throw std::invalid_argument("Replacement must contain one complete DIPL value.");
+            std::queue<Line> lines;
+            parse_lines(lines, prefix + value, "value edit");
+            const auto nodes = parse_code_nodes(lines, nullptr, 100, true);
+            if (nodes.size() != 1 || !nodes.front()->line.value_range ||
+                nodes.front()->line.value_range->begin != prefix.size() + first ||
+                nodes.front()->line.value_range->end != prefix.size() + last + 1)
+                throw std::invalid_argument(
+                    "Replacement must contain exactly one value, without comments or declarations."
+                );
+            return nodes.front();
+        }
 
         std::filesystem::path checked_path(const std::string& spelling) {
             const std::filesystem::path path = path_from_utf8(spelling);
@@ -61,6 +103,9 @@ namespace snt::dip {
 
         Environment evaluate(const ProjectBundle& bundle, const bool allow_unset_setup_values,
                              const bool standalone, const std::filesystem::path& root) {
+            for (const auto& file : bundle.files)
+                if (!valid_utf8(file.text))
+                    throw std::invalid_argument("Source document is not valid UTF-8 text: " + file.path);
             DIP parser;
             if (standalone) {
                 const auto source = root / path_from_utf8(bundle.entry);
@@ -72,8 +117,16 @@ namespace snt::dip {
                     }
                 );
                 parser.add_file(source);
-            } else
-                parser.add_project(bundle);
+            } else {
+                // Replay bundled bytes at their real project paths so source
+                // provenance remains usable by editors and relative includes.
+                parser.set_project_file_reader([bundle, root](const std::filesystem::path& requested) {
+                    const auto absolute = (requested.is_absolute() ? requested : root / requested).lexically_normal();
+                    const auto relative = checked_path(generic_path_to_utf8(absolute.lexically_relative(root)));
+                    return find_file(bundle, generic_path_to_utf8(relative)).text;
+                });
+                parser.add_project(root / path_from_utf8(bundle.entry));
+            }
             return parser.parse(false, true, allow_unset_setup_values);
         }
 
@@ -173,11 +226,24 @@ namespace snt::dip {
             return result;
         }
 
-        void atomic_write(const std::filesystem::path& target, const std::string& text) {
+        std::filesystem::path staging_directory(const std::filesystem::path& parent, const std::string& prefix) {
             static std::atomic<unsigned long long> sequence{0};
-            const auto temporary = target.parent_path() /
-                                   (path_to_utf8(target.filename()) + ".snt-edit-" +
-                                    std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)) + ".tmp");
+            for (int attempt = 0; attempt < 100; ++attempt) {
+                const auto directory =
+                    parent / path_from_utf8(prefix + std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)));
+                std::error_code error;
+                if (std::filesystem::create_directory(directory, error))
+                    return directory;
+                if (error && error != std::errc::file_exists)
+                    throw std::filesystem::filesystem_error("Cannot create edit staging directory", directory, error);
+            }
+            throw std::runtime_error("Cannot reserve an edit staging directory.");
+        }
+
+        void atomic_write(const std::filesystem::path& target, const std::string& text) {
+            const auto staging =
+                staging_directory(target.parent_path(), path_to_utf8(target.filename()) + ".snt-edit-");
+            const auto temporary = staging / "source";
             try {
                 {
                     std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
@@ -211,9 +277,11 @@ namespace snt::dip {
 #endif
             } catch (...) {
                 std::error_code ignored;
-                std::filesystem::remove(temporary, ignored);
+                std::filesystem::remove_all(staging, ignored);
                 throw;
             }
+            std::error_code ignored;
+            std::filesystem::remove(staging, ignored);
         }
 
         void rename_new_directory(const std::filesystem::path& source, const std::filesystem::path& target) {
@@ -270,6 +338,145 @@ namespace snt::dip {
 
     const std::string& EditSession::document_text(const std::string& spelling) const {
         return find_file(bundle_, generic_path_to_utf8(checked_path(spelling))).text;
+    }
+
+    std::vector<ValueEditTarget> EditSession::value_edit_targets(const std::string& path) {
+        SourceEntity entity{SourceEntityKind::Path, path, {}};
+        const auto separator = path.find('?');
+        if (separator != std::string::npos) {
+            entity.source_name = path.substr(0, separator);
+            entity.name = path.substr(separator + 1);
+        }
+        Inspector inspector(baseline_);
+        const auto locations = inspector.source_locations(entity);
+        std::string unavailable;
+        if (inspector.capabilities(path).hasValue && !inspector.value_summary(path).table_path.empty())
+            unavailable = "A table column has no independent source assignment; edit the table block instead.";
+        std::vector<ValueEditTarget> result;
+        std::map<std::string, BaseNode::ListType> parsed_documents;
+        for (const auto& location : locations) {
+            if (location.role != SourceLocationRole::Declaration && location.role != SourceLocationRole::Modification &&
+                location.role != SourceLocationRole::Override)
+                continue;
+            ValueEditTarget target;
+            target.path = path;
+            target.location = location;
+            target.unavailable_reason = unavailable;
+            if (target.unavailable_reason.empty() && location.embedded_registration)
+                target.unavailable_reason =
+                    "The assignment belongs to embedded source, not a directly editable document.";
+            const ProjectBundleFile* document = nullptr;
+            if (!location.source.path.empty()) {
+                const auto source = path_from_utf8(location.source.path);
+                const auto absolute = canonical_or_absolute(source.is_absolute() ? source : root_ / source);
+                for (const auto& file : bundle_.files)
+                    if (canonical_or_absolute(root_ / path_from_utf8(file.path)) == absolute) {
+                        document = &file;
+                        target.document = file.path;
+                        break;
+                    }
+            }
+            if (target.unavailable_reason.empty() && !document)
+                target.unavailable_reason = "The assignment has no source document in this session.";
+            if (target.unavailable_reason.empty()) {
+                auto parsed = parsed_documents.find(document->path);
+                if (parsed == parsed_documents.end()) {
+                    std::queue<Line> lines;
+                    parse_lines(lines, document->text, location.logical_source_name);
+                    parsed =
+                        parsed_documents.emplace(document->path, parse_code_nodes(lines, nullptr, 100, true)).first;
+                }
+                const auto node = std::find_if(parsed->second.begin(), parsed->second.end(), [&](const auto& item) {
+                    return item->line.source.line_number == location.logical_line;
+                });
+                if (node == parsed->second.end() || !(*node)->line.value_range)
+                    target.unavailable_reason = "This source occurrence has no explicit value assignment.";
+                else {
+                    target.range = *(*node)->line.value_range;
+                    target.value_text =
+                        document->text.substr(target.range.begin, target.range.end - target.range.begin);
+                    target.literal = literal_value(**node);
+                }
+            }
+            const auto existing = std::find_if(value_targets_.begin(), value_targets_.end(), [&](const auto& item) {
+                const auto& previous = item.second;
+                return previous.path == path && previous.location.role == location.role &&
+                       previous.location.logical_source_name == location.logical_source_name &&
+                       previous.location.logical_line == location.logical_line &&
+                       previous.location.modification_index == location.modification_index;
+            });
+            if (existing != value_targets_.end())
+                target.id = existing->first;
+            else {
+                static std::atomic<std::uint64_t> sequence{1};
+                target.id = sequence.fetch_add(1, std::memory_order_relaxed);
+                value_targets_.emplace(target.id, target);
+            }
+            result.push_back(std::move(target));
+        }
+        return result;
+    }
+
+    std::pair<std::string, std::string> EditSession::document_for_value(
+        std::uint64_t id, const std::string& value, ValueEditPolicy policy
+    ) const {
+        const auto found = value_targets_.find(id);
+        if (found == value_targets_.end())
+            throw std::invalid_argument("Unknown or stale value edit target; select the assignment again.");
+        const auto& target = found->second;
+        if (!target.editable())
+            throw std::invalid_argument(target.unavailable_reason);
+        const auto replacement = replacement_value(value);
+        if (policy == ValueEditPolicy::LiteralOnly && (!target.literal || !literal_value(*replacement)))
+            throw std::invalid_argument(
+                "Replacing a reference, expression, or function requires ReplaceExpression policy."
+            );
+        if (policy != ValueEditPolicy::LiteralOnly && policy != ValueEditPolicy::ReplaceExpression)
+            throw std::invalid_argument("Unknown value edit policy.");
+        std::string document = document_text(target.document);
+        if (target.range.begin > target.range.end || target.range.end > document.size() ||
+            document.substr(target.range.begin, target.range.end - target.range.begin) != target.value_text)
+            throw std::invalid_argument("The selected assignment changed; select it again.");
+        const auto first = value.find_first_not_of(" \t\r\n");
+        const auto last = value.find_last_not_of(" \t\r\n");
+        document.replace(
+            target.range.begin, target.range.end - target.range.begin, value.substr(first, last - first + 1)
+        );
+        return {target.document, std::move(document)};
+    }
+
+    PreviewResult EditSession::preview_value(
+        std::uint64_t target, const std::string& value, ValueEditPolicy policy
+    ) const {
+        try {
+            const auto replacement = document_for_value(target, value, policy);
+            return preview_document(replacement.first, replacement.second);
+        } catch (const std::exception& error) {
+            PreviewResult result;
+            result.baseline_valid = true;
+            result.candidate_diagnostics.push_back(diagnostic_from_exception(error));
+            return result;
+        }
+    }
+
+    void EditSession::check_bundle_unchanged() const {
+        for (const auto& file : bundle_.files) {
+            const auto target = root_ / path_from_utf8(file.path);
+            if (std::filesystem::is_symlink(target) || read_file(target) != file.text)
+                throw std::runtime_error("Project input changed on disk; reload before saving: " + file.path);
+        }
+    }
+
+    void EditSession::save_value(std::uint64_t target, const std::string& value, ValueEditPolicy policy) {
+        const auto replacement = document_for_value(target, value, policy);
+        check_bundle_unchanged();
+        ProjectBundle candidate = bundle_;
+        for (auto& file : candidate.files)
+            if (file.path == replacement.first)
+                file.text = replacement.second;
+        auto environment = evaluate(candidate, allow_unset_setup_values_, standalone_, root_);
+        check_bundle_unchanged();
+        commit_document(replacement.first, replacement.second, std::move(environment));
     }
 
     PreviewResult EditSession::preview_document(const std::string& spelling, const std::string& text) const {
@@ -437,6 +644,7 @@ namespace snt::dip {
         }
         bundle_ = std::move(candidate_bundle);
         baseline_ = std::move(candidate);
+        value_targets_.clear();
     }
 
     void EditSession::delete_override(const std::size_t project_entry_index) {
@@ -478,6 +686,7 @@ namespace snt::dip {
         std::filesystem::remove(override_file);
         bundle_ = std::move(candidate_bundle);
         baseline_ = std::move(candidate);
+        value_targets_.clear();
     }
 
     void EditSession::save_document(const std::string& spelling, const std::string& text) {
@@ -496,6 +705,14 @@ namespace snt::dip {
         } catch (const std::exception&) {
             // Invalid text can still be saved; keep the last valid comparison baseline.
         }
+        commit_document(path, text, std::move(candidate_environment));
+    }
+
+    void EditSession::commit_document(
+        const std::string& path, const std::string& text, std::optional<Environment> candidate_environment
+    ) {
+        const auto relative = checked_path(path);
+        const auto& original = find_file(bundle_, path);
         const auto target = root_ / relative;
         const auto resolved_parent = std::filesystem::canonical(target.parent_path());
         const auto parent_relative = resolved_parent.lexically_relative(root_);
@@ -511,6 +728,7 @@ namespace snt::dip {
                 file.text = text;
                 if (candidate_environment)
                     baseline_ = std::move(*candidate_environment);
+                value_targets_.clear();
                 return;
             }
     }
@@ -543,24 +761,12 @@ namespace snt::dip {
         }
         std::optional<Environment> candidate_environment;
         try {
-            candidate_environment = evaluate(candidate_bundle, allow_unset_setup_values_, standalone_, root_);
+            candidate_environment = evaluate(candidate_bundle, allow_unset_setup_values_, standalone_, destination);
         } catch (const std::exception&) {
             return false;
         }
 
-        static std::atomic<unsigned long long> sequence{0};
-        std::filesystem::path staging;
-        bool created = false;
-        for (int attempt = 0; attempt < 100 && !created; ++attempt) {
-            staging = parent / ("." + path_to_utf8(destination.filename()) + ".snt-save-" +
-                                std::to_string(sequence.fetch_add(1, std::memory_order_relaxed)));
-            std::error_code error;
-            created = std::filesystem::create_directory(staging, error);
-            if (error && error != std::errc::file_exists)
-                throw std::filesystem::filesystem_error("Cannot create Save As staging directory", staging, error);
-        }
-        if (!created)
-            throw std::runtime_error("Cannot reserve a temporary directory for Save As.");
+        const auto staging = staging_directory(parent, "." + path_to_utf8(destination.filename()) + ".snt-save-");
 
         try {
             for (const auto& file : candidate_bundle.files) {
@@ -585,6 +791,7 @@ namespace snt::dip {
         bundle_ = std::move(candidate_bundle);
         root_ = destination;
         baseline_ = std::move(*candidate_environment);
+        value_targets_.clear();
         return true;
     }
 

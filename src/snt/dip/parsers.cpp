@@ -140,14 +140,17 @@ namespace snt::dip {
         std::string line;
         std::istringstream ss(source_code);
         size_t line_number = 1;
+        std::size_t offset = 0;
         while (std::getline(ss, line)) {
+            const auto next_offset = offset + line.size() + 1;
             // Project files are read as bytes, so CRLF retains its carriage return.
             if (!line.empty() && line.back() == '\r')
                 line.pop_back();
             // skip empty lines
             if (!line.empty() && !std::all_of(line.begin(), line.end(), isspace))
-                lines.push({line, {source_name, line_number}});
+                lines.push({line, {source_name, line_number}, SourceRange{offset, offset + line.size()}, std::nullopt});
             line_number++;
+            offset = next_offset;
         }
         return lines;
     }
@@ -200,12 +203,29 @@ namespace snt::dip {
     }
 
     BaseNode::ListType parse_code_nodes(
-        std::queue<Line>& lines, std::vector<core::Diagnostic>* diagnostics, std::size_t max_diagnostics
+        std::queue<Line>& lines,
+        std::vector<core::Diagnostic>* diagnostics,
+        std::size_t max_diagnostics,
+        bool retain_value_ranges
     ) {
         BaseNode::ListType nodes;
         while (!lines.empty()) {
             Line line = lines.front();
             lines.pop();
+            // Track each surviving byte through continuation joining and escape
+            // encoding. Only the final RHS range is retained on parsed nodes.
+            std::vector<SourceRange> ranges;
+            bool mapped = retain_value_ranges && line.source_range.has_value();
+            if (mapped)
+                for (std::size_t i = 0; i < line.code.size(); ++i)
+                    ranges.push_back({line.source_range->begin + i, line.source_range->begin + i + 1});
+            const auto append = [&](const Line& next, std::size_t begin, std::size_t length) {
+                line.code.append(next.code, begin, length);
+                mapped = mapped && next.source_range.has_value();
+                if (mapped)
+                    for (std::size_t i = begin; i < begin + length; ++i)
+                        ranges.push_back({next.source_range->begin + i, next.source_range->begin + i + 1});
+            };
             ExceptionLocationScope parse_scope(line);
             try {
                 {
@@ -218,7 +238,16 @@ namespace snt::dip {
                         if (next.code[next_indent] == SIGN_EQUAL) {
                             if (line_indent != std::string::npos && next_indent == line_indent + INDENT_STEP &&
                                 next_indent < next.code.size()) {
-                                line.code = remove_comments(line.code) + " " + next.code.substr(next_indent);
+                                line.code = remove_comments(line.code);
+                                if (mapped)
+                                    ranges.resize(line.code.size());
+                                line.code += ' ';
+                                if (mapped)
+                                    ranges.push_back(
+                                        {next.source_range ? next.source_range->begin : 0,
+                                         next.source_range ? next.source_range->begin : 0}
+                                    );
+                                append(next, next_indent, next.code.size() - next_indent);
                                 lines.pop();
                             } else {
                                 throw dip::SyntaxException(
@@ -241,21 +270,24 @@ namespace snt::dip {
                     size_t pos = 0;
                     if ((pos = line.code.find(SIGN_BLOCK)) != std::string::npos) { // opening block quotes
                         pos += SIGN_BLOCK.length();
-                        std::ostringstream oss;
-                        oss << line.code;
                         if (line.code.find(SIGN_BLOCK, pos) ==
                             std::string::npos) { // closing block quotes on the same line
                             while (lines.size() > 0) {
                                 Line block_line = lines.front();
                                 lines.pop();
-                                oss << SEPARATOR_NEWLINE << block_line.code;
+                                line.code += SEPARATOR_NEWLINE;
+                                if (mapped)
+                                    ranges.push_back(
+                                        {block_line.source_range ? block_line.source_range->begin : 0,
+                                         block_line.source_range ? block_line.source_range->begin : 0}
+                                    );
+                                append(block_line, 0, block_line.code.size());
                                 if (block_line.code.find(SIGN_BLOCK) !=
                                     std::string::npos) { // closing block quotes on a subsequent line
                                     break;
                                 }
                             }
                         }
-                        line.code = oss.str();
                     }
                 }
                 {
@@ -264,7 +296,7 @@ namespace snt::dip {
                     while (balance > 0 && !lines.empty()) {
                         Line next = lines.front();
                         lines.pop();
-                        line.code += remove_comments(next.code);
+                        append(next, 0, remove_comments(next.code).size());
                         balance += count_group_balance(next.code, SIGN_EXPRESSION_OPEN, SIGN_EXPRESSION_CLOSE);
                     }
                     if (balance != 0) {
@@ -284,7 +316,7 @@ namespace snt::dip {
                     while (balance > 0 && !lines.empty()) {
                         Line next = lines.front();
                         lines.pop();
-                        line.code += remove_comments(next.code);
+                        append(next, 0, remove_comments(next.code).size());
                         balance += count_group_balance(next.code, SIGN_ARRAY_OPEN, SIGN_ARRAY_CLOSE);
                     }
                     if (balance != 0) {
@@ -300,7 +332,7 @@ namespace snt::dip {
                 }
 
                 // add replacement mark for escape symbols
-                Parser::encode_escape_symbols(line.code);
+                Parser::encode_escape_symbols(line.code, mapped ? &ranges : nullptr);
 
                 // determine node type
                 Parser parser(line);
@@ -370,6 +402,12 @@ namespace snt::dip {
                         __LINE__,
                         line
                     );
+
+                node->line.value_range.reset();
+                if (mapped && parser.line.value_range) {
+                    const auto range = *parser.line.value_range;
+                    node->line.value_range = SourceRange{ranges.at(range.begin).begin, ranges.at(range.end - 1).end};
+                }
 
                 // convert escape symbols to original characterss
                 // Function and expression arguments are parsed as literals at invocation time.

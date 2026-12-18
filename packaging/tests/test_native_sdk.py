@@ -16,7 +16,7 @@ VERSION = next(line.split("=", 1)[1] for line in SETTINGS.read_text(encoding="ut
                if line.startswith("CODE_VERSION="))
 LIBRARIES = ("snt-c", "snt-api", "snt-dip", "snt-dip-hdf5", "snt-mat", "snt-puq", "snt-val",
              "snt-exs", "snt-core")
-HEADERS = ("dip.h", "puq.h", "mat.h", "pattern.h")
+HEADERS = ("dip.h", "puq.h", "mat.h", "pattern.h", "edit_session.h")
 TARGETS = {
     "x86_64-unknown-linux-gnu": "stdc++",
     "aarch64-apple-darwin": "libc++",

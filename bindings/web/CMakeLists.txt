@@ -40,7 +40,7 @@ list(FILTER SNT_SOURCES EXCLUDE REGEX "/functions/hdf5\\.cpp$")
 list(FILTER SNT_SOURCES EXCLUDE REGEX "/pattern/hdf5_reader\\.cpp$")
 list(FILTER SNT_SOURCES EXCLUDE REGEX "/pattern/checker\\.cpp$")
 # Archive editing reopens and rewrites DIPH5 files through native HDF5.
-list(FILTER SNT_SOURCES EXCLUDE REGEX "/src/snt/dip/(input/artifact|analysis/(archive_edit|comparison|comparison_text|preview))\\.cpp$")
+list(FILTER SNT_SOURCES EXCLUDE REGEX "/src/snt/dip/analysis/(archive_edit|preview)\\.cpp$")
 
 add_executable(dipl_web
   embind.cpp
@@ -60,6 +60,8 @@ target_link_options(dipl_web PRIVATE
   "-sEXPORT_NAME=createDIPLRuntime"
   "-sENVIRONMENT=web,worker,node"
   "-sALLOW_MEMORY_GROWTH=1"
+  "-sFORCE_FILESYSTEM=1"
+  "-sEXPORTED_RUNTIME_METHODS=['FS']"
   "-sINITIAL_MEMORY=33554432"
   "${SNT_WEB_STACK_OPTION}"
   "-sSTACK_OVERFLOW_CHECK=2")

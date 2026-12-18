@@ -4,6 +4,125 @@
 use std::ffi::{c_char, c_int, c_void};
 
 #[repr(C)]
+pub struct snt_dip_edit_session {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_dip_value_edit_targets {
+    _private: [u8; 0],
+}
+#[repr(C)]
+pub struct snt_dip_preview_result {
+    _private: [u8; 0],
+}
+pub type snt_dip_value_edit_policy = c_int;
+pub const SNT_DIP_EDIT_LITERAL_ONLY: snt_dip_value_edit_policy = 0;
+pub const SNT_DIP_EDIT_REPLACE_EXPRESSION: snt_dip_value_edit_policy = 1;
+
+#[repr(C)]
+pub struct snt_dip_value_edit_target {
+    pub id: u64,
+    pub path: *const c_char,
+    pub document: *const c_char,
+    pub range_begin: usize,
+    pub range_end: usize,
+    pub value_text: *const c_char,
+    pub literal: c_int,
+    pub unavailable_reason: *const c_char,
+    pub role: c_int,
+    pub source_name: *const c_char,
+    pub source_path: *const c_char,
+    pub line: usize,
+    pub logical_source_name: *const c_char,
+    pub logical_line: usize,
+    pub modification_index: usize,
+    pub embedded_registration: c_int,
+    pub source_text_available: c_int,
+}
+#[repr(C)]
+pub struct snt_dip_edit_diagnostic {
+    pub severity: c_int,
+    pub code: *const c_char,
+    pub message: *const c_char,
+    pub details: *const c_char,
+    pub suggestion: *const c_char,
+    pub node_path: *const c_char,
+    pub location_source: *const c_char,
+    pub location_line: usize,
+    pub origin_source: *const c_char,
+    pub origin_line: usize,
+}
+extern "C" {
+    pub fn snt_dip_edit_session_create(
+        artifact: *const c_char,
+        allow_unset: c_int,
+        result: *mut *mut snt_dip_edit_session,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_edit_session_free(session: *mut snt_dip_edit_session);
+    pub fn snt_dip_edit_session_value_edit_targets(
+        session: *mut snt_dip_edit_session,
+        path: *const c_char,
+        result: *mut *mut snt_dip_value_edit_targets,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_value_edit_targets_count(targets: *const snt_dip_value_edit_targets) -> usize;
+    pub fn snt_dip_value_edit_targets_get(
+        targets: *const snt_dip_value_edit_targets,
+        index: usize,
+        result: *mut snt_dip_value_edit_target,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_value_edit_targets_free(targets: *mut snt_dip_value_edit_targets);
+    pub fn snt_dip_edit_session_document_text(
+        session: *const snt_dip_edit_session,
+        path: *const c_char,
+        buffer: *mut c_char,
+        capacity: usize,
+        required: *mut usize,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_edit_session_contains_document(
+        session: *const snt_dip_edit_session,
+        path: *const c_char,
+        result: *mut c_int,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_edit_session_preview_value(
+        session: *const snt_dip_edit_session,
+        target: u64,
+        value: *const c_char,
+        policy: *const snt_dip_value_edit_policy,
+        result: *mut *mut snt_dip_preview_result,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_edit_session_save_value(
+        session: *mut snt_dip_edit_session,
+        target: u64,
+        value: *const c_char,
+        policy: *const snt_dip_value_edit_policy,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_preview_result_baseline_valid(result: *const snt_dip_preview_result) -> c_int;
+    pub fn snt_dip_preview_result_candidate_valid(result: *const snt_dip_preview_result) -> c_int;
+    pub fn snt_dip_preview_result_diagnostic_count(
+        result: *const snt_dip_preview_result,
+        baseline: c_int,
+    ) -> usize;
+    pub fn snt_dip_preview_result_diagnostic_get(
+        result: *const snt_dip_preview_result,
+        baseline: c_int,
+        index: usize,
+        diagnostic: *mut snt_dip_edit_diagnostic,
+        error: *mut snt_dip_error,
+    ) -> c_int;
+    pub fn snt_dip_preview_result_comparison(
+        result: *const snt_dip_preview_result,
+    ) -> *const snt_dip_comparison;
+    pub fn snt_dip_preview_result_free(result: *mut snt_dip_preview_result);
+}
+
+#[repr(C)]
 pub struct snt_dip_pattern_extractor {
     _private: [u8; 0],
 }
